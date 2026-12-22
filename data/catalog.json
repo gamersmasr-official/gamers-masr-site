@@ -1,0 +1,3160 @@
+{
+  "programs": [
+    {
+      "name": "Windows 11",
+      "category": "ويندوز",
+      "desc": "أحدث إصدار ويندوز من مايكروسوفت. من الصفحة دي تنزّل الـISO الرسمي (x64 و ARM64) أو تعمل فلاشة بالـMedia Creation Tool اللي جواها.",
+      "url": "https://www.microsoft.com/en-us/software-download/windows11",
+      "developer": "Microsoft",
+      "price": "مجاني (الترخيص لوحده)",
+      "size": null
+    },
+    {
+      "name": "Windows 10",
+      "category": "ويندوز",
+      "desc": "النسخة اللي لسه على أجهزة كتير. مايكروسوفت وقفت دعمه في أكتوبر 2025، بس الـISO الرسمي لسه متاح للتنزيل من هنا.",
+      "url": "https://www.microsoft.com/en-us/software-download/windows10",
+      "developer": "Microsoft",
+      "price": "مجاني (الترخيص لوحده)",
+      "size": null
+    },
+    {
+      "name": "Windows 11 Media Creation Tool",
+      "category": "ويندوز",
+      "desc": "أداة مايكروسوفت اللي تعمل بيها فلاشة أو ملف ISO لويندوز 11 في خطوتين، من غير أي برامج زيادة.",
+      "url": "https://www.microsoft.com/en-us/software-download/windows11",
+      "developer": "Microsoft",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Windows 11 Enterprise (تقييم 90 يوم)",
+      "category": "ويندوز",
+      "desc": "نسخة التقييم الرسمية للمؤسسات من مايكروسوفت، 90 يوم. مفيدة للتجربة أو لبيئة اختبار.",
+      "url": "https://www.microsoft.com/en-us/evalcenter/download-windows-11-enterprise",
+      "developer": "Microsoft",
+      "price": "مجاني (تقييم 90 يوم)",
+      "size": null
+    },
+    {
+      "name": "Windows Server 2025 (تقييم)",
+      "category": "ويندوز",
+      "desc": "نسخة تقييم رسمية من ويندوز سيرفر 2025 للتجربة والاختبار، من مركز التقييم بتاع مايكروسوفت.",
+      "url": "https://www.microsoft.com/en-us/evalcenter/download-windows-server-2025",
+      "developer": "Microsoft",
+      "price": "مجاني (تقييم)",
+      "size": null
+    },
+    {
+      "name": "Rufus",
+      "category": "ويندوز",
+      "desc": "أشهر أداة تعمل بيها فلاشة ويندوز أو لينكس. صغيرة وسريعة، بتدعم UEFI/GPT وبتقدر تعدّل إعدادات ويندوز قبل التثبيت.",
+      "url": "https://rufus.ie/en/",
+      "developer": "Pete Batard",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": "≈1.8 MB"
+    },
+    {
+      "name": "Ventoy",
+      "category": "ويندوز",
+      "desc": "بتحضّر الفلاشة مرة واحدة وتحط عليها كذا ISO جنب بعض، وتختار اللي تحبه وقت البوت. مفيش فورمات كل مرة.",
+      "url": "https://www.ventoy.net/en/download.html",
+      "developer": "longpanda",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Google Chrome",
+      "category": "أساسيات",
+      "desc": "المتصفح الأكثر استخدامًا. سريع، متجر إضافات ضخم، وبيزامن الباسوردز والتابات مع موبايلك.",
+      "url": "https://www.google.com/chrome/",
+      "developer": "Google",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Mozilla Firefox",
+      "category": "أساسيات",
+      "desc": "متصفح مفتوح المصدر من موزيلا، خفيف على الرام وبيحجب التتبع من غير إضافات.",
+      "url": "https://www.mozilla.org/en-US/firefox/new/",
+      "developer": "Mozilla",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Microsoft Edge",
+      "category": "أساسيات",
+      "desc": "متصفح مايكروسوفت المدمج في ويندوز، مبني على Chromium وفيه قارئ PDF وترجمة فورية.",
+      "url": "https://www.microsoft.com/en-us/edge/download",
+      "developer": "Microsoft",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Opera",
+      "category": "أساسيات",
+      "desc": "متصفح فيه VPN مجاني مدمج وحاجب إعلانات، وواجهة فيها اختصارات سريعة.",
+      "url": "https://www.opera.com/download",
+      "developer": "Opera Software",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Brave",
+      "category": "أساسيات",
+      "desc": "متصفح بيحجب الإعلانات والتراكرز من غير إضافات، وسريع في فتح الصفحات التقيلة.",
+      "url": "https://brave.com/download/",
+      "developer": "Brave Software",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "VLC Media Player",
+      "category": "أساسيات",
+      "desc": "أشهر مشغّل فيديو وصوت. بيفتح أي صيغة تقريبًا من غير كوديكس، وبيشغّل السبتايتل تلقائي.",
+      "url": "https://www.videolan.org/vlc/download-windows.html",
+      "developer": "VideoLAN",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": "≈43 MB"
+    },
+    {
+      "name": "7-Zip",
+      "category": "أساسيات",
+      "desc": "برنامج ضغط وفك ضغط مفتوح المصدر، بيدعم ZIP و 7z و RAR، وخفيف وبيفك أي أرشيف تقريبًا.",
+      "url": "https://www.7-zip.org/download.html",
+      "developer": "Igor Pavlov",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "WinRAR",
+      "category": "أساسيات",
+      "desc": "برنامج الضغط الأشهر. بيفك كل الصيغ وبيضغط RAR، والتجربة 40 يوم وبعدها بيشتغل بس بتحذير.",
+      "url": "https://www.win-rar.com/download.html",
+      "developer": "win.rar GmbH",
+      "price": "مدفوع (تجربة 40 يوم)",
+      "size": null
+    },
+    {
+      "name": "PeaZip",
+      "category": "أساسيات",
+      "desc": "بديل مجاني ومفتوح المصدر لـWinRAR، بيفك أكتر من 200 صيغة وبيضغط بـ7z و ZIP.",
+      "url": "https://www.peazip.org/",
+      "developer": "Giorgio Tani",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Adobe Acrobat Reader",
+      "category": "أساسيات",
+      "desc": "المشغّل الرسمي لملفات PDF من أدوبي. بيقرا وتعلّق وتوقّع، ومنه توصل لنسخة الـDC المدفوعة.",
+      "url": "https://www.adobe.com/acrobat/pdf-reader.html",
+      "developer": "Adobe",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "SumatraPDF",
+      "category": "أساسيات",
+      "desc": "قارئ PDF و كوميكس خفيف جدًا بيفتح الملفات في لحظة، وأسرع بكتير من قارئات أدوبي.",
+      "url": "https://www.sumatrapdfreader.org/download-free-pdf-viewer",
+      "developer": "Krzysztof Kowalczyk",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "LibreOffice",
+      "category": "أساسيات",
+      "desc": "حزمة أوفيس كاملة مجانية: وورد و إكسل و بوربوينت. بتفتح ملفات مايكروسوفت وبتصدّر PDF.",
+      "url": "https://www.libreoffice.org/download/download-libreoffice/",
+      "developer": "The Document Foundation",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "ONLYOFFICE Desktop",
+      "category": "أساسيات",
+      "desc": "حزمة أوفيس مجانية بواجهة قريبة جدًا من مايكروسوفت أوفيس، وبتفتح ملفات Office من غير مشاكل تنسيق.",
+      "url": "https://www.onlyoffice.com/download-desktop.aspx",
+      "developer": "Ascensio System SIA",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Notepad++",
+      "category": "أساسيات",
+      "desc": "محرر نصوص للمبرمجين: ألوان للكود، بحث في ملفات كتير، وفتح ملفات كبيرة من غير ما يعلّق.",
+      "url": "https://notepad-plus-plus.org/downloads/",
+      "developer": "Don Ho",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Visual Studio Code",
+      "category": "أساسيات",
+      "desc": "محرر الكود الأشهر من مايكروسوفت. إضافات لكل لغة، تيرمنال مدمج، وبيشتغل على أي نظام.",
+      "url": "https://code.visualstudio.com/download",
+      "developer": "Microsoft",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Everything",
+      "category": "أساسيات",
+      "desc": "بيدور على أي ملف على الجهاز في أقل من ثانية بالاسم. بديل فوري لبحث ويندوز التقيل.",
+      "url": "https://www.voidtools.com/downloads/",
+      "developer": "voidtools",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Microsoft PowerToys",
+      "category": "أساسيات",
+      "desc": "مجموعة أدوات من مايكروسوفت لمستخدمي ويندوز: تقسيم الشاشة، تغيير حجم الصور بالجملة، وأوامر سريعة.",
+      "url": "https://learn.microsoft.com/en-us/windows/powertoys/install",
+      "developer": "Microsoft",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Microsoft PC Manager",
+      "category": "أساسيات",
+      "desc": "أداة مايكروسوفت الرسمية لتنضيف الملفات المؤقتة وتخفيف بدء التشغيل وتحديث الويندوز من مكان واحد.",
+      "url": "https://pcmanager.microsoft.com/en-us",
+      "developer": "Microsoft",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Zoom",
+      "category": "أساسيات",
+      "desc": "أشهر برنامج اجتماعات أونلاين. جودة صوت وصورة حلوة، وتسجيل ومشاركة شاشة.",
+      "url": "https://zoom.us/download",
+      "developer": "Zoom Communications",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "Telegram Desktop",
+      "category": "أساسيات",
+      "desc": "نسخة الديسكتوب من تليجرام: أسرع في الكتابة، تنزيل ملفات كبير بسرعة، ومكالمات.",
+      "url": "https://desktop.telegram.org/",
+      "developer": "Telegram FZ-LLC",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "WhatsApp Desktop",
+      "category": "أساسيات",
+      "desc": "واتساب على الكمبيوتر مع مزامنة الرسايل والصور من الموبايل، ومكالمات صوت وفيديو.",
+      "url": "https://www.whatsapp.com/download",
+      "developer": "Meta",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "AnyDesk",
+      "category": "أساسيات",
+      "desc": "تحكّم في جهاز تاني عن بُعد بسرعة وبأقل تأخير. مفيد للدعم الفني ولشغلك من بره.",
+      "url": "https://anydesk.com/en/downloads/windows",
+      "developer": "AnyDesk Software",
+      "price": "فريميوم (مجاني للاستخدام الشخصي)",
+      "size": null
+    },
+    {
+      "name": "TeamViewer",
+      "category": "أساسيات",
+      "desc": "البرنامج الكلاسيكي للتحكم عن بُعد ومشاركة الشاشة. مجاني للاستخدام الشخصي غير التجاري.",
+      "url": "https://www.teamviewer.com/en/download/windows/",
+      "developer": "TeamViewer",
+      "price": "فريميوم (مجاني للاستخدام الشخصي)",
+      "size": null
+    },
+    {
+      "name": "Internet Download Manager (IDM)",
+      "category": "داونلود مانجر",
+      "desc": "أسرع داونلود مانجر في السوق، بيقسّم الملف لأجزاء وبيقدر يكمل التحميل بعد انقطاع النت.",
+      "url": "https://www.internetdownloadmanager.com/download.html",
+      "developer": "Tonec Inc.",
+      "price": "مدفوع (تجربة 30 يوم)",
+      "size": null
+    },
+    {
+      "name": "Free Download Manager",
+      "category": "داونلود مانجر",
+      "desc": "بديل مجاني لـIDM: تسريع التحميل، تحميل تورنت، وجدولة التحميل في وقت معيّن.",
+      "url": "https://www.freedownloadmanager.org/download.htm",
+      "developer": "FreeDownloadManager.ORG",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "JDownloader 2",
+      "category": "داونلود مانجر",
+      "desc": "مخصّص لتحميل الملفات من مواقع الاستضافة واليوتيوب والروابط المقسّمة. بيكمّل لوحده ويستخرج اللينكات.",
+      "url": "https://jdownloader.org/jdownloader2",
+      "developer": "AppWork GmbH",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "qBittorrent",
+      "category": "داونلود مانجر",
+      "desc": "أفضل عميل تورنت مفتوح المصدر. من غير إعلانات، وفيه بحث مدمج وتحميل متسلسل.",
+      "url": "https://www.qbittorrent.org/download",
+      "developer": "qBittorrent Project",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Xtreme Download Manager (XDM)",
+      "category": "داونلود مانجر",
+      "desc": "داونلود مانجر مجاني بيسرّع التحميل ويسحب فيديوهات من المتصفح بضغطة.",
+      "url": "https://xtremedownloadmanager.com/",
+      "developer": "Subhra Das Gupta",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": "≈30 MB"
+    },
+    {
+      "name": "Motrix",
+      "category": "داونلود مانجر",
+      "desc": "داونلود مانجر حديث وهادي الشكل، بيدعم HTTP و تورنت و Magnet وبيتحمّل من المتصفح.",
+      "url": "https://www.motrix.app/",
+      "developer": "agalwood",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Neat Download Manager",
+      "category": "داونلود مانجر",
+      "desc": "داونلود مانجر صغير وسريع بيسرّع التحميل ويشتغل مع كروم وفايرفوكس، وخفيف على الرام.",
+      "url": "https://www.neatdownloadmanager.com/index.php/en/",
+      "developer": "Neat Download Manager",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "aria2",
+      "category": "داونلود مانجر",
+      "desc": "أداة تحميل من سطر الأوامر بتقسّم الملف على كذا اتصال. بتُستخدم جوه برامج تانية كتير.",
+      "url": "https://aria2.github.io/",
+      "developer": "Tatsuhiro Tsujikawa",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Deluge",
+      "category": "داونلود مانجر",
+      "desc": "عميل تورنت خفيف ومفتوح المصدر، فيه إضافات وبيشتغل من المتصفح كمان.",
+      "url": "https://www.deluge-torrent.org/download/",
+      "developer": "Deluge Team",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Transmission",
+      "category": "داونلود مانجر",
+      "desc": "عميل تورنت بسيط وخفيف جدًا، من غير أي إعلانات أو زحمة.",
+      "url": "https://transmissionbt.com/download",
+      "developer": "Transmission Project",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Malwarebytes",
+      "category": "حماية وأمان",
+      "desc": "أشهر برنامج لمسح الملفات الضارة والإعلانات المزعجة. النسخة المجانية بتنضّف، والمدفوعة بتحمي لايف.",
+      "url": "https://www.malwarebytes.com/mwb-download",
+      "developer": "Malwarebytes",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "Avast Free Antivirus",
+      "category": "حماية وأمان",
+      "desc": "أنتي فيرس مجاني بواجهة سهلة وحماية في الوقت الحقيقي، ومعاه نسخ مدفوعة بميزات زيادة.",
+      "url": "https://www.avast.com/en-us/free-antivirus-download",
+      "developer": "Gen Digital",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "Bitdefender Free",
+      "category": "حماية وأمان",
+      "desc": "حماية مجانية من أوائل شركات الأمن في العالم، خفيفة على الجهاز وبتشتغل في الخلفية بهدوء.",
+      "url": "https://www.bitdefender.com/en-us/solutions/free.html",
+      "developer": "Bitdefender",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "AVG Free Antivirus",
+      "category": "حماية وأمان",
+      "desc": "أشهر بديل مجاني: حماية أساسية من الفيروسات والمواقع المزيفة من غير ما تقلق من السعر.",
+      "url": "https://www.avg.com/en-us/free-antivirus-download",
+      "developer": "Gen Digital",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "Avira Free Security",
+      "category": "حماية وأمان",
+      "desc": "نسخة مجانية من Avira فيها أنتي فيرس وحماية تصفح، بواجهة بسيطة وخفيفة.",
+      "url": "https://www.avira.com/en/free-antivirus",
+      "developer": "Gen Digital",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "Kaspersky Free",
+      "category": "حماية وأمان",
+      "desc": "النسخة المجانية من كاسبرسكي: حماية أساسية من الفيروسات والبرمجيات الخبيثة.",
+      "url": "https://www.kaspersky.com/free-antivirus",
+      "developer": "Kaspersky",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "Microsoft Malicious Software Removal Tool",
+      "category": "حماية وأمان",
+      "desc": "أداة مايكروسوفت الرسمية اللي بتشيل فيروسات معروفة من الجهاز، من غير تثبيت ولا إعدادات.",
+      "url": "https://www.microsoft.com/en-us/download/details.aspx?id=9905",
+      "developer": "Microsoft",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "KeePassXC",
+      "category": "حماية وأمان",
+      "desc": "خزنة باسورد مفتوحة المصدر بتخزّن كل باسورداتك في ملف مشفّر على جهازك، من غير سحابة.",
+      "url": "https://keepassxc.org/download/",
+      "developer": "KeePassXC Team",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Bitwarden",
+      "category": "حماية وأمان",
+      "desc": "مدير باسوردات مجاني ومفتوح المصدر، بيزامن بين الموبايل والكمبيوتر وبيولّد باسوردات قوية.",
+      "url": "https://bitwarden.com/download/",
+      "developer": "Bitwarden",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "Proton VPN",
+      "category": "حماية وأمان",
+      "desc": "VPN مجاني من غير إعلانات ولا حدود على السرعة، من فريق Proton Mail.",
+      "url": "https://protonvpn.com/free-vpn",
+      "developer": "Proton AG",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "GlassWire",
+      "category": "حماية وأمان",
+      "desc": "بيوريك مين البرامج اللي بتستخدم النت وبيحذّرك لو حاجة غريبة اتصلت بالشبكة.",
+      "url": "https://www.glasswire.com/download/",
+      "developer": "GlassWire",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "Wireshark",
+      "category": "حماية وأمان",
+      "desc": "أقوى أداة تحليل شبكات. بتشوف كل الحزم اللي داخلة وخارجة من جهازك بالتفصيل.",
+      "url": "https://www.wireshark.org/download.html",
+      "developer": "Wireshark Foundation",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Sandboxie-Plus",
+      "category": "حماية وأمان",
+      "desc": "بتشغّل أي برنامج في صندوق معزول عن الويندوز، فلو فيه فيروس مش بيلمس ملفاتك.",
+      "url": "https://sandboxie-plus.com/downloads/",
+      "developer": "Sandboxie-Plus Community",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "CCleaner",
+      "category": "صيانة وتنضيف",
+      "desc": "أشهر برنامج تنضيف: بيشيل الملفات المؤقتة وكاش المتصفح، وبينضّف الريجستري وبدء التشغيل.",
+      "url": "https://www.ccleaner.com/ccleaner/download",
+      "developer": "Piriform (Gen Digital)",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "O&O ShutUp10++",
+      "category": "صيانة وتنضيف",
+      "desc": "بيفصل كل حاجات الخصوصية المزعجة في ويندوز 10 و11: التتبع، الإعلانات، والبيانات المرسلة لمايكروسوفت.",
+      "url": "https://www.oo-software.com/en/shutup10",
+      "developer": "O&O Software",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Autoruns",
+      "category": "صيانة وتنضيف",
+      "desc": "أداة مايكروسوفت الرسمية اللي بتوريك كل حاجة بتشتغل مع بداية الويندوز، وتقدر توقفها من مكان واحد.",
+      "url": "https://learn.microsoft.com/en-us/sysinternals/downloads/autoruns",
+      "developer": "Microsoft Sysinternals",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Process Explorer",
+      "category": "صيانة وتنضيف",
+      "desc": "بديل قوي لـTask Manager: بيوريك كل عملية وكل ملف مفتوح ومين اللي مشغّله.",
+      "url": "https://learn.microsoft.com/en-us/sysinternals/downloads/process-explorer",
+      "developer": "Microsoft Sysinternals",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Process Monitor",
+      "category": "صيانة وتنضيف",
+      "desc": "بيسجّل كل حركة على الملفات والريجستري والنت في الوقت الحقيقي. أداة تشخيص قوية.",
+      "url": "https://learn.microsoft.com/en-us/sysinternals/downloads/procmon",
+      "developer": "Microsoft Sysinternals",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "CrystalDiskInfo",
+      "category": "صيانة وتنضيف",
+      "desc": "بيقرا حالة الهارد من الـS.M.A.R.T. وبيحذّرك قبل ما الهارد يبوظ. لازم يكون على أي جهاز.",
+      "url": "https://crystalmark.info/en/software/crystaldiskinfo/",
+      "developer": "Crystal Dew World",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "CrystalDiskMark",
+      "category": "صيانة وتنضيف",
+      "desc": "بينشّف سرعة قراءة وكتابة الهارد أو الـSSD الحقيقية، مش الأرقام اللي على العلبة.",
+      "url": "https://crystalmark.info/en/software/crystaldiskmark/",
+      "developer": "Crystal Dew World",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "CPU-Z",
+      "category": "صيانة وتنضيف",
+      "desc": "بيوريك كل تفاصيل المعالج والماذربورد والرام والترددات، من غير ما تفتح الجهاز.",
+      "url": "https://www.cpuid.com/softwares/cpu-z.html",
+      "developer": "CPUID",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "GPU-Z",
+      "category": "صيانة وتنضيف",
+      "desc": "كل معلومات كارت الشاشة: الموديل، الترددات، الحرارة، والـVRAM. من TechPowerUp.",
+      "url": "https://www.techpowerup.com/gpuz/",
+      "developer": "TechPowerUp",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "HWMonitor",
+      "category": "صيانة وتنضيف",
+      "desc": "بيراقب حرارة المعالج والكارت والمراوح والفولت، عشان تعرف جهازك سخن ولا لأ.",
+      "url": "https://www.cpuid.com/softwares/hwmonitor.html",
+      "developer": "CPUID",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "HWiNFO",
+      "category": "صيانة وتنضيف",
+      "desc": "أدق أداة مراقبة للهاردوير: حرارة، فولت، سرعات، وتقارير تفصيلية لكل قطعة.",
+      "url": "https://www.hwinfo.com/download/",
+      "developer": "Martin Malík",
+      "price": "مجاني (للاستخدام الشخصي)",
+      "size": null
+    },
+    {
+      "name": "BleachBit",
+      "category": "صيانة وتنضيف",
+      "desc": "بديل مفتوح المصدر لـCCleaner: بينضّف الملفات المؤقتة والكاش وبيحافظ على خصوصيتك.",
+      "url": "https://www.bleachbit.org/download/windows",
+      "developer": "BleachBit",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Win11Debloat",
+      "category": "صيانة وتنضيف",
+      "desc": "سكريبت مفتوح المصدر بيشيل برامج ويندوز الزايدة والإعلانات والتتبع بضغطة واحدة.",
+      "url": "https://github.com/Raphire/Win11Debloat",
+      "developer": "Raphire",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Revo Uninstaller Free",
+      "category": "صيانة وتنضيف",
+      "desc": "بيشيل البرامج من جذورها، بما فيها الريجستري والملفات اللي البرنامج الأصلي بيسيبها.",
+      "url": "https://www.revouninstaller.com/products/revo-uninstaller-free/",
+      "developer": "VS Revo Group",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "TreeSize Free",
+      "category": "صيانة وتنضيف",
+      "desc": "بيوريك إيه اللي واخد مساحة على الهارد، فولدر فولدر، عشان تعرف تمسح إيه.",
+      "url": "https://www.jam-software.com/treesize_free",
+      "developer": "JAM Software",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "MemTest86",
+      "category": "صيانة وتنضيف",
+      "desc": "بيختبر الرام من برّه الويندوز ويكتشف لو فيه خلية تالفة بتعمل ريستارت عشوائي.",
+      "url": "https://www.memtest86.com/download.htm",
+      "developer": "PassMark Software",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "Speccy",
+      "category": "صيانة وتنضيف",
+      "desc": "تقرير سريع ومختصر بكل مواصفات الجهاز: معالج، رام، هارد، وكارت. مفيد قبل ما تبيع أو تشتري.",
+      "url": "https://www.ccleaner.com/speccy",
+      "developer": "Piriform (Gen Digital)",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "GIMP",
+      "category": "جرافيك ومونتاج",
+      "desc": "أقوى بديل مجاني للفوتوشوب: طبقات، فلاتر، وأدوات تحديد متقدمة، وبيشتغل على أي نظام.",
+      "url": "https://www.gimp.org/downloads/",
+      "developer": "The GIMP Team",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Krita",
+      "category": "جرافيك ومونتاج",
+      "desc": "برنامج رسم وديجيتال آرت مفتوح المصدر، مخصوص للرسم بالتابلت والأنيميشن.",
+      "url": "https://krita.org/en/download/",
+      "developer": "Krita Foundation",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Inkscape",
+      "category": "جرافيك ومونتاج",
+      "desc": "برنامج فيكتور مفتوح المصدر، بديل مجاني لـIllustrator للوجوهات والأيقونات.",
+      "url": "https://inkscape.org/release/",
+      "developer": "Inkscape Project",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Blender",
+      "category": "جرافيك ومونتاج",
+      "desc": "أقوى برنامج 3D مجاني في العالم: مودلينج، أنيميشن، ورندر، وكمان مونتاج فيديو.",
+      "url": "https://www.blender.org/download/",
+      "developer": "Blender Foundation",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "DaVinci Resolve",
+      "category": "جرافيك ومونتاج",
+      "desc": "أقوى برنامج مونتاج وتصحيح ألوان مجاني، بيستخدم في أفلام هوليوود. نسخة Studio مدفوعة بميزات زيادة.",
+      "url": "https://www.blackmagicdesign.com/products/davinciresolve",
+      "developer": "Blackmagic Design",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "Shotcut",
+      "category": "جرافيك ومونتاج",
+      "desc": "مونتاج فيديو مفتوح المصدر وخفيف، بيدعم كل الصيغ تقريبًا ومن غير علامة مائية.",
+      "url": "https://shotcut.org/download/",
+      "developer": "Meltytech",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "HandBrake",
+      "category": "جرافيك ومونتاج",
+      "desc": "أفضل أداة تحويل وضغط فيديو: بتحوّل لأي صيغة وتصغّر الحجم من غير ما تخسر جودة.",
+      "url": "https://handbrake.fr/downloads.php",
+      "developer": "HandBrake Team",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "OBS Studio",
+      "category": "جرافيك ومونتاج",
+      "desc": "برنامج البث والتسجيل المجاني رقم واحد: بث على يوتيوب وتويتش وتسجيل الشاشة بجودة عالية.",
+      "url": "https://obsproject.com/download",
+      "developer": "OBS Project",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Audacity",
+      "category": "جرافيك ومونتاج",
+      "desc": "تحرير وتنضيف الصوت مفتوح المصدر: تسجيل، قطع، إزالة ضوضاء، وتصدير MP3.",
+      "url": "https://www.audacityteam.org/download/",
+      "developer": "Muse Group",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "CapCut",
+      "category": "جرافيك ومونتاج",
+      "desc": "أسهل برنامج مونتاج للريلز والشورتس: قوالب جاهزة، ترجمة تلقائية، ومؤثرات. النسخة المجانية كفاية.",
+      "url": "https://www.capcut.com/download",
+      "developer": "ByteDance",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "Paint.NET",
+      "category": "جرافيك ومونتاج",
+      "desc": "برنامج تعديل صور خفيف وسهل، أقوى من الرسام وأبسط من فوتوشوب. مثالي للقطات السريعة.",
+      "url": "https://www.getpaint.net/download.html",
+      "developer": "dotPDN LLC",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Canva Desktop",
+      "category": "جرافيك ومونتاج",
+      "desc": "تطبيق كانفا على الكمبيوتر: تصميم بوستات وثيرمبنيلز من قوالب جاهزة من غير خبرة تصميم.",
+      "url": "https://www.canva.com/download/windows/",
+      "developer": "Canva",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "OpenShot",
+      "category": "جرافيك ومونتاج",
+      "desc": "مونتاج فيديو بسيط ومفتوح المصدر، مناسب للمبتدئين اللي عايزين يقصّوا ويركّبوا مشاهد.",
+      "url": "https://www.openshot.org/download/",
+      "developer": "OpenShot Studios",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Kdenlive",
+      "category": "جرافيك ومونتاج",
+      "desc": "مونتاج احترافي مفتوح المصدر بيدعم تعدد المسارات وتصحيح الألوان والتأثيرات.",
+      "url": "https://kdenlive.org/en/download/",
+      "developer": "KDE",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "darktable",
+      "category": "جرافيك ومونتاج",
+      "desc": "بديل مجاني لـLightroom: تعديل صور RAW وتحسينها من غير ما تخسر الأصل.",
+      "url": "https://www.darktable.org/install/",
+      "developer": "darktable Team",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "RawTherapee",
+      "category": "جرافيك ومونتاج",
+      "desc": "برنامج تحرير صور RAW مفتوح المصدر بدقة عالية، بديل لـLightroom.",
+      "url": "https://rawtherapee.com/downloads/",
+      "developer": "RawTherapee Team",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Filmora",
+      "category": "جرافيك ومونتاج",
+      "desc": "مونتاج سهل بواجهة سحب وإفلات ومكتبة مؤثرات كبيرة. النسخة المجانية فيها علامة مائية.",
+      "url": "https://filmora.wondershare.com/download.html",
+      "developer": "Wondershare",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "REAPER",
+      "category": "جرافيك ومونتاج",
+      "desc": "برنامج تسجيل وميكس صوت احترافي، خفيف جدًا وبيستخدمه مونتيرين وموسيقيين كتير.",
+      "url": "https://www.reaper.fm/download.php",
+      "developer": "Cockos",
+      "price": "مدفوع (تقييم 60 يوم)",
+      "size": null
+    },
+    {
+      "name": "LMMS",
+      "category": "جرافيك ومونتاج",
+      "desc": "برنامج موسيقى مفتوح المصدر: بيعمل بيتس وتراكات وميكس من غير فلوس.",
+      "url": "https://lmms.io/download",
+      "developer": "LMMS Team",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Steam",
+      "category": "برامج ألعاب",
+      "desc": "أكبر متجر ألعاب على الكمبيوتر. مكتبتك كلها في مكان واحد، مع عروض وتحديثات تلقائية.",
+      "url": "https://store.steampowered.com/about/",
+      "developer": "Valve",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Epic Games Launcher",
+      "category": "برامج ألعاب",
+      "desc": "متجر إيبك: لعبة مجانية كل أسبوع، وحصريات زي Fortnite، ومحرك Unreal.",
+      "url": "https://store.epicgames.com/en-US/download",
+      "developer": "Epic Games",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "EA app",
+      "category": "برامج ألعاب",
+      "desc": "لابشر EA الرسمي بدل Origin: ألعاب FC و Battlefield و Sims وتحميلاتها.",
+      "url": "https://www.ea.com/ea-app",
+      "developer": "Electronic Arts",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Ubisoft Connect",
+      "category": "برامج ألعاب",
+      "desc": "لابشر يوبي سوفت: ألعاب Assassin's Creed و Far Cry و Rainbow Six، وإنجازات ومكافآت.",
+      "url": "https://www.ubisoft.com/en-us/ubisoft-connect",
+      "developer": "Ubisoft",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Rockstar Games Launcher",
+      "category": "برامج ألعاب",
+      "desc": "لابشر روكستار لألعاب GTA و Red Dead Redemption على الكمبيوتر.",
+      "url": "https://socialclub.rockstargames.com/rockstar-games-launcher",
+      "developer": "Rockstar Games",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "GOG Galaxy",
+      "category": "برامج ألعاب",
+      "desc": "متجر GOG من CD Projekt: ألعاب من غير DRM، وكل لابشراتك في مكتبة واحدة.",
+      "url": "https://www.gog.com/galaxy",
+      "developer": "GOG (CD Projekt)",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Battle.net",
+      "category": "برامج ألعاب",
+      "desc": "لابشر بليزارد: Overwatch و Diablo و World of Warcraft و Call of Duty.",
+      "url": "https://www.blizzard.com/en-us/apps/battle.net/desktop",
+      "developer": "Blizzard Entertainment",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Xbox app",
+      "category": "برامج ألعاب",
+      "desc": "تطبيق إكس بوكس على ويندوز: Game Pass، وتحميل ألعاب Xbox على الكمبيوتر.",
+      "url": "https://apps.microsoft.com/detail/9mv0b5hzvk9z",
+      "developer": "Microsoft",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Discord",
+      "category": "برامج ألعاب",
+      "desc": "أشهر برنامج شات صوتي للجيمرز. سيرفرات، بث شاشة، وتنظيم فرق اللعب.",
+      "url": "https://discord.com/download",
+      "developer": "Discord Inc.",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "MSI Afterburner",
+      "category": "برامج ألعاب",
+      "desc": "أشهر برنامج لكروت الشاشة: تعديل الترددات والمراوح، ومراقبة الـFPS والحرارة في اللعب.",
+      "url": "https://www.msi.com/Landing/afterburner/graphics-cards",
+      "developer": "MSI",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "NVIDIA App",
+      "category": "برامج ألعاب",
+      "desc": "تطبيق نفيديا الرسمي: تحديث الدرايفر، وتحسين إعدادات الألعاب، وتسجيل اللعب.",
+      "url": "https://www.nvidia.com/en-us/software/nvidia-app/",
+      "developer": "NVIDIA",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Playnite",
+      "category": "برامج ألعاب",
+      "desc": "بيجمع كل ألعابك من ستيم وإيبك وGOG وجوجل في مكتبة واحدة، وبيشغّلها من مكان واحد.",
+      "url": "https://playnite.link/",
+      "developer": "Josef Němec",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Vortex",
+      "category": "برامج ألعاب",
+      "desc": "مدير مودات Nexus Mods الرسمي، بيركّب ويرتّب المودات من غير ما تبوّظ اللعبة.",
+      "url": "https://www.nexusmods.com/about/vortex/",
+      "developer": "Nexus Mods",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "CurseForge",
+      "category": "برامج ألعاب",
+      "desc": "مدير مودات لألعاب كتير زي Minecraft و WoW و Sims، بضغطة واحدة.",
+      "url": "https://www.curseforge.com/download/app",
+      "developer": "Overwolf",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "DS4Windows",
+      "category": "برامج ألعاب",
+      "desc": "بتوصّل دراع البلايستيشن 4 و5 بالكمبيوتر وتخلي الألعاب تشوفه كدراع إكس بوكس.",
+      "url": "https://ds4-windows.com/",
+      "developer": "Ryochan7 (open source)",
+      "price": "مجاني (مفتوح المصدر)",
+      "size": null
+    },
+    {
+      "name": "Logitech G HUB",
+      "category": "برامج ألعاب",
+      "desc": "برنامج لوجيتك لإعداد الماوس والكيبورد والهيدست: ماكروز وإضاءة وبروفايلات لكل لعبة.",
+      "url": "https://www.logitechg.com/en-us/innovation/g-hub.html",
+      "developer": "Logitech",
+      "price": "مجاني",
+      "size": null
+    },
+    {
+      "name": "Razer Cortex",
+      "category": "برامج ألعاب",
+      "desc": "بيوقف البرامج اللي بتاكل موارد الجهاز قبل اللعب، وبيجمّع عروض الألعاب.",
+      "url": "https://www.razer.com/cortex",
+      "developer": "Razer",
+      "price": "فريميوم",
+      "size": null
+    },
+    {
+      "name": "VoiceMeeter",
+      "category": "برامج ألعاب",
+      "desc": "ميكسر صوت افتراضي: تفصل صوت اللعبة عن صوت الديسكورد، وتتحكم في كل مصدر لوحده.",
+      "url": "https://www.voicemeeter.com/",
+      "developer": "VB-Audio",
+      "price": "مجاني (تبرع)",
+      "size": null
+    }
+  ],
+  "games": [
+    {
+      "name": "Steam",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/",
+      "desc": "أكبر متجر ألعاب PC. مكتبة ضخمة، عروض أسبوعية، ومجتمع وتقييمات لكل لعبة.",
+      "type": "store"
+    },
+    {
+      "name": "Epic Games Store",
+      "store": "Epic",
+      "url": "https://store.epicgames.com/",
+      "desc": "متجر إيبك: لعبة مجانية كل أسبوع، وحصريات زي Fortnite، وخصومات موسمية كبيرة.",
+      "type": "store"
+    },
+    {
+      "name": "EA (أوريجن سابقًا)",
+      "store": "EA",
+      "url": "https://www.ea.com/",
+      "desc": "متجر إلكترونيك آرتس الرسمي: FC و Battlefield و Sims و Need for Speed.",
+      "type": "store"
+    },
+    {
+      "name": "Ubisoft Store",
+      "store": "Ubisoft",
+      "url": "https://www.ubisoft.com/",
+      "desc": "متجر يوبي سوفت الرسمي: Assassin's Creed و Far Cry و Rainbow Six و Anno.",
+      "type": "store"
+    },
+    {
+      "name": "Rockstar Store",
+      "store": "Rockstar",
+      "url": "https://store.rockstargames.com/",
+      "desc": "المتجر الرسمي لروكستار: GTA و Red Dead Redemption و Max Payne.",
+      "type": "store"
+    },
+    {
+      "name": "GOG.com",
+      "store": "GOG",
+      "url": "https://www.gog.com/",
+      "desc": "متجر ألعاب من غير DRM من CD Projekt، وألعاب كلاسيكية متظبطة تشتغل على ويندوز الحديث.",
+      "type": "store"
+    },
+    {
+      "name": "Battle.net",
+      "store": "Battle.net",
+      "url": "https://www.blizzard.com/en-us/",
+      "desc": "متجر بليزارد الرسمي: World of Warcraft و Diablo و Overwatch و Call of Duty.",
+      "type": "store"
+    },
+    {
+      "name": "Xbox (Microsoft Store)",
+      "store": "Xbox",
+      "url": "https://www.xbox.com/",
+      "desc": "ألعاب إكس بوكس على الكمبيوتر و Game Pass، من مايكروسوفت مباشرة.",
+      "type": "store"
+    },
+    {
+      "name": "PlayStation Store",
+      "store": "PlayStation",
+      "url": "https://www.playstation.com/",
+      "desc": "متجر بلايستيشن الرسمي: ألعاب PS5 و PS4، وPS Plus، وصفحات الألعاب الحصرية.",
+      "type": "store"
+    },
+    {
+      "name": "Fortnite",
+      "store": "Epic",
+      "url": "https://store.epicgames.com/en-US/p/fortnite",
+      "desc": "باتل رويال مجاني بأسلوب بناء وكرافتنج، ومن أشهر ألعاب العالم.",
+      "type": "free"
+    },
+    {
+      "name": "Rocket League",
+      "store": "Epic",
+      "url": "https://store.epicgames.com/en-US/p/rocket-league",
+      "desc": "كرة قدم بعربيات. سهل تبدأ، وصعب تتحكم فيه، ومجاني بالكامل.",
+      "type": "free"
+    },
+    {
+      "name": "Genshin Impact",
+      "store": "Epic",
+      "url": "https://store.epicgames.com/en-US/p/genshin-impact",
+      "desc": "عالم مفتوح أنمي بعناصر وقتال وشخصيات كتير. مجانية ومحتواها ضخم.",
+      "type": "free"
+    },
+    {
+      "name": "Honkai: Star Rail",
+      "store": "Epic",
+      "url": "https://store.epicgames.com/en-US/p/honkai-star-rail",
+      "desc": "RPG تيرن باسد من هويوفيرس بقصة قوية وشخصيات محبوبة، مجاني.",
+      "type": "free"
+    },
+    {
+      "name": "The Sims 4",
+      "store": "Epic",
+      "url": "https://store.epicgames.com/en-US/p/the-sims-4",
+      "desc": "محاكاة حياة: تعمل شخصيات وتبني بيوت وتعيش حياتهم. اللعبة الأساسية مجانية.",
+      "type": "free"
+    },
+    {
+      "name": "Fall Guys",
+      "store": "Epic",
+      "url": "https://store.epicgames.com/en-US/p/fall-guys",
+      "desc": "أوبستاكل باتل رويال مضحك بأربعين لاعب، مجاني وخفيف.",
+      "type": "free"
+    },
+    {
+      "name": "Rainbow Six Siege (Free Access)",
+      "store": "Epic",
+      "url": "https://store.epicgames.com/en-US/p/rainbow-six-siege",
+      "desc": "شوتر تكتيكي ٥ ضد ٥ بتدمير بيئة وحصار. فيه نسخة وصول مجاني.",
+      "type": "free"
+    },
+    {
+      "name": "NARAKA: BLADEPOINT",
+      "store": "Epic",
+      "url": "https://store.epicgames.com/en-US/p/naraka-bladepoint",
+      "desc": "باتل رويال سيوف وباركور، قتال قريب سريع جدًا. مجاني على إيبك.",
+      "type": "free"
+    },
+    {
+      "name": "Idle Champions of the Forgotten Realms",
+      "store": "Epic",
+      "url": "https://store.epicgames.com/en-US/p/idle-champions-of-the-forgotten-realms",
+      "desc": "لعبة إيدل في عالم دنجنز آند دراجونز، بتشتغل لوحدها وانت مشغول.",
+      "type": "free"
+    },
+    {
+      "name": "Counter-Strike 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/730/",
+      "desc": "أشهر شوتر تنافسي في العالم. ٥ ضد ٥ وقنابل، وأدق إحساس تصويب في السوق.",
+      "type": "free"
+    },
+    {
+      "name": "Dota 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/570/",
+      "desc": "موبا بعمق تكتيكي رهيب وأكبر جوائز في تاريخ الرياضات الإلكترونية.",
+      "type": "free"
+    },
+    {
+      "name": "Team Fortress 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/440/",
+      "desc": "كلاسيكي من Valve: شوتر فرق كرتوني بكلاسات مختلفة، ولسه شغال.",
+      "type": "free"
+    },
+    {
+      "name": "Apex Legends",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1172470/",
+      "desc": "باتل رويال سريع بحركة وتزحلق وأبطال بمهارات، فرق ٣ لاعبين.",
+      "type": "free"
+    },
+    {
+      "name": "PUBG: BATTLEGROUNDS",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/578080/",
+      "desc": "اللعبة اللي عملت موجة الباتل رويال. واقعية وبطيئة ومتوترة.",
+      "type": "free"
+    },
+    {
+      "name": "Overwatch 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2357570/",
+      "desc": "شوتر فرق ٥ ضد ٥ بأبطال وأدوار. بقى مجاني بعد ما كان مدفوع.",
+      "type": "free"
+    },
+    {
+      "name": "Marvel Rivals",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2767030/",
+      "desc": "شوتر أبطال مارفل ٦ ضد ٦، أقرب منافس لـOverwatch ومجاني.",
+      "type": "free"
+    },
+    {
+      "name": "THE FINALS",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2073850/",
+      "desc": "شوتر بيئة قابلة للتدمير بالكامل، فرق ٣ لاعبين وهدف سرقة.",
+      "type": "free"
+    },
+    {
+      "name": "Delta Force",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2507950/",
+      "desc": "شوتر تكتيكي كبير فيه مود حرب ومود استخراج، مجاني.",
+      "type": "free"
+    },
+    {
+      "name": "Arena Breakout: Infinite",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2073620/",
+      "desc": "شوتر استخراج قريب من Tarkov بس أسهل وأخف، مجاني.",
+      "type": "free"
+    },
+    {
+      "name": "Once Human",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2139460/",
+      "desc": "بقاء وعالم مفتوح بمسحة خيال علمي وبناء قواعد، مجاني.",
+      "type": "free"
+    },
+    {
+      "name": "The First Descendant",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2074920/",
+      "desc": "شوتر لوت وحركة سريعة بستايل كوري، مجاني.",
+      "type": "free"
+    },
+    {
+      "name": "NARAKA: BLADEPOINT",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1203220/",
+      "desc": "باتل رويال سيوف بحركة باركور وقتال قريب سريع.",
+      "type": "free"
+    },
+    {
+      "name": "Warframe",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/230410/",
+      "desc": "شوتر فضائي بسرعة عالية ونظام حركة ممتاز، ومحتواه الضخم مجاني.",
+      "type": "free"
+    },
+    {
+      "name": "Path of Exile",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/238960/",
+      "desc": "أعمق ARPG مجاني، شجرة مهارات مرعبة من كبرها وموسم كل ٣ شهور.",
+      "type": "free"
+    },
+    {
+      "name": "Path of Exile 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2694490/",
+      "desc": "الجزء الجديد بإيقاع أبطأ ورسوم أفضل، لسه بياخد تحديثات.",
+      "type": "free"
+    },
+    {
+      "name": "Destiny 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1085660/",
+      "desc": "شوتر MMO بإحساس إطلاق نار من أفضل اللي في السوق.",
+      "type": "free"
+    },
+    {
+      "name": "Lost Ark",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1599340/",
+      "desc": "ARPG كوري ضخم بعالم مفتوح وحصار ورايدز.",
+      "type": "free"
+    },
+    {
+      "name": "Black Desert",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/582660/",
+      "desc": "MMO كوري بأفضل نظام قتال حسي، وحياة كاملة من صيد وصناعة.",
+      "type": "free"
+    },
+    {
+      "name": "Albion Online",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/761890/",
+      "desc": "MMO ساندبوكس الاقتصاد كله من اللاعبين، وكل حاجة ليها قيمة.",
+      "type": "free"
+    },
+    {
+      "name": "War Thunder",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/236390/",
+      "desc": "معارك طيارات ودبابات وسفن واقعية بمئات المركبات.",
+      "type": "free"
+    },
+    {
+      "name": "World of Warships",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/552990/",
+      "desc": "معارك سفن حربية بطيئة وتكتيكية، مجاني.",
+      "type": "free"
+    },
+    {
+      "name": "World of Tanks",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1407200/",
+      "desc": "دبابات ١٥ ضد ١٥، أسهل وأسرع من War Thunder.",
+      "type": "free"
+    },
+    {
+      "name": "Enlisted",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2051620/",
+      "desc": "شوتر حرب عالمية تانية بمشاة وسلاح جو ودبابات، مجاني.",
+      "type": "free"
+    },
+    {
+      "name": "STAR WARS: The Old Republic",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1286830/",
+      "desc": "MMO في عالم حرب النجوم بقصص شخصيات محترمة.",
+      "type": "free"
+    },
+    {
+      "name": "Star Trek Online",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/9900/",
+      "desc": "MMO فضائي بمعارك سفن ومهام في عالم ستار تريك.",
+      "type": "free"
+    },
+    {
+      "name": "EVE Online",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/8500/",
+      "desc": "اقتصاد فضائي حقيقي وحروب تحالفات بتدوم سنين.",
+      "type": "free"
+    },
+    {
+      "name": "RuneScape",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1343400/",
+      "desc": "MMO كلاسيكي بمهارات كتير وأسلوب لعب هادي وبطيء.",
+      "type": "free"
+    },
+    {
+      "name": "Old School RuneScape",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1343370/",
+      "desc": "النسخة القديمة اللي اللاعبين صوّتوا عليها، ومجتمعها لسه ضخم.",
+      "type": "free"
+    },
+    {
+      "name": "Guild Wars 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1284210/",
+      "desc": "MMO من غير اشتراك إلزامي، وأود مجتمع من أودّ اللي في السوق.",
+      "type": "free"
+    },
+    {
+      "name": "Throne and Liberty",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2429640/",
+      "desc": "MMO كوري جديد بحروب مفتوحة وجرافيك عالي.",
+      "type": "free"
+    },
+    {
+      "name": "Brawlhalla",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/291550/",
+      "desc": "قتال منصات مجاني زي Smash Bros، سهل تتعلمه.",
+      "type": "free"
+    },
+    {
+      "name": "SMITE 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2437170/",
+      "desc": "موبا بمنظور الشخص الثالث وشخصيات أساطير.",
+      "type": "free"
+    },
+    {
+      "name": "Predecessor",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/961200/",
+      "desc": "موبا بمنظور الشخص الثالث، نسخة محسّنة من Paragon.",
+      "type": "free"
+    },
+    {
+      "name": "Yu-Gi-Oh! Master Duel",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1449850/",
+      "desc": "لعبة الورق الرسمية، مجانية وفيها بطولات وقواعد كاملة.",
+      "type": "free"
+    },
+    {
+      "name": "Magic: The Gathering Arena",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2141910/",
+      "desc": "ماجيك رسمي على الكمبيوتر، مجاني وبيحدّث بمجموعات جديدة.",
+      "type": "free"
+    },
+    {
+      "name": "MARVEL SNAP",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1997040/",
+      "desc": "لعبة كروت مارفل سريعة ٦ أدوار، سهلة التعلم وعميقة.",
+      "type": "free"
+    },
+    {
+      "name": "SCP: Secret Laboratory",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/700330/",
+      "desc": "هروب من منشأة SCP مع لاعبين، فوضى مضحكة ومجانية.",
+      "type": "free"
+    },
+    {
+      "name": "Aimlabs",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/714010/",
+      "desc": "تدريب تصويب للشوترز: تمارين وقياس دقة وتحسّن ملموس.",
+      "type": "free"
+    },
+    {
+      "name": "VRChat",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/438100/",
+      "desc": "عالم اجتماعي بتلبس فيه أي أفاتار وتقابل ناس من كل حتة.",
+      "type": "free"
+    },
+    {
+      "name": "Sky: Children of the Light",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2325290/",
+      "desc": "لعبة استكشاف اجتماعية هادية من مطوري Journey.",
+      "type": "free"
+    },
+    {
+      "name": "Infinity Nikki",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3164330/",
+      "desc": "عالم مفتوح بأزياء وتصوير وألغاز، هادي وحلو.",
+      "type": "free"
+    },
+    {
+      "name": "Blue Archive",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3557620/",
+      "desc": "لعبة أنمي على ستيم بقصة وشخصيات، أصلها موبايل.",
+      "type": "free"
+    },
+    {
+      "name": "Arknights: Endfield",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/4732690/",
+      "desc": "RPG أنمي جديد في عالم Arknights ببناء قاعدة وقتال تكتيكي.",
+      "type": "free"
+    },
+    {
+      "name": "Wuthering Waves",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3513350/",
+      "desc": "أكشن RPG مفتوح العالم بأسلوب جينشين بس قتال أسرع.",
+      "type": "free"
+    },
+    {
+      "name": "Zenless Zone Zero",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/4162040/",
+      "desc": "أكشن RPG حضري من هويوفيرس بإيقاع سريع.",
+      "type": "free"
+    },
+    {
+      "name": "Call of Duty",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1938090/",
+      "desc": "لابشر كول أوف ديوتي المجاني: وارزون ومودات الأونلاين.",
+      "type": "free"
+    },
+    {
+      "name": "Call of Duty: Warzone",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1962663/",
+      "desc": "باتل رويال كول أوف ديوتي المجاني، ١٥٠ لاعب على خريطة واحدة.",
+      "type": "free"
+    },
+    {
+      "name": "The Elder Scrolls Online",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/306130/",
+      "desc": "MMO في عالم Elder Scrolls. بتشتريه مرة وبعدها من غير اشتراك إلزامي.",
+      "type": "free"
+    },
+    {
+      "name": "FINAL FANTASY XIV Online",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/39210/",
+      "desc": "أشهر MMO ياباني، قصة من أحسن اللي في الجينر (بمقابل اشتراك).",
+      "type": "free"
+    },
+    {
+      "name": "eFootball",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1665460/",
+      "desc": "كرة قدم مجانية من كونامي، الوريث الرسمي لـPES.",
+      "type": "free"
+    },
+    {
+      "name": "Palia",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2707930/",
+      "desc": "MMO هادي عن الزراعة والحياة الريفية، مجاني.",
+      "type": "free"
+    },
+    {
+      "name": "Fallout Shelter",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/588430/",
+      "desc": "إدارة ملجأ بعد الحرب النووية، خفيف ومجاني.",
+      "type": "free"
+    },
+    {
+      "name": "DC Universe Online",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/24200/",
+      "desc": "MMO أبطال خارقين في عالم DC، مجاني.",
+      "type": "free"
+    },
+    {
+      "name": "GrandChase",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/985810/",
+      "desc": "RPG أنمي على ستيم بمهام وشخصيات كتير.",
+      "type": "free"
+    },
+    {
+      "name": "KARDS - The WW2 Card Game",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/544810/",
+      "desc": "لعبة كروت حرب عالمية تانية، مجانية وبعمق تكتيكي.",
+      "type": "free"
+    },
+    {
+      "name": "DCS World",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/223750/",
+      "desc": "محاكي طيران عسكري مجاني، وباقي الطيارات والخرايط بتتشرى.",
+      "type": "free"
+    },
+    {
+      "name": "Reverse: 1999",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3092660/",
+      "desc": "RPG تيرن باسد بأسلوب فني مميز وقصة غريبة، مجاني.",
+      "type": "free"
+    },
+    {
+      "name": "GIRLS' FRONTLINE 2: EXILIUM",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3347400/",
+      "desc": "RPG تكتيكي أنمي بشخصيات وتشكيلات.",
+      "type": "free"
+    },
+    {
+      "name": "Persona5: The Phantom X",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3061570/",
+      "desc": "نسخة موبايل/PC من بيرسونا ٥ بشخصيات جديدة.",
+      "type": "free"
+    },
+    {
+      "name": "Umamusume: Pretty Derby",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3224770/",
+      "desc": "سباقات خيول بفتيات أنمي، مجاني وأصله ياباني.",
+      "type": "free"
+    },
+    {
+      "name": "Limbus Company",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1973530/",
+      "desc": "RPG كوري بأسلوب فني غريب وقتال تيرن باسد.",
+      "type": "free"
+    },
+    {
+      "name": "Wizard101",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/799960/",
+      "desc": "MMO سحرة للأطفال والعيلة، مجاني في البداية.",
+      "type": "free"
+    },
+    {
+      "name": "Fishing Planet",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/380600/",
+      "desc": "محاكي صيد سمك واقعي ومجاني.",
+      "type": "free"
+    },
+    {
+      "name": "Russian Fishing 4",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/766570/",
+      "desc": "محاكي صيد تاني بواقعية أعلى وإيقاع أبطأ.",
+      "type": "free"
+    },
+    {
+      "name": "War Robots",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/767560/",
+      "desc": "معارك روبوتات سريعة، أصله موبايل.",
+      "type": "free"
+    },
+    {
+      "name": "Eternal Return",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1049590/",
+      "desc": "بقاء وموبا في نفس الوقت، مجاني.",
+      "type": "free"
+    },
+    {
+      "name": "My Singing Monsters",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1419170/",
+      "desc": "لعبة مخلوقات بتغني، هادية ومجانية.",
+      "type": "free"
+    },
+    {
+      "name": "Summoners War",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2426960/",
+      "desc": "RPG كوري شهير على الموبايل، نسخة ستيم مجانية.",
+      "type": "free"
+    },
+    {
+      "name": "skate.",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3354750/",
+      "desc": "سكيت بوردينج جديد بأسلوب فوضوي، مجاني.",
+      "type": "free"
+    },
+    {
+      "name": "The Bazaar",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1617400/",
+      "desc": "أوتوباتلر وبيلدر بطابع تجاري، مجاني.",
+      "type": "free"
+    },
+    {
+      "name": "GeoGuessr Steam Edition",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3478870/",
+      "desc": "خمّن المكان من صورة، نسخة ستيم من اللعبة الشهيرة.",
+      "type": "free"
+    },
+    {
+      "name": "My Hero ULTRA RUMBLE",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1607250/",
+      "desc": "باتل رويال في عالم My Hero Academia، مجاني.",
+      "type": "free"
+    },
+    {
+      "name": "Epic Seven",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/5019180/",
+      "desc": "RPG أنمي شهير بقصة قوية ورسوم حلوة.",
+      "type": "free"
+    },
+    {
+      "name": "AION 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3393110/",
+      "desc": "MMO كوري بجرافيك عالي وطيران.",
+      "type": "free"
+    },
+    {
+      "name": "Where Winds Meet",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3564740/",
+      "desc": "أكشن عالم مفتوح بستايل ووشيا صيني، مجاني.",
+      "type": "free"
+    },
+    {
+      "name": "Poppy Playtime",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1721470/",
+      "desc": "رعب وألغاز في مصنع ألعاب مهجور (الجزء الأول مجاني).",
+      "type": "free"
+    },
+    {
+      "name": "Zenless Zone Zero",
+      "store": "HoYoverse",
+      "url": "https://zenless.hoyoverse.com/",
+      "desc": "أكشن RPG حضري سريع من هويوفيرس، مجاني على PC وموبايل.",
+      "type": "free"
+    },
+    {
+      "name": "Arknights: Endfield",
+      "store": "Hypergryph",
+      "url": "https://endfield.hypergryph.com/",
+      "desc": "RPG أنمي جديد في عالم Arknights، ببناء قاعدة وقتال تكتيكي.",
+      "type": "free"
+    },
+    {
+      "name": "Minecraft",
+      "store": "Mojang",
+      "url": "https://www.minecraft.net/en-us/download",
+      "desc": "بناء واستكشاف في عالم مكعبات لا نهائي. نسخة Java و Bedrock.",
+      "type": "paid"
+    },
+    {
+      "name": "Roblox",
+      "store": "Roblox",
+      "url": "https://www.roblox.com/",
+      "desc": "منصة فيها ملايين الألعاب اللي بيعملها اللاعبين نفسهم، مجانية.",
+      "type": "free"
+    },
+    {
+      "name": "League of Legends",
+      "store": "Riot",
+      "url": "https://www.leagueoflegends.com/",
+      "desc": "أشهر موبا في العالم، مجاني بالكامل وبيتحدّث كل شهور.",
+      "type": "free"
+    },
+    {
+      "name": "VALORANT",
+      "store": "Riot",
+      "url": "https://playvalorant.com/en-us/",
+      "desc": "شوتر تكتيكي ٥ ضد ٥ من Riot، مجاني ودقيق في التصويب.",
+      "type": "free"
+    },
+    {
+      "name": "Escape from Tarkov",
+      "store": "Battlestate",
+      "url": "https://www.escapefromtarkov.com/",
+      "desc": "شوتر استخراج قاسي جدًا، مدفوع ومش على ستيم (نسخة مستقلة).",
+      "type": "paid"
+    },
+    {
+      "name": "Star Citizen",
+      "store": "Cloud Imperium",
+      "url": "https://robertsspaceindustries.com/",
+      "desc": "محاكي فضاء طموح لسه في تطوير مستمر، بيدفع مرة للباكدج.",
+      "type": "paid"
+    },
+    {
+      "name": "EA SPORTS FC 27",
+      "store": "EA",
+      "url": "https://www.ea.com/games/ea-sports-fc/fc-27",
+      "desc": "أحدث إصدار من سلسلة فيفا/FC. كرة قدم بأندية ودوريات مرخّصة.",
+      "type": "paid"
+    },
+    {
+      "name": "Battlefield 6",
+      "store": "EA",
+      "url": "https://www.ea.com/games/battlefield/battlefield-6",
+      "desc": "أحدث باتلفيلد: معارك كبيرة وتدمير بيئة وأسلحة حديثة.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty: Modern Warfare 4",
+      "store": "Activision",
+      "url": "https://www.activision.com/games/call-of-duty/call-of-duty-modern-warfare-4",
+      "desc": "أحدث جزء من كول أوف ديوتي، نزل أكتوبر ٢٠٢٦ بحملة ومولتي بلاير وDMZ.",
+      "type": "paid"
+    },
+    {
+      "name": "Grand Theft Auto VI",
+      "store": "Rockstar",
+      "url": "https://www.rockstargames.com/VI",
+      "desc": "أكبر إصدار في تاريخ روكستار، ونزل نوفمبر ٢٠٢٦ على الكونسول.",
+      "type": "paid"
+    },
+    {
+      "name": "Grand Theft Auto V",
+      "store": "Rockstar",
+      "url": "https://store.rockstargames.com/game/buy-gta-v",
+      "desc": "عالم مفتوح لوس سانتوس مع GTA Online، ولسه من أكثر الألعاب لعبًا.",
+      "type": "paid"
+    },
+    {
+      "name": "Red Dead Redemption 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1174180/",
+      "desc": "أفضل عالم مفتوح في تاريخ الألعاب، غرب أمريكي بكل تفاصيله.",
+      "type": "paid"
+    },
+    {
+      "name": "Assassin's Creed Shadows",
+      "store": "Ubisoft",
+      "url": "https://www.ubisoft.com/en-us/game/assassins-creed/shadows",
+      "desc": "أساسنز كريد في اليابان بنينجا وساموراي، عالم مفتوح ضخم.",
+      "type": "paid"
+    },
+    {
+      "name": "Rainbow Six Siege",
+      "store": "Ubisoft",
+      "url": "https://www.ubisoft.com/en-us/game/rainbow-six/siege",
+      "desc": "شوتر تكتيكي ٥ ضد ٥ بتدمير بيئة وحصار، من أنضف الشوترز التنافسية.",
+      "type": "paid"
+    },
+    {
+      "name": "Far Cry 6",
+      "store": "Ubisoft",
+      "url": "https://www.ubisoft.com/en-us/game/far-cry/far-cry-6",
+      "desc": "عالم مفتوح في جزيرة استوائية تحت حكم ديكتاتور، أكشن خالص.",
+      "type": "paid"
+    },
+    {
+      "name": "Diablo IV",
+      "store": "Battle.net",
+      "url": "https://diablo4.blizzard.com/",
+      "desc": "ARPG مظلم من بليزارد بلوت وحشايا مواسم.",
+      "type": "paid"
+    },
+    {
+      "name": "World of Warcraft",
+      "store": "Battle.net",
+      "url": "https://worldofwarcraft.blizzard.com/en-us/",
+      "desc": "أشهر MMO في التاريخ، بمناطق وتوسعات واشتراك شهري.",
+      "type": "paid"
+    },
+    {
+      "name": "Hearthstone",
+      "store": "Battle.net",
+      "url": "https://playhearthstone.com/",
+      "desc": "لعبة كروت بليزارد في عالم ووركرافت، مجانية في البداية.",
+      "type": "free"
+    },
+    {
+      "name": "StarCraft II",
+      "store": "Battle.net",
+      "url": "https://starcraft2.blizzard.com/",
+      "desc": "أشهر RTS تنافسي، الحملة والمولتي بلاير الأساسي مجاني.",
+      "type": "free"
+    },
+    {
+      "name": "Xbox Game Pass",
+      "store": "Xbox",
+      "url": "https://www.xbox.com/en-US/xbox-game-pass",
+      "desc": "اشتراك شهري بمكتبة ألعاب كبيرة على الكمبيوتر والكونسول.",
+      "type": "subscription"
+    },
+    {
+      "name": "PlayStation Plus",
+      "store": "PlayStation",
+      "url": "https://www.playstation.com/en-us/ps-plus/",
+      "desc": "اشتراك بلايستيشن: ألعاب شهرية وأرشيف كلاسيكيات وأونلاين.",
+      "type": "subscription"
+    },
+    {
+      "name": "Assassin's Creed Shadows",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3159330/",
+      "desc": "أساسنز كريد في اليابان بنينجا وساموراي، عالم مفتوح ضخم وأجمل جرافيك في السلسلة.",
+      "type": "paid"
+    },
+    {
+      "name": "Assassin's Creed Odyssey",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/812140/",
+      "desc": "اليونان القديمة بعالم بحري ضخم وقصص جانبية كتير. أطول جزء في السلسلة.",
+      "type": "paid"
+    },
+    {
+      "name": "Assassin's Creed Origins",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/582160/",
+      "desc": "مصر القديمة، البداية اللي غيّرت شكل السلسلة لعالم مفتوح RPG.",
+      "type": "paid"
+    },
+    {
+      "name": "Assassin's Creed Mirage",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3035570/",
+      "desc": "رجوع لأسلوب التسلسل القديم: بغداد وتركيز على التخفي مش اللفل.",
+      "type": "paid"
+    },
+    {
+      "name": "Assassin's Creed Unity",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/289650/",
+      "desc": "باريس الثورة الفرنسية، وأحلى حركة باركور في السلسلة.",
+      "type": "paid"
+    },
+    {
+      "name": "Assassin's Creed IV Black Flag",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/242050/",
+      "desc": "قراصنة وبحر مفتوح، أحلى جزء بحري في السلسلة.",
+      "type": "paid"
+    },
+    {
+      "name": "Assassin's Creed Syndicate",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/368500/",
+      "desc": "لندن الفيكتورية بعربيات وقطارات، قتال ثنائي بشخصيتين.",
+      "type": "paid"
+    },
+    {
+      "name": "Assassin's Creed III Remastered",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/911400/",
+      "desc": "الثورة الأمريكية، نسخة محسّنة بجرافيك أحسن.",
+      "type": "paid"
+    },
+    {
+      "name": "Assassin's Creed 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/33230/",
+      "desc": "الجزء اللي خلّى السلسلة مشهورة: إيطاليا النهضة وأتزيو.",
+      "type": "paid"
+    },
+    {
+      "name": "Assassin's Creed Brotherhood",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/48190/",
+      "desc": "روما وقتال جماعي وأول مولتي بلاير في السلسلة.",
+      "type": "paid"
+    },
+    {
+      "name": "Assassin's Creed Revelations",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/201870/",
+      "desc": "نهاية قصة أتزيو في القسطنطينية.",
+      "type": "paid"
+    },
+    {
+      "name": "Assassin's Creed Rogue",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/311560/",
+      "desc": "انت بقالب تمبلر، نفس أسلوب Black Flag بس في شمال أمريكا.",
+      "type": "paid"
+    },
+    {
+      "name": "Assassin's Creed Liberation HD",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/260210/",
+      "desc": "بطلة أولى في السلسلة، نسخة HD محسّنة.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty: Black Ops 7",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3606480/",
+      "desc": "أحدث بلاك أوبس، نزل نوفمبر ٢٠٢٥ بحملة ومولتي بلاير وزومبي.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty: Black Ops 6",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/4384550/",
+      "desc": "حملة تجسس تسعينات ومولتي بلاير سريع وزومبي قوي.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty: Modern Warfare III",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3595270/",
+      "desc": "حملة قصيرة ومولتي بلاير كبير بخرايط كلاسيكية معادة.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty: Modern Warfare II",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3595230/",
+      "desc": "ريميك مودرن وارفر ٢ بجرافيك عالي وأسلوب قتال تقيل.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty: Black Ops Cold War",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1985810/",
+      "desc": "حرب باردة وقصة تجسس، ومولتي بلاير سريع.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty: Black Ops III",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/311210/",
+      "desc": "زومبي ضخم ومولتي بلاير بحركة مستقبلية، لسه بيلعبه ناس كتير.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty: Black Ops II",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/202970/",
+      "desc": "من أحسن أجزاء السلسلة: قصة بمستقبل قريب ومولتي بلاير متوازن.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty: Black Ops",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/42700/",
+      "desc": "الحرب الباردة وفيتنام، وأول زومبي أسطوري.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty: Modern Warfare",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2000950/",
+      "desc": "ريميك مودرن وارفر ٢٠١٩ بإحساس سلاح تقيل وجرافيك عالي.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty: Vanguard",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1985820/",
+      "desc": "الحرب العالمية التانية من زوايا كتير، حملة قصيرة.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty: WWII",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/476600/",
+      "desc": "رجوع للحرب العالمية التانية بأسلوب كلاسيكي.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty: Infinite Warfare",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/292730/",
+      "desc": "خيال علمي في الفضاء، أحسن حملة في السلسلة عند ناس كتير.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty: Ghosts",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/209160/",
+      "desc": "حملة عائلية ومولتي بلاير بخرايط كبيرة.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty: Modern Warfare Remastered",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/393080/",
+      "desc": "ريميك للجزء الأسطوري ٢٠٠٧ بجرافيك جديد.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty: Modern Warfare 2 (2009)",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/10180/",
+      "desc": "الجزء اللي بقى أيقونة في المولتي بلاير.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty 4: Modern Warfare",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/7940/",
+      "desc": "اللعبة اللي غيّرت شكل شوترز الكونسول للأبد.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty: World at War",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/10090/",
+      "desc": "أقسى حملة في السلسلة، وأصل الزومبي.",
+      "type": "paid"
+    },
+    {
+      "name": "Call of Duty 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2630/",
+      "desc": "كلاسيكي الحرب العالمية التانية، لسه بيتباع.",
+      "type": "paid"
+    },
+    {
+      "name": "Need for Speed Unbound",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1846380/",
+      "desc": "ستايل جرافيك كرتوني على عربيات واقعية، وسباق ليلي في ليك شور.",
+      "type": "paid"
+    },
+    {
+      "name": "Need for Speed Heat",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1222680/",
+      "desc": "سباق نهاري قانوني وليلي غير قانوني، تعديل عربيات حلو.",
+      "type": "paid"
+    },
+    {
+      "name": "Need for Speed (2015)",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1262540/",
+      "desc": "ريميك روح Underground: تعديل عميق وسباق ليلي.",
+      "type": "paid"
+    },
+    {
+      "name": "Need for Speed Payback",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1262580/",
+      "desc": "قصة حرامية سيارات وأكشن، أضعف جزء بس ممتع.",
+      "type": "paid"
+    },
+    {
+      "name": "Need for Speed Hot Pursuit Remastered",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1328660/",
+      "desc": "مطاردات بوليس أسطورية، نسخة محسّنة.",
+      "type": "paid"
+    },
+    {
+      "name": "Need for Speed Most Wanted (2012)",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1262560/",
+      "desc": "عالم مفتوح ومطاردات، إعادة تصور للكلاسيكي.",
+      "type": "paid"
+    },
+    {
+      "name": "Need for Speed Rivals",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1262600/",
+      "desc": "مطاردات سريعة بين بوليس ومتسابقين.",
+      "type": "paid"
+    },
+    {
+      "name": "Total War: WARHAMMER III",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1142710/",
+      "desc": "استراتيجية وحروب ووحوش في عالم وارهامر، وأكبر خريطة في السلسلة.",
+      "type": "paid"
+    },
+    {
+      "name": "Total War: WARHAMMER II",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/594570/",
+      "desc": "أحلى جزء في تلاتية وارهامر من ناحية الحملة.",
+      "type": "paid"
+    },
+    {
+      "name": "Total War: WARHAMMER",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/364360/",
+      "desc": "أول جزء من التلاتية، بداية العالم الخيالي.",
+      "type": "paid"
+    },
+    {
+      "name": "Total War: WARHAMMER 40,000",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/4199910/",
+      "desc": "أول مرة السلسلة تروح لعالم 40K بالمسدسات والمركبات.",
+      "type": "paid"
+    },
+    {
+      "name": "Total War: THREE KINGDOMS",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/779340/",
+      "desc": "الصين القديمة وحروب الممالك التلاتة، مع دبلوماسية وشخصيات.",
+      "type": "paid"
+    },
+    {
+      "name": "Total War: SHOGUN 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/201270/",
+      "desc": "أفضل جزء كلاسيكي في السلسلة: اليابان الإقطاعية.",
+      "type": "paid"
+    },
+    {
+      "name": "Total War: ATTILA",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/325610/",
+      "desc": "سقوط الإمبراطورية الرومانية، وأصعب حملة في السلسلة.",
+      "type": "paid"
+    },
+    {
+      "name": "Total War: PHARAOH",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1937780/",
+      "desc": "مصر القديمة وحروبها، نسخة محدّثة بـDYNASTIES.",
+      "type": "paid"
+    },
+    {
+      "name": "Total War: ROME REMASTERED",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/885970/",
+      "desc": "ريميك لروم الأول بجرافيك ومودات محسّنة.",
+      "type": "paid"
+    },
+    {
+      "name": "A Total War Saga: TROY",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1099410/",
+      "desc": "حرب طروادة، جزء مصغّر بس حلو.",
+      "type": "paid"
+    },
+    {
+      "name": "Resident Evil 4",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2050650/",
+      "desc": "ريميك لأفضل جزء في السلسلة، توازن مثالي بين أكشن ورعب.",
+      "type": "paid"
+    },
+    {
+      "name": "Resident Evil Requiem",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3764200/",
+      "desc": "أحدث جزء في السلسلة، رعب بقاء بأسلوب جديد.",
+      "type": "paid"
+    },
+    {
+      "name": "Resident Evil Village",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1196590/",
+      "desc": "القرية ومصاصين الدماء، أكشن ورعب مع بعض.",
+      "type": "paid"
+    },
+    {
+      "name": "Resident Evil 7 Biohazard",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/418370/",
+      "desc": "رجوع للرعب من منظور أول، مرعب جدًا.",
+      "type": "paid"
+    },
+    {
+      "name": "Resident Evil 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/883710/",
+      "desc": "ريميك للجزء التاني، من أحسن ريميكات في التاريخ.",
+      "type": "paid"
+    },
+    {
+      "name": "Resident Evil 3",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/952060/",
+      "desc": "ريميك للجزء التالت، قصير بس ممتع.",
+      "type": "paid"
+    },
+    {
+      "name": "Resident Evil 5",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/21690/",
+      "desc": "أكشن تعاوني في أفريقيا، أحلى مع صاحبك.",
+      "type": "paid"
+    },
+    {
+      "name": "Resident Evil 6",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/221040/",
+      "desc": "أكشن زيادة عن اللزوم، بس فيه محتوى ضخم.",
+      "type": "paid"
+    },
+    {
+      "name": "Resident Evil 4 (2005)",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/254700/",
+      "desc": "النسخة الأصلية اللي غيّرت شكل الأكشن في الألعاب.",
+      "type": "paid"
+    },
+    {
+      "name": "Resident Evil 0",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/339340/",
+      "desc": "بداية القصة، رعب كلاسيكي بأسلوب الكاميرا الثابتة.",
+      "type": "paid"
+    },
+    {
+      "name": "Resident Evil Revelations",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/222480/",
+      "desc": "رعب على سفينة، أصلها نزلت على 3DS.",
+      "type": "paid"
+    },
+    {
+      "name": "Resident Evil Revelations 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/287290/",
+      "desc": "أجزاء قصيرة بأسلوب سرد متسلسل، حلوة للعب الزوجي.",
+      "type": "paid"
+    },
+    {
+      "name": "Battlefield 1",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1238840/",
+      "desc": "الحرب العالمية الأولى، وأحلى إحساس حرب في السلسلة.",
+      "type": "paid"
+    },
+    {
+      "name": "Battlefield V",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1238810/",
+      "desc": "الحرب العالمية التانية بتدمير بيئة وحرب كبيرة.",
+      "type": "paid"
+    },
+    {
+      "name": "Battlefield 2042",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1517290/",
+      "desc": "مستقبل قريب وخرايط كبيرة، اتحسّن بعد التحديثات.",
+      "type": "paid"
+    },
+    {
+      "name": "Battlefield 4",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1238860/",
+      "desc": "الجزء الحديث الكلاسيكي، لسه بيلعبه ناس.",
+      "type": "paid"
+    },
+    {
+      "name": "Battlefield 3",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1238820/",
+      "desc": "الحرب الحديثة، وأشهر جزء في السلسلة عند الجيمرز.",
+      "type": "paid"
+    },
+    {
+      "name": "Battlefield Hardline",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1238880/",
+      "desc": "بوليس وحرامية بدل الجيوش، تغيير في السلسلة.",
+      "type": "paid"
+    },
+    {
+      "name": "Battlefield REDSEC",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3028330/",
+      "desc": "باتل رويال مجاني من باتلفيلد بأسلوبها.",
+      "type": "paid"
+    },
+    {
+      "name": "The Sims 3",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/47890/",
+      "desc": "عالم مفتوح في محاكاة الحياة، أعمق جزء في السلسلة.",
+      "type": "paid"
+    },
+    {
+      "name": "The Sims 2 Legacy Collection",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3314070/",
+      "desc": "الجزء التاني في مجموعة واحدة، كلاسيكي للعشاق.",
+      "type": "paid"
+    },
+    {
+      "name": "The Sims Legacy Collection",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3314060/",
+      "desc": "الجزء الأول الأصلي، للحنين بس.",
+      "type": "paid"
+    },
+    {
+      "name": "Sid Meier's Civilization VI",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/289070/",
+      "desc": "استراتيجية نوب بالحضارات، أسهل جزء للمبتدئين.",
+      "type": "paid"
+    },
+    {
+      "name": "Sid Meier's Civilization V",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/8930/",
+      "desc": "من أحسن أجزاء السلسلة، ومازال بيلعبه ناس كتير.",
+      "type": "paid"
+    },
+    {
+      "name": "Sid Meier's Civilization VII",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1295660/",
+      "desc": "أحدث جزء، غيّر طريقة تغيير الحضارات في نص اللعبة.",
+      "type": "paid"
+    },
+    {
+      "name": "Sid Meier's Civilization IV",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3900/",
+      "desc": "كلاسيكي ٢٠٠٥، أساس كتير من أفكار السلسلة.",
+      "type": "paid"
+    },
+    {
+      "name": "Sid Meier's Civilization III Complete",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3910/",
+      "desc": "بداية السلسلة الحديثة، للحنين.",
+      "type": "paid"
+    },
+    {
+      "name": "Sid Meier's Civilization: Beyond Earth",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/65980/",
+      "desc": "سيفيليزيشن في الفضاء، فكرة حلوة بس مش أحلى تنفيذ.",
+      "type": "paid"
+    },
+    {
+      "name": "Galactic Civilizations IV",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1357210/",
+      "desc": "استراتيجية فضاء عميقة، بديل فضائي لسيفيليزيشن.",
+      "type": "paid"
+    },
+    {
+      "name": "Age of Mythology: Retold",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1934680/",
+      "desc": "ريميك لأسطورة استراتيجية الأساطير، وحوش وآلهة.",
+      "type": "paid"
+    },
+    {
+      "name": "Age of Empires II: Definitive Edition",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/813780/",
+      "desc": "أفضل RTS تاريخي، نسخة محسّنة بكل التوسعات.",
+      "type": "paid"
+    },
+    {
+      "name": "Age of Empires IV",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1466860/",
+      "desc": "الجزء الرابع بواجهة حديثة وحضارات متوازنة.",
+      "type": "paid"
+    },
+    {
+      "name": "HITMAN World of Assassination",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1659040/",
+      "desc": "كل تريولوجي هيتمان في لعبة واحدة، أفضل لعبة تخفي حديثة.",
+      "type": "paid"
+    },
+    {
+      "name": "Hitman: Absolution",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/203140/",
+      "desc": "هيتمان بأسلوب أكشن شوية، جرافيك حلو وقتها.",
+      "type": "paid"
+    },
+    {
+      "name": "Hitman: Blood Money",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/6860/",
+      "desc": "أحلى جزء كلاسيكي في السلسلة.",
+      "type": "paid"
+    },
+    {
+      "name": "Hitman 2: Silent Assassin",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/6850/",
+      "desc": "كلاسيكي ٢٠٠٢، صعب وممتع.",
+      "type": "paid"
+    },
+    {
+      "name": "Hitman: Contracts",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/247430/",
+      "desc": "أجواء مظلمة وريميكات لمهمات قديمة.",
+      "type": "paid"
+    },
+    {
+      "name": "Hitman: Codename 47",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/6900/",
+      "desc": "أول جزء في السلسلة، للتاريخ.",
+      "type": "paid"
+    },
+    {
+      "name": "God of War",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1593500/",
+      "desc": "كريتوس في الميثولوجيا النوردية، قصة وأبوة وقتال تقيل.",
+      "type": "paid"
+    },
+    {
+      "name": "God of War Ragnarök",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2322010/",
+      "desc": "تكملة أسطورية، من أحسن ألعاب الأكشن في السنين الأخيرة.",
+      "type": "paid"
+    },
+    {
+      "name": "Marvel's Spider-Man 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2651280/",
+      "desc": "سبايدرمان بمحرك أحسن وقتال أوسع، على PC.",
+      "type": "paid"
+    },
+    {
+      "name": "Marvel's Spider-Man Remastered",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1817070/",
+      "desc": "أحلى لعبة سبايدرمان، تحس إنك بتتأرجح فعلًا.",
+      "type": "paid"
+    },
+    {
+      "name": "Marvel's Spider-Man: Miles Morales",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1817190/",
+      "desc": "جزء أقصر عن مايلز بمهارات كهربا وتخفي.",
+      "type": "paid"
+    },
+    {
+      "name": "The Last of Us Part I",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1888930/",
+      "desc": "ريميك لأفضل لعبة قصة في تاريخ بلايستيشن.",
+      "type": "paid"
+    },
+    {
+      "name": "The Last of Us Part II Remastered",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2531310/",
+      "desc": "الجزء التاني بجرافيك محسّن ومودات جديدة.",
+      "type": "paid"
+    },
+    {
+      "name": "Forza Horizon 6",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2483190/",
+      "desc": "أحدث فورزا هورايزون، سباق عالم مفتوح بأجواء مهرجان.",
+      "type": "paid"
+    },
+    {
+      "name": "Forza Horizon 5",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1551360/",
+      "desc": "المكسيك بعالم مفتوح ضخم وأحلى جرافيك سباق.",
+      "type": "paid"
+    },
+    {
+      "name": "Forza Motorsport",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2440510/",
+      "desc": "سباق حلبات واقعي، مش عالم مفتوح.",
+      "type": "paid"
+    },
+    {
+      "name": "Halo: The Master Chief Collection",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/976730/",
+      "desc": "كل أجواء هيلو الكلاسيكية في مجموعة واحدة.",
+      "type": "paid"
+    },
+    {
+      "name": "Halo Infinite (Campaign)",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1708091/",
+      "desc": "حملة هيلو إنفينت، عالم مفتوح وأحلى إحساس سلاح.",
+      "type": "paid"
+    },
+    {
+      "name": "Halo: Campaign Evolved",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2806050/",
+      "desc": "ريميك لحملة هيلو الأولى بجرافيك حديث.",
+      "type": "paid"
+    },
+    {
+      "name": "Gears of War: E-Day",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3010850/",
+      "desc": "أحدث جيرز أوف وور، رجوع لأحداث يوم E-Day.",
+      "type": "paid"
+    },
+    {
+      "name": "Gears of War: Reloaded",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2523720/",
+      "desc": "الجزء الأول بنسخة محسّنة على PC.",
+      "type": "paid"
+    },
+    {
+      "name": "Far Cry 5",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/552520/",
+      "desc": "مونتانا وطايفة متطرفة، أحلى جزء في السلسلة عند ناس كتير.",
+      "type": "paid"
+    },
+    {
+      "name": "Far Cry 6",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2369390/",
+      "desc": "جزيرة استوائية وديكتاتور، أكشن خالص.",
+      "type": "paid"
+    },
+    {
+      "name": "Far Cry 4",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/298110/",
+      "desc": "جبال الهيمالايا وقرصنة، عالم مفتوح ممتع.",
+      "type": "paid"
+    },
+    {
+      "name": "Far Cry 3",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/220240/",
+      "desc": "الجزء اللي خلّى السلسلة مشهورة، فيلاس وفاوس.",
+      "type": "paid"
+    },
+    {
+      "name": "Far Cry Primal",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/371660/",
+      "desc": "عصور ما قبل التاريخ، رماح ونار ووحوش.",
+      "type": "paid"
+    },
+    {
+      "name": "Far Cry New Dawn",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/939960/",
+      "desc": "تكملة FC5 بعد الكارثة، أقصر وأرخص.",
+      "type": "paid"
+    },
+    {
+      "name": "Far Cry 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/19900/",
+      "desc": "أفريقيا وملاريا وأسلحة بتبوظ، قاسي وواقعي.",
+      "type": "paid"
+    },
+    {
+      "name": "Tom Clancy's Ghost Recon Breakpoint",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2231380/",
+      "desc": "شوتر تكتيكي بعالم مفتوح وجزيرة، اتحسّن بعد التحديثات.",
+      "type": "paid"
+    },
+    {
+      "name": "Tom Clancy's Ghost Recon Wildlands",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/460930/",
+      "desc": "بوليفيا وعالم مفتوح ضخم، أحلى مع صحاب.",
+      "type": "paid"
+    },
+    {
+      "name": "Tom Clancy's Ghost Recon: Future Soldier",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/212630/",
+      "desc": "مستقبل قريب وتكنولوجيا تجسس، كلاسيكي.",
+      "type": "paid"
+    },
+    {
+      "name": "Rise of the Tomb Raider",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/391220/",
+      "desc": "سيبيريا وألغاز، من أحسن أجزاء السلسلة الحديثة.",
+      "type": "paid"
+    },
+    {
+      "name": "Tomb Raider (2013)",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/203160/",
+      "desc": "إعادة إطلاق السلسلة، جزيرة وأكشن وبقاء.",
+      "type": "paid"
+    },
+    {
+      "name": "Tomb Raider: Legacy of Atlantis",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3558670/",
+      "desc": "أحدث جزء في السلسلة، رجوع لجذور لارا.",
+      "type": "paid"
+    },
+    {
+      "name": "Tomb Raider I-III Remastered",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2478970/",
+      "desc": "التلاتية الأوائل بنسخة HD، للحنين.",
+      "type": "paid"
+    },
+    {
+      "name": "Tomb Raider IV-VI Remastered",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2525380/",
+      "desc": "التلاتية التانية (٤-٦) بنسخة HD.",
+      "type": "paid"
+    },
+    {
+      "name": "Tomb Raider: Underworld",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/8140/",
+      "desc": "كلاسيكي ٢٠٠٨، ألغاز وميثولوجيا.",
+      "type": "paid"
+    },
+    {
+      "name": "Tomb Raider: Legend",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/7000/",
+      "desc": "من أحسن أجزاء السلسلة القديمة.",
+      "type": "paid"
+    },
+    {
+      "name": "DARK SOULS III",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/374320/",
+      "desc": "أحلى جزء في السلسلة من ناحية القتال والخرايط.",
+      "type": "paid"
+    },
+    {
+      "name": "DARK SOULS: REMASTERED",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/570940/",
+      "desc": "الجزء الأول بنسخة محسّنة، بداية الجينر كله.",
+      "type": "paid"
+    },
+    {
+      "name": "DARK SOULS II: Scholar of the First Sin",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/335300/",
+      "desc": "الجزء التاني بكل الإضافات وتعديلات.",
+      "type": "paid"
+    },
+    {
+      "name": "Monster Hunter: World",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/582010/",
+      "desc": "صيد وحوش ضخم بعالم حي، أحلى مع صحاب.",
+      "type": "paid"
+    },
+    {
+      "name": "MONSTER HUNTER RISE",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1446780/",
+      "desc": "أسرع وأخف من World، أسلوب ياباني.",
+      "type": "paid"
+    },
+    {
+      "name": "Monster Hunter Wilds",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2246340/",
+      "desc": "أحدث جزء، عالم مفتوح وبيئة متغيرة.",
+      "type": "paid"
+    },
+    {
+      "name": "Monster Hunter Stories 3",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2852190/",
+      "desc": "RPG تيرن باسد بجمع وحوش، مش صيد.",
+      "type": "paid"
+    },
+    {
+      "name": "Monster Hunter Stories 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1277400/",
+      "desc": "RPG بستايل أنمي وجمع وحوش.",
+      "type": "paid"
+    },
+    {
+      "name": "HELLDIVERS 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/553850/",
+      "desc": "شوتر تعاوني ضد حشرات وآليين، أحلى لعبة كوب في السنين الأخيرة.",
+      "type": "paid"
+    },
+    {
+      "name": "Baldur's Gate 3",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1086940/",
+      "desc": "أفضل RPG تكتيكي في السنين الأخيرة، حرية قرار مرعبة.",
+      "type": "paid"
+    },
+    {
+      "name": "ELDEN RING",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1245620/",
+      "desc": "عالم مفتوح من فروم سوفت وير، صعب وعادل ومليان أسرار.",
+      "type": "paid"
+    },
+    {
+      "name": "ELDEN RING NIGHTREIGN",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2622380/",
+      "desc": "بقاء تعاوني في عالم إلدن رينج، تجربة مختلفة وسريعة.",
+      "type": "paid"
+    },
+    {
+      "name": "Cyberpunk 2077",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1091500/",
+      "desc": "RPG في مدينة مستقبلية، بعد التحديثات بقى من أفضل الألعاب.",
+      "type": "paid"
+    },
+    {
+      "name": "The Witcher 3: Wild Hunt",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/292030/",
+      "desc": "من أحسن ألعاب العالم المفتوح في التاريخ، قصة ومهام جانبية رهيبة.",
+      "type": "paid"
+    },
+    {
+      "name": "Grand Theft Auto V Enhanced",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3240220/",
+      "desc": "نسخة محسّنة من GTA V بجرافيك أعلى وGTA Online.",
+      "type": "paid"
+    },
+    {
+      "name": "ARK: Survival Ascended",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2399830/",
+      "desc": "بقاء مع ديناصورات، نسخة محسّنة من ARK.",
+      "type": "paid"
+    },
+    {
+      "name": "Rust",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/252490/",
+      "desc": "بقاء قاسي بمجتمع عدواني، من أشهر ألعاب البقاء.",
+      "type": "paid"
+    },
+    {
+      "name": "Dead by Daylight",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/381210/",
+      "desc": "قاتل ضد ٤ ناجين، أشهر لعبة رعب غير متماثل.",
+      "type": "paid"
+    },
+    {
+      "name": "Phasmophobia",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/739630/",
+      "desc": "صيد أشباح تعاوني بالصوت، مرعب ومضحك في نفس الوقت.",
+      "type": "paid"
+    },
+    {
+      "name": "Palworld",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1623730/",
+      "desc": "بقاء ومخلوقات وبناء، بيتقال عليه بوكيمون بالمسدسات.",
+      "type": "paid"
+    },
+    {
+      "name": "Clair Obscur: Expedition 33",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1903340/",
+      "desc": "RPG تيرن باسد بأسلوب فني مبهر وقصة قوية.",
+      "type": "paid"
+    },
+    {
+      "name": "Warhammer 40,000: Space Marine 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2183900/",
+      "desc": "أكشن حربي بمواجهات حشرات بالآلاف، أحلى مع صحاب.",
+      "type": "paid"
+    },
+    {
+      "name": "Street Fighter 6",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1364780/",
+      "desc": "أفضل جزء في السلسلة من سنين، وأكبر مجتمع قتال.",
+      "type": "paid"
+    },
+    {
+      "name": "ARMORED CORE VI",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1888160/",
+      "desc": "ميكا من فروم سوفت وير، بناء وتخصيص عميق.",
+      "type": "paid"
+    },
+    {
+      "name": "Ready or Not",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1144200/",
+      "desc": "شوتر تكتيكي واقعي لفرق الشرطة، بطيء ومتوتر.",
+      "type": "paid"
+    },
+    {
+      "name": "ARC Raiders",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1808500/",
+      "desc": "استخراج تعاوني بمواجهات آلية، من مطورين مستقلين.",
+      "type": "paid"
+    },
+    {
+      "name": "PAYDAY 3",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1272080/",
+      "desc": "سرقات تعاونية بأربع لاعبين.",
+      "type": "paid"
+    },
+    {
+      "name": "Mount & Blade II: Bannerlord",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/261550/",
+      "desc": "حروب ميديفال وقيادة جيوش، مزيج استراتيجية وأكشن.",
+      "type": "paid"
+    },
+    {
+      "name": "S.T.A.L.K.E.R. 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1643320/",
+      "desc": "بقاء ورعب في منطقة تشيرنوبيل، أجواء مفيش زيها.",
+      "type": "paid"
+    },
+    {
+      "name": "Barotrauma",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/602960/",
+      "desc": "غواصة في قمر متجمد، تعاوني وفوضوي.",
+      "type": "paid"
+    },
+    {
+      "name": "Enshrouded",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1203620/",
+      "desc": "بقاء وبناء في عالم ضباب مميت.",
+      "type": "paid"
+    },
+    {
+      "name": "Satisfactory",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/526870/",
+      "desc": "بناء مصانع ضخمة على كوكب غريب، إدمان هندسي.",
+      "type": "paid"
+    },
+    {
+      "name": "Abiotic Factor",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/427410/",
+      "desc": "بقاء تعاوني في مختبر سري، روح Half-Life.",
+      "type": "paid"
+    },
+    {
+      "name": "theHunter: Call of the Wild",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/518790/",
+      "desc": "صيد واقعي بمناظر خرافية.",
+      "type": "paid"
+    },
+    {
+      "name": "Disney Dreamlight Valley",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1401590/",
+      "desc": "حياة هادية مع شخصيات ديزني، مناسب للعيلة.",
+      "type": "paid"
+    },
+    {
+      "name": "American Truck Simulator",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/270880/",
+      "desc": "قيادة شاحنة بهدوء على طرق أمريكا، استرخاء حقيقي.",
+      "type": "paid"
+    },
+    {
+      "name": "House Flipper 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1190970/",
+      "desc": "تجدّد بيوت وتبيعها، لعبة تنضيف ممتعة.",
+      "type": "paid"
+    },
+    {
+      "name": "Planet Zoo 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3219030/",
+      "desc": "بناء وإدارة حديقة حيوانات بتفاصيل عالية.",
+      "type": "paid"
+    },
+    {
+      "name": "Dying Light 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/534380/",
+      "desc": "باركور وزنبيات في مدينة مظلمة، تعاوني ممتاز.",
+      "type": "paid"
+    },
+    {
+      "name": "Dying Light: The Beast",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3008130/",
+      "desc": "أحدث جزء، رجوع كايل كرين.",
+      "type": "paid"
+    },
+    {
+      "name": "Dragon's Dogma 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2054970/",
+      "desc": "RPG كابكوم بعالم مفتوح ومرافقين أذكياء.",
+      "type": "paid"
+    },
+    {
+      "name": "REMNANT II",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1282100/",
+      "desc": "شوتر أرواح بصعوبة عالية وتعاوني.",
+      "type": "paid"
+    },
+    {
+      "name": "The Outlast Trials",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1304930/",
+      "desc": "رعب تعاوني بأربع لاعبين، مش لقلب ضعيف.",
+      "type": "paid"
+    },
+    {
+      "name": "Subnautica 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1962700/",
+      "desc": "استكشاف أعماق البحر، الجزء الجديد.",
+      "type": "paid"
+    },
+    {
+      "name": "BioShock Infinite",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/8870/",
+      "desc": "شوتر بقصة من أفضل قصص الألعاب.",
+      "type": "paid"
+    },
+    {
+      "name": "BioShock",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/7670/",
+      "desc": "الكلاسيكي اللي أسس مدرسة القصة في الشوترز.",
+      "type": "paid"
+    },
+    {
+      "name": "Spyro Reignited Trilogy",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/996580/",
+      "desc": "ريميك لتلاتية سبايرو الكلاسيكية.",
+      "type": "paid"
+    },
+    {
+      "name": "GUILTY GEAR -STRIVE-",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1384160/",
+      "desc": "أجمل لعبة قتال بصريًا، سهلة الدخول.",
+      "type": "paid"
+    },
+    {
+      "name": "Assassin's Creed Valhalla",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2208920/",
+      "desc": "عالم مفتوح فايكنج ضخم، طويل جدًا.",
+      "type": "paid"
+    },
+    {
+      "name": "Assassin's Creed Black Flag Resynced",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3751950/",
+      "desc": "ريميك لـBlack Flag، قراصنة وبحر بجرافيك حديث.",
+      "type": "paid"
+    },
+    {
+      "name": "Warhammer 40,000: Darktide",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1361210/",
+      "desc": "شوتر تعاوني في عالم وارهامر المظلم.",
+      "type": "paid"
+    },
+    {
+      "name": "Warhammer 40,000: Dawn of War IV",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2272360/",
+      "desc": "استراتيجية حرب وارهامر 40K.",
+      "type": "paid"
+    },
+    {
+      "name": "Warhammer 40,000: Rogue Trader",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2186680/",
+      "desc": "RPG تيرن باسد في عالم وارهامر.",
+      "type": "paid"
+    },
+    {
+      "name": "KINGDOM HEARTS HD 1.5+2.5 ReMIX",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2552430/",
+      "desc": "مجموعة كينجدوم هارتس الكلاسيكية.",
+      "type": "paid"
+    },
+    {
+      "name": "Digimon Story Time Stranger",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1984270/",
+      "desc": "RPG ديجيمون جديد بقصة سفر في الزمن.",
+      "type": "paid"
+    },
+    {
+      "name": "Attack on Titan 3",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2916700/",
+      "desc": "أكشن هجوم العمالقة بأسلوب مطاردة العمالقة.",
+      "type": "paid"
+    },
+    {
+      "name": "Crimson Desert",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3321460/",
+      "desc": "أكشن عالم مفتوح من مطوري Black Desert.",
+      "type": "paid"
+    },
+    {
+      "name": "007 First Light",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3768760/",
+      "desc": "أكشن جيمس بوند جديد من IO Interactive.",
+      "type": "paid"
+    },
+    {
+      "name": "PRAGMATA",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3357650/",
+      "desc": "أكشن خيال علمي من كابكوم.",
+      "type": "paid"
+    },
+    {
+      "name": "Phantom Blade Zero",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/4115450/",
+      "desc": "أكشن سيوف صيني سريع بأسلوب ووشيا.",
+      "type": "paid"
+    },
+    {
+      "name": "The Blood of Dawnwalker",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3751260/",
+      "desc": "RPG مصاصين دماء من مطورين سابقين في CD Projekt.",
+      "type": "paid"
+    },
+    {
+      "name": "Marathon",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3065800/",
+      "desc": "شوتر استخراج من بونجي في عالم خيال علمي.",
+      "type": "paid"
+    },
+    {
+      "name": "ACE COMBAT 8: WINGS OF THEVE",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2288340/",
+      "desc": "معارك جوية بسلاسة وجرافيك عالي.",
+      "type": "paid"
+    },
+    {
+      "name": "Witchfire",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3156770/",
+      "desc": "شوتر خيال مظلم سريع، من مطوري Painkiller.",
+      "type": "paid"
+    },
+    {
+      "name": "ICARUS",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1149460/",
+      "desc": "بقاء على كوكب غير مأهول، مهام محددة الوقت.",
+      "type": "paid"
+    },
+    {
+      "name": "Fallout 76",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1151340/",
+      "desc": "MMO في عالم فول أوت، اتحسّن كتير بعد التحديثات.",
+      "type": "paid"
+    },
+    {
+      "name": "Conan Exiles",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/440900/",
+      "desc": "بقاء في عالم كونان، بناء وعبادة آلهة.",
+      "type": "paid"
+    },
+    {
+      "name": "ASTRONEER",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/361420/",
+      "desc": "استكشاف وبناء على كواكب، هادي وحلو.",
+      "type": "paid"
+    },
+    {
+      "name": "Slay the Spire 2",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2868840/",
+      "desc": "تتمة أفضل ديك بيلدر في السوق.",
+      "type": "paid"
+    },
+    {
+      "name": "Vampire Survivors",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1794680/",
+      "desc": "بقاء أوتوماتيكي إدماني بأبسط تحكم.",
+      "type": "paid"
+    },
+    {
+      "name": "The Planet Crafter",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/1284190/",
+      "desc": "تحويل كوكب ميت لكوكب صالح للحياة.",
+      "type": "paid"
+    },
+    {
+      "name": "The Isle",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/376210/",
+      "desc": "بقاء كديناصور، تجربة قاسية وجميلة.",
+      "type": "paid"
+    },
+    {
+      "name": "Jurassic World Evolution 3",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/2958130/",
+      "desc": "إدارة حديقة ديناصورات.",
+      "type": "paid"
+    },
+    {
+      "name": "Schedule I",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3164500/",
+      "desc": "محاكاة تجارة غير قانونية، إدمان غريب.",
+      "type": "paid"
+    },
+    {
+      "name": "EA SPORTS Madden NFL 27",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/3940610/",
+      "desc": "أحدث مادن، كرة قدم أمريكية NFL.",
+      "type": "paid"
+    },
+    {
+      "name": "NBA 2K27",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/4356430/",
+      "desc": "أحدث NBA 2K، كرة سلة بأندية ولاعبين مرخّصين.",
+      "type": "paid"
+    },
+    {
+      "name": "EA SPORTS College Football 27",
+      "store": "Steam",
+      "url": "https://store.steampowered.com/app/4032350/",
+      "desc": "كرة قدم جامعية أمريكية.",
+      "type": "paid"
+    }
+  ]
+}
