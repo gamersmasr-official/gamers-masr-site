@@ -1,0 +1,28 @@
+name: Site footer padding
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch v7.css
+        run: |
+          python3 scripts/gmfix4.py
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add v7.css
+          if git diff --cached --quiet; then
+            echo "NO_DIFF"
+            exit 1
+          fi
+          git commit -m "Site: footer side padding"
+          git pull --rebase origin main
+          git push
+          echo "committed:"
+          git log --oneline -1
+          grep -c gmfix4 v7.css
