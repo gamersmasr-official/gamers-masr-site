@@ -850,3 +850,7 @@ main{padding:0!important;background:transparent}
 #an{min-height:39px}
 .g6-tabs{top:0!important}
 .g6-sec{scroll-margin-top:12px}
+
+/* ===== gmfix4: footer side padding ===== */
+.g6-foot{padding-inline:16px}
+@media(max-width:700px){.g6-foot{padding-inline:14px}}
