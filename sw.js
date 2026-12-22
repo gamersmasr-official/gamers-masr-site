@@ -1,5 +1,5 @@
 /* Gamers Masr — service worker (offline + fast repeat visits) */
-const VER = "gm8-2026-12-22-0638";
+const VER = "gm8-2026-12-22-0645";
 const SHELL = VER + "-shell";
 const MEDIA = VER + "-media";
 
@@ -56,6 +56,27 @@ self.addEventListener("fetch", (e) => {
       } catch (_) {
         const c = await caches.open(SHELL);
         return (await c.match("index.html")) || (await c.match("./")) || new Response("أوفلاين", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+      }
+    })());
+    return;
+  }
+
+  // بيانات الموقع (data/*.json) → network first، ولو الشبكة وقعت أو اتأخرت يرجع للكاش
+  if (url.origin === location.origin && url.pathname.indexOf("/data/") >= 0) {
+    e.respondWith((async () => {
+      const c = await caches.open(SHELL);
+      try {
+        const net = fetch(new Request(req.url, { cache: "no-store", credentials: "same-origin" }));
+        const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 4000));
+        const r = await Promise.race([net, timeout]);
+        if (r && r.ok) {
+          c.put(req, r.clone());
+          return r;
+        }
+        throw new Error("bad response");
+      } catch (_) {
+        const hit = await c.match(req, { ignoreSearch: true });
+        return hit || new Response("{}", { headers: { "Content-Type": "application/json; charset=utf-8" } });
       }
     })());
     return;
