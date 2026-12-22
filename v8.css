@@ -508,8 +508,9 @@ body.ny .g6-num{color:#ffd98a}
 @media(max-width:700px){.g6-now{padding-inline:10px;gap:9px}}
 
 /* ---------------- منع أي overflow أفقي على الموبايل ---------------- */
-html,body{overflow-x:hidden!important;max-width:100%!important}
-#m{overflow-x:hidden;max-width:100%}
+html,body{overflow-x:clip!important;max-width:100%!important;width:100%}
+body{position:relative}
+#m{overflow-x:clip!important;max-width:100%;width:100%}
 .g6-now{max-width:100%}
 footer{max-width:100%;padding-inline:14px;overflow-wrap:anywhere}
 
