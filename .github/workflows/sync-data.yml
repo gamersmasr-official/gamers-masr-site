@@ -1,0 +1,131 @@
+name: sync-data
+
+# ملاحظة مهمة (٢٢ ديسمبر ٢٠٢٦):
+# قراءة مجموعة posts من Firestore من غير توكن تسجيل دخول بترجع 403 PERMISSION_DENIED
+# حتى مع الـAPI key (اتجربت: runQuery و get doc، الاتنين 403).
+# عشان كده الـworkflow ده متعطّل: بيشتغل يدوي بس (workflow_dispatch) ومفيش cron شغال،
+# ومفيش أي secrets متحفظة. لو اتقرر نضيف اعتماد قراءة (توكن أو حساب)، نشيل التعليق
+# عن الـschedule تحت ونحط التوكن في secrets باسم FIREBASE_ID_TOKEN.
+
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "0 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-data
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Pillow
+        run: pip install --quiet pillow
+
+      - name: Build data files from Firestore
+        env:
+          FB_KEY: AIzaSyAAXic-35km1xhfM8PUtvk__RwJIHfkB8M
+          FB_ID_TOKEN: ${{ secrets.FIREBASE_ID_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import base64, io, json, os, sys, urllib.error, urllib.request
+          from PIL import Image
+
+          KEY = os.environ["FB_KEY"]
+          TOK = os.environ.get("FB_ID_TOKEN", "")
+          BASE = "https://firestore.googleapis.com/v1/projects/gamers-masr-app/databases/(default)/documents"
+          URL = BASE + ":runQuery?key=" + KEY
+          q = {"structuredQuery": {"from": [{"collectionId": "posts"}], "limit": 1000,
+               "orderBy": [{"field": {"fieldPath": "createdAt"}, "direction": "DESCENDING"}]}}
+          headers = {"Content-Type": "application/json"}
+          if TOK:
+              headers["Authorization"] = "Bearer " + TOK
+          req = urllib.request.Request(URL, data=json.dumps(q).encode(), headers=headers)
+          try:
+              rows = json.load(urllib.request.urlopen(req))
+          except urllib.error.HTTPError as e:
+              body = e.read().decode()[:200]
+              print("Firestore read failed:", e.code, body)
+              print("قراءة Firestore محتاجة تسجيل دخول — الـworkflow متوقف لحد ما يبقى فيه اعتماد قراءة.")
+              sys.exit(1)
+
+          def val(v):
+              if v is None: return None
+              for k in ("stringValue", "timestampValue", "booleanValue", "integerValue"):
+                  if k in v: return v[k]
+              return None
+
+          posts = []
+          for r in rows:
+              d = r.get("document")
+              if not d: continue
+              f = {k: val(v) for k, v in (d.get("fields") or {}).items()}
+              f["id"] = d["name"].split("/")[-1]
+              posts.append(f)
+          posts.sort(key=lambda p: str(p.get("createdAt") or ""), reverse=True)
+
+          out = [{"id": p["id"], "title": p.get("title") or "", "body": p.get("body") or "",
+                  "tag": p.get("tag") or "", "yt": p.get("yt") or "",
+                  "createdAt": p.get("createdAt") or ""} for p in posts]
+          json.dump(out, open("data/posts.json", "w", encoding="utf-8"),
+                    ensure_ascii=False, separators=(",", ":"))
+
+          covers = {"posts": {}, "mods": {}}
+          if os.path.exists("data/covers.json"):
+              old = json.load(open("data/covers.json", encoding="utf-8"))
+              covers["posts"] = dict(old.get("posts") or {})
+              covers["mods"] = dict(old.get("mods") or {})
+          os.makedirs("covers/p", exist_ok=True)
+          for p in posts:
+              pid, img = p["id"], p.get("img") or ""
+              dest = "covers/p/%s.webp" % pid
+              if not os.path.exists(dest) and "base64," in img:
+                  try:
+                      im = Image.open(io.BytesIO(base64.b64decode(img.split("base64,", 1)[1]))).convert("RGB")
+                      if im.width > 800:
+                          im = im.resize((800, round(im.height * 800 / im.width)), Image.LANCZOS)
+                      im.save(dest, "WEBP", quality=80, method=4)
+                  except Exception:
+                      continue
+              if os.path.exists(dest):
+                  covers["posts"][pid] = dest
+          json.dump(covers, open("data/covers.json", "w", encoding="utf-8"),
+                    ensure_ascii=False, separators=(",", ":"))
+
+          thumbs = {}
+          if os.path.exists("data/posts_thumb.json"):
+              try: thumbs = json.load(open("data/posts_thumb.json", encoding="utf-8"))
+              except Exception: thumbs = {}
+          for p in posts[:30]:
+              pid, img = p["id"], p.get("img") or ""
+              if pid in thumbs or "base64," not in img: continue
+              try:
+                  im = Image.open(io.BytesIO(base64.b64decode(img.split("base64,", 1)[1]))).convert("RGB")
+                  if im.width > 160:
+                      im = im.resize((160, round(im.height * 160 / im.width)), Image.LANCZOS)
+                  buf = io.BytesIO(); im.save(buf, "JPEG", quality=70, optimize=True)
+                  thumbs[pid] = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+              except Exception:
+                  continue
+          json.dump(thumbs, open("data/posts_thumb.json", "w", encoding="utf-8"), separators=(",", ":"))
+          print("posts", len(out), "covers", len(covers["posts"]), "thumbs", len(thumbs))
+          PY
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data covers
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "data: sync from Firestore"
+          git push
