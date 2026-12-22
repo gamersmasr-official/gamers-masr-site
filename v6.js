@@ -441,17 +441,13 @@
     return pool.slice(0, 5);
   }
 
-  /* صور المقالات فيها لوجو GM محروق في الركن + عنوان محروق تحت،
-     فالهيرو بيستخدم الغلاف التايبوغرافي. ضيف id هنا بس لو الصورة نضيفة. */
-  var HERO_PHOTOS = {};
-
   function sliderHtml(ps) {
     var picks = slidePicks(ps);
     if (!picks.length) return "";
     var slides = picks.map(function (p, i) {
-      var src = HERO_PHOTOS[p.id] ? cov(p) : "";
+      var src = cov(p);
       var bl = blurb(p);
-      return '<article class="gm-slide' + (i === 0 ? " on" : "") + (src ? "" : " txt") + '" onclick="gm6Open(\'' + E(p.id) + '\')">' +
+      return '<article class="gm-slide' + (i === 0 ? " on" : "") + '" onclick="gm6Open(\'' + E(p.id) + '\')">' +
         '<div class="gm-simg">' + (src
           ? '<img src="' + E(src) + '" alt="' + E(p.title) + '" ' + (i ? 'loading="lazy"' : 'fetchpriority="high"') + ' decoding="async">'
           : gmPh(p, "")) + '</div>' +
