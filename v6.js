@@ -54,7 +54,31 @@
     if (t.length > (max || 150)) t = t.slice(0, max || 150).replace(/[\s،,.]+$/, "") + "…";
     return t;
   }
+  /* A post whose body is only the source link has no readable text yet, so the
+     deck must not print the URL. Prefer the stored article excerpt. */
+  function isLinkOnly(t) {
+    var s = String(t || "").trim();
+    if (!s) return true;
+    return s.replace(/https?:\/\/\S+/g, "").replace(/[\s\-–—|·.,،]+/g, "") === "";
+  }
+  function blurb(p) {
+    if (!p) return "";
+    var ex = String(p.excerpt || "").trim();
+    if (ex) return ex;
+    var b = String(p.body || "").trim();
+    return (b && !isLinkOnly(b)) ? b : "";
+  }
   function isGuest() { return !(window.S && window.S.user); }
+
+  /* v8 is the current look; load it from here so the shell HTML stays as is */
+  (function () {
+    try {
+      if (document.getElementById("gmcss8")) return;
+      var l = document.createElement("link");
+      l.id = "gmcss8"; l.rel = "stylesheet"; l.href = "v8.css";
+      document.head.appendChild(l);
+    } catch (e) { }
+  })();
 
   /* ---------------- data ---------------- */
   function grab(url) {
@@ -65,10 +89,32 @@
     if (G6.loading) return G6.loading;
     G6.loading = Promise.all([
       grab("data/posts.json"), grab("data/covers.json"), grab("data/posts_thumb.json"),
-      grab("data/mods.json"), grab("data/catalog.json")
+      grab("data/mods.json"), grab("data/catalog.json"), grab("data/review.json"),
+      grab("data/excerpts.json"), grab("data/photos.json")
     ]).then(function (r) {
       var posts = Array.isArray(r[0]) ? r[0] : [];
       posts = posts.filter(function (p) { return p && p.id && p.title && p.tag !== "تحديث التطبيق"; });
+      /* data/review.json is the published list the app gates post pages on.
+         A post that is not in it opens with "المنشور ده لسه مش متاح", so it
+         must not be listed here either. */
+      var rev = (r[5] && Array.isArray(r[5].posts)) ? r[5].posts : null;
+      if (rev && rev.length) {
+        var live = {};
+        rev.forEach(function (id) { live[id] = 1; });
+        posts = posts.filter(function (p) { return live[p.id]; });
+      }
+      /* data/excerpts.json + data/photos.json are written by the same tooling as
+         the posts and survive the daily posts.json rebuild: the opening
+         paragraph of each article and the picture it actually uses. */
+      var EX = (r[6] && typeof r[6] === "object") ? r[6] : {};
+      var PH = (r[7] && typeof r[7] === "object") ? r[7] : {};
+      posts.forEach(function (p) {
+        if (EX[p.id]) {
+          p.excerpt = EX[p.id];
+          if (isLinkOnly(p.body)) p.body = EX[p.id];
+        }
+        if (PH[p.id]) p.img = PH[p.id];
+      });
       posts.sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); });
       G6.posts = posts;
       G6.covers = (r[1] && r[1].posts) || {};
@@ -88,9 +134,10 @@
     return t;
   }
   function cov(p) {
-    if (p.img) return p.img;
-    if (window.covSrc) { try { var s = covSrc("posts", p.id, p); if (s) return s; } catch (e) { } }
-    return G6.covers[p.id] || G6.thumbs[p.id] || "";
+    /* Only a real picture from the article counts as a cover. The old generated
+       art cards print the headline inside the image, so showing them next to the
+       headline doubles the text; posts without a picture get a designed cover. */
+    return (p && p.img) ? p.img : "";
   }
   function livePosts() {
     var live = (window.S && Array.isArray(window.S.posts)) ? window.S.posts : null;
@@ -117,6 +164,39 @@
     return '<div class="' + (cls || "") + ' g6-ph" style="--c1:' + h[0] + '"><b>' + h[2] + '</b><span>' +
       E(catLabel(p.tag)) + '</span></div>';
   }
+  /* ---------------- أيقونات SVG موحّدة (24px, stroke 1.7) ---------------- */
+  var ICP = {
+    "أخبار": '<path d="M4 5h11v14H6a2 2 0 0 1-2-2z"/><path d="M15 8h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"/><path d="M7 9h5M7 12h5M7 15h3"/>',
+    "رياضة": '<circle cx="12" cy="12" r="8"/><path d="M12 8.4l3.2 2.3-1.2 3.7h-4L8.8 10.7z"/><path d="M12 4v4.4M4.6 9.6l4.2 1.1M19.4 9.6l-4.2 1.1M8 20l2-5.6M16 20l-2-5.6"/>',
+    "ترفيه": '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M3.5 10h17M8 5.5v4.5M16 5.5v4.5"/><path d="M10.5 13.4v3.2l3-1.6z"/>',
+    "مراجعات": '<path d="M12 4l2.3 4.9 5.2.7-3.8 3.7.9 5.2-4.6-2.5-4.6 2.5.9-5.2L4.5 9.6l5.2-.7z"/>',
+    "شروحات": '<path d="M14.7 6.3a3.6 3.6 0 0 0 4.8 4.8l-8 8-3.1.6.6-3.1z"/><path d="M4 20l3.5-.7"/>',
+    "مودات": '<path d="M10 4.5h4v2.2a2.3 2.3 0 1 0 0 4.6v2.2h-4a2.3 2.3 0 1 0-4.6 0H3.2v-4h2.2a2.3 2.3 0 1 0 0-4.6V4.5z"/><path d="M14 13.5h2.2a2.3 2.3 0 1 1 4.6 0v4h-2.2a2.3 2.3 0 1 0-4.6 0h-2.2"/>',
+    "برامج": '<rect x="3.5" y="4.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="4.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="14.5" width="7" height="5" rx="1.8"/><rect x="13.5" y="14.5" width="7" height="5" rx="1.8"/>',
+    "ألعاب": '<path d="M8 7h8a4 4 0 0 1 4 4v2.4a2.6 2.6 0 0 1-4.7 1.4L14.6 14H9.4l-.7.8A2.6 2.6 0 0 1 4 13.4V11a4 4 0 0 1 4-4z"/><path d="M8.5 10v2.2M7.4 11.1h2.2M15.4 10.6h.1M16.9 12h.1"/>',
+    "يوتيوب": '<rect x="3" y="6" width="18" height="12" rx="3.4"/><path d="M10.6 9.6l4.4 2.4-4.4 2.4z"/>',
+    "ويندوز": '<path d="M4 6.4l6.4-.9v5.6H4zM11.6 5.3L20 4v7.1h-8.4zM4 12.9h6.4v5.6L4 17.6zM11.6 12.9H20V20l-8.4-1.2z"/>',
+    "المجلة": '<path d="M4.5 5.5h6a2.5 2.5 0 0 1 2.5 2.5v11a2 2 0 0 0-2-2H4.5z"/><path d="M19.5 5.5h-4A2.5 2.5 0 0 0 13 8v11a2 2 0 0 1 2-2h4.5z"/>'
+  };
+  var CAT_HUE = { "أخبار": 8, "رياضة": 152, "ترفيه": 276, "مراجعات": 36, "شروحات": 192, "مودات": 232, "المجلة": 40 };
+  function catIcon(t) {
+    var k = catLabel(t || "");
+    var d = ICP[k] || ICP["المجلة"];
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  }
+  /* غلاف مصمّم للمنشورات اللي مفيش لها صورة في المصدر: تدرّج + أيقونة القسم */
+  function gmPh(p, cls) {
+    var k = catLabel(p && p.tag);
+    var h = CAT_HUE[k] || 40;
+    /* غلاف تايبوغرافي: عنوان الخبر نفسه هو الصورة، مش صندوق فاضي */
+    var t = String((p && p.title) || "").trim();
+    return '<div class="' + (cls || "") + ' gm-ph" style="--h:' + h + '">' +
+      '<span class="gm-phk">' + E(k) + '</span>' +
+      '<b class="gm-pht">' + E(t) + '</b>' +
+      '<i class="gm-phm">' + catIcon(k) + '</i></div>';
+  }
+
   function coverEl(p, cls) {
     var src = cov(p);
     var attrs = (window.S && window.S.user) ? ' data-covp="' + E(p.id) + '"' : '';
@@ -124,8 +204,7 @@
       return '<div class="' + (cls || "") + '"' + attrs + '><img src="' + E(src) + '" alt="' + E(p.title) +
         '" loading="lazy" decoding="async"></div>';
     }
-    return '<div class="' + (cls || "") + (window.S && window.S.user ? " g6-ph" : " g6-ph") + '"' + attrs + '" style="--c1:' + hue(catLabel(p.tag))[0] + '"><b>' +
-      hue(catLabel(p.tag))[2] + '</b><span>' + E(catLabel(p.tag)) + '</span></div>';
+    return '<div class="' + (cls || "") + '"' + attrs + '>' + gmPh(p, "") + '</div>';
   }
   function saveBtn(p) {
     var on = G6.saved.indexOf(p.id) >= 0;
@@ -135,12 +214,13 @@
 
   /* ---------------- cards ---------------- */
   function card(p, i, cls) {
-    return '<article class="g6-card ' + (cls || "") + ' g6-rv" onclick="gm6Open(\'' + E(p.id) + '\')">' +
+    var photo = !!cov(p);
+    return '<article class="g6-card ' + (cls || "") + (photo ? "" : " g6-textcard") + ' g6-rv" onclick="gm6Open(\'' + E(p.id) + '\')">' +
       coverEl(p, "g6-cover") +
-      '<span class="g6-crub">' + E(catLabel(p.tag)) + '</span>' +
-      '<h3>' + E(p.title) + '</h3>' +
-      (p.body ? '<p class="g6-dek">' + E(dek(p.body, 120)) + '</p>' : '') +
-      '<div class="g6-cm"><span>' + E(ago(p.createdAt)) + '</span><i></i><span>' + ar(rtime(p.body)) + ' دقايق قراءة</span>' + saveBtn(p) + '</div>' +
+      (photo ? '<span class="g6-crub">' + E(catLabel(p.tag)) + '</span>' +
+        '<h3>' + E(p.title) + '</h3>' +
+        (blurb(p) ? '<p class="g6-dek">' + E(dek(blurb(p), 120)) + '</p>' : '') : '') +
+      '<div class="g6-cm"><span>' + E(ago(p.createdAt)) + '</span><i></i><span>' + ar(rtime(blurb(p))) + ' دقايق قراءة</span>' + saveBtn(p) + '</div>' +
       '</article>';
   }
   function sideItem(p) {
@@ -149,7 +229,7 @@
       (src ? '<div class="g6-sith"><img src="' + E(src) + '" alt="" loading="lazy" decoding="async"></div>'
         : '<div class="g6-sith g6-ph" style="--c1:' + hue(catLabel(p.tag))[0] + '"><b>' + hue(catLabel(p.tag))[2] + '</b></div>') +
       '<div><span class="g6-crub">' + E(catLabel(p.tag)) + '</span><h3>' + E(p.title) + '</h3>' +
-      '<div class="g6-meta"><span>' + E(ago(p.createdAt)) + '</span><i></i><span>' + ar(rtime(p.body)) + ' د</span></div></div>' +
+      '<div class="g6-meta"><span>' + E(ago(p.createdAt)) + '</span><i></i><span>' + ar(rtime(blurb(p))) + ' د</span></div></div>' +
       '</article>';
   }
 
@@ -217,8 +297,8 @@
       '<span class="g6-badge">القصة الرئيسية</span></div>' +
       '<div class="g6-lb"><span class="g6-rub">' + E(catLabel(lead.tag)) + '</span>' +
       '<h1>' + E(lead.title) + '</h1>' +
-      (lead.body ? '<p class="g6-dek">' + E(dek(lead.body, 190)) + '</p>' : '') +
-      '<div class="g6-meta"><span>' + E(fdate(lead.createdAt)) + '</span><i></i><span>' + ar(rtime(lead.body)) + ' دقايق قراءة</span>' +
+      (blurb(lead) ? '<p class="g6-dek">' + E(dek(blurb(lead), 190)) + '</p>' : '') +
+      '<div class="g6-meta"><span>' + E(fdate(lead.createdAt)) + '</span><i></i><span>' + ar(rtime(blurb(lead))) + ' دقايق قراءة</span>' +
       (lead.yt ? '<i></i><span>▶ فيه فيديو</span>' : '') + '</div></div>' +
       '</article>' +
       (sides.length ? '<div class="g6-side g6-rv">' + sides.map(sideItem).join("") + '</div>' : '') +
@@ -352,37 +432,215 @@
       '<div class="g6-side"><div class="g6-cover" style="aspect-ratio:1;border-radius:12px;opacity:.4"></div></div></div>';
   }
 
-  function magazine(ps, guest) {
-    var st = stats(ps);
-    var hp = heroPick(ps), ex = {};
-    ex[hp.lead.id] = 1;
-    hp.sides.forEach(function (p) { ex[p.id] = 1; });
-    return mastHtml(guest, ps.length) + tickerHtml(ps) + heroHtml(ps) +
+  /* ================= الواجهة الجديدة: سلايدر + أقسام ================= */
+
+  function slidePicks(ps) {
+    var noVid = ps.filter(function (p) { return !(p.yt && ytId(p.yt)); });
+    var withImg = noVid.filter(function (p) { return cov(p); });
+    var pool = withImg.length >= 3 ? withImg : noVid;
+    return pool.slice(0, 5);
+  }
+
+  function sliderHtml(ps) {
+    var picks = slidePicks(ps);
+    if (!picks.length) return "";
+    var slides = picks.map(function (p, i) {
+      var src = cov(p);
+      var bl = blurb(p);
+      return '<article class="gm-slide' + (i === 0 ? " on" : "") + '" onclick="gm6Open(\'' + E(p.id) + '\')">' +
+        '<div class="gm-simg">' + (src
+          ? '<img src="' + E(src) + '" alt="' + E(p.title) + '" ' + (i ? 'loading="lazy"' : 'fetchpriority="high"') + ' decoding="async">'
+          : gmPh(p, "")) + '</div>' +
+        '<div class="gm-sbody">' +
+        '<span class="gm-kick">' + E(catLabel(p.tag)) + '</span>' +
+        '<h2>' + E(p.title) + '</h2>' +
+        (bl ? '<p>' + E(dek(bl, 168)) + '</p>' : '') +
+        '<div class="gm-smeta"><span>' + E(fdate(p.createdAt)) + '</span><i></i>' +
+        '<span>' + ar(rtime(bl)) + ' دقايق قراءة</span></div>' +
+        '</div></article>';
+    }).join("");
+    var dots = picks.map(function (p, i) {
+      return '<button class="' + (i === 0 ? "on" : "") + '" onclick="event.stopPropagation();gmSlideTo(' + i + ')" ' +
+        'aria-label="الخبر ' + (i + 1) + '"></button>';
+    }).join("");
+    return '<section class="gm-slider playing" id="gmSlider">' +
+      '<div class="gm-slides">' + slides + '</div>' +
+      '<button class="gm-nav prev" onclick="event.stopPropagation();gmSlide(1)" aria-label="السابق">‹</button>' +
+      '<button class="gm-nav next" onclick="event.stopPropagation();gmSlide(-1)" aria-label="التالي">›</button>' +
+      '<div class="gm-dots">' + dots + '</div>' +
+      '<div class="gm-prog"><i></i></div></section>';
+  }
+
+  var SL = { i: 0, n: 0, t: null, paused: false };
+  function slRestart() {
+    var el = document.getElementById("gmSlider");
+    if (!el) return;
+    el.classList.remove("playing");
+    void el.offsetWidth;
+    el.classList.add("playing");
+  }
+  window.gmSlideTo = function (i) {
+    var el = document.getElementById("gmSlider");
+    if (!el) return;
+    var slides = el.querySelectorAll(".gm-slide"), dots = el.querySelectorAll(".gm-dots button");
+    if (!slides.length) return;
+    SL.n = slides.length;
+    SL.i = ((i % SL.n) + SL.n) % SL.n;
+    for (var k = 0; k < slides.length; k++) {
+      slides[k].classList.toggle("on", k === SL.i);
+      if (dots[k]) dots[k].classList.toggle("on", k === SL.i);
+    }
+    slRestart();
+  };
+  window.gmSlide = function (d) { window.gmSlideTo(SL.i + d); };
+  function sliderAuto() {
+    clearInterval(SL.t);
+    if (!document.getElementById("gmSlider")) return;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+    if (reduce) return;
+    SL.t = setInterval(function () {
+      if (SL.paused || document.hidden) return;
+      if (document.getElementById("g6rd")) return;
+      window.gmSlide(1);
+    }, 6000);
+  }
+  function sliderBind() {
+    var el = document.getElementById("gmSlider");
+    if (!el || el.__b) return;
+    el.__b = 1;
+    el.addEventListener("pointerenter", function () { SL.paused = true; });
+    el.addEventListener("pointerleave", function () { SL.paused = false; });
+    el.addEventListener("focusin", function () { SL.paused = true; });
+    el.addEventListener("focusout", function () { SL.paused = false; });
+    var x0 = null, y0 = null;
+    el.addEventListener("touchstart", function (e) {
+      var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY;
+    }, { passive: true });
+    el.addEventListener("touchend", function (e) {
+      if (x0 === null) return;
+      var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      x0 = null;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) window.gmSlide(dx > 0 ? 1 : -1);
+    }, { passive: true });
+  }
+
+  /* ---------------- شرايط الأقسام ---------------- */
+  function railOf(items, kind) {
+    return '<div class="g6-rail">' + items.map(function (p) {
+      var src = cov(p);
+      return '<article class="g6-railcard" onclick="gm6Open(\'' + E(p.id) + '\')">' +
+        '<div class="g6-railth">' + (src
+          ? '<img src="' + E(src) + '" alt="' + E(p.title) + '" loading="lazy" decoding="async">'
+          : gmPh(p, "")) + '</div>' +
+        '<div class="g6-railb">' + (src ? '<h4>' + E(p.title) + '</h4>' : '') +
+        '<small>' + E(catLabel(p.tag)) + ' · ' + E(ago(p.createdAt)) + '</small></div></article>';
+    }).join("") + '</div>';
+  }
+  function postsSection(num, title, items, moreFn) {
+    if (!items || items.length < 2) return "";
+    return '<section class="g6-sec"><div class="g6-rv">' +
+      secHead(num, title, moreFn || "") + railOf(items) + '</div></section>';
+  }
+
+  var TECH_RE = /تكنولوج|تقني|ذكاء اصطناعي|هاتف|موبايل|آيفون|اندرويد|أندرويد|كمبيوتر|لابتوب|معالج|كرت شاشة|إنترنت|انترنت|سايبر|هاكر|أمن رقمي|تحديث نظام/;
+  function techPosts(ps) {
+    return ps.filter(function (p) {
+      var t = String(p.title || "") + " " + String(p.excerpt || p.body || "");
+      return TECH_RE.test(t);
+    }).slice(0, 8);
+  }
+
+  function progsOfCat(cat, n) {
+    var list = (window.PROGCAT && window.PROGCAT.length) ? window.PROGCAT : (G6.programs || []);
+    var pick = list.filter(function (g) { return (g.category || g.cat) === cat; });
+    return pick.slice(0, n || 10);
+  }
+  function progRail(num, title, list, moreFn) {
+    if (!list || list.length < 2) return "";
+    return '<section class="g6-sec"><div class="g6-rv">' + secHead(num, title, moreFn || "") +
+      '<div class="g6-rail">' + list.map(function (g, i) {
+        var nm = g.name || g.title || "برنامج";
+        return '<article class="g6-pcard" onclick="gm6Prog(\'' + E(nm) + '\')">' +
+          '<b class="g6-pn">' + ar(i + 1 < 10 ? "0" + (i + 1) : i + 1) + '</b>' +
+          '<h4>' + E(nm) + '</h4><p>' + E(dek(g.desc || "", 88)) + '</p>' +
+          '<small>' + E(g.category || g.cat || "أدوات") + (g.price ? " · " + E(g.price) : "") + '</small></article>';
+      }).join("") + '</div></div></section>';
+  }
+
+  /* ---------------- مود راس السنة ---------------- */
+  function nyBanner() {
+    return '<div class="gm-ny"><div class="gm-nyin">' +
+      '<div class="gm-nyt"><b>كل سنة وإنت طيب</b>' +
+      '<span>جيمرز مصر معاك السنة الجديدة — أخبار ومودات وبرامج على طول.</span></div>' +
+      '<div class="gm-nyh">HAPPY NEW YEAR</div></div></div>';
+  }
+  function nyRow() {
+    var on = document.body.classList.contains("ny");
+    return '<div class="gm-nyrow"><button id="gmNyBtn" class="gm-nybtn" type="button" ' +
+      'aria-pressed="' + (on ? "true" : "false") + '" onclick="gmNyToggle()">' +
+      '<span class="sw"></span><span>مود راس السنة</span></button>' +
+      '<span class="gm-nyhint">أجواء احتفالية للمجلة — تقدر تقفلها في أي وقت</span></div>';
+  }
+  window.gmNyToggle = function () {
+    var on = !document.body.classList.contains("ny");
+    document.body.classList.toggle("ny", on);
+    try { localStorage.setItem("gmny", on ? "1" : "0"); } catch (e) { }
+    var b = document.getElementById("gmNyBtn");
+    if (b) b.setAttribute("aria-pressed", on ? "true" : "false");
+  };
+  function nyApply(cfg) {
+    var stored = null;
+    try { stored = localStorage.getItem("gmny"); } catch (e) { }
+    var on = (stored === "1") || (stored === null && cfg && cfg.newYear);
+    if (on) document.body.classList.add("ny");
+
+  }
+  function loadTheme() {
+    fetch("data/theme.json", { cache: "no-cache" }).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (cfg) { nyApply(cfg); }).catch(function () { nyApply(null); });
+  }
+
+  /* ---------------- جسم الرئيسية ---------------- */
+  function homeTop(ps, guest) {
+    var picks = slidePicks(ps), used = {};
+    picks.forEach(function (p) { used[p.id] = 1; });
+    var rest = ps.filter(function (p) { return !used[p.id]; });
+    return mastHtml(guest, ps.length) + tickerHtml(ps) + nyBanner() + sliderHtml(ps) +
       '<div class="g6-tabs" id="g6tabs">' + tabsHtml(ps) + '</div>' +
+      nyRow() +
       '<section class="g6-sec" id="g6latest"><div class="g6-rv">' +
       secHead("٠١", "أحدث المقالات", '<span class="g6-more" onclick="gm6Search()">بحث ‹</span>') +
-      '<div class="g6-grid" id="g6grid">' + gridHtml(ps, ex) + '</div></div></section>' +
-      savedSection(ps) + episodes(ps) + modsRail() + progsRail() + ctaHtml(st, guest) + footHtml();
+      '<div class="g6-grid" id="g6grid">' + gridHtml(rest, {}) + '</div></div></section>' +
+      savedSection(ps);
+  }
+  function homeRest(ps, guest) {
+    var tech = techPosts(ps);
+    var sport = ps.filter(function (p) { return p.tag === "رياضة" && !(p.yt && ytId(p.yt)); }).slice(0, 10);
+    var howto = ps.filter(function (p) { return p.tag === "شروحات"; }).slice(0, 8);
+    var win = progsOfCat("ويندوز", 8);
+    return postsSection("٠٢", "أخبار التكنولوجيا", tech, '<span class="g6-more" onclick="gm6Cat(\'أخبار\')">كل الأخبار ‹</span>') +
+      postsSection("٠٣", "أحداث وماتشات", sport, '<span class="g6-more" onclick="gm6Cat(\'رياضة\')">كل الأحداث ‹</span>') +
+      episodes(ps) +
+      modsRail() +
+      progsRail() +
+      progRail("٠٦", "ويندوز", win, (window.S && window.S.user) ? '<span class="g6-more" onclick="go(\'progs\')">كل البرامج ‹</span>' : "") +
+      postsSection("٠٧", "شروحات", howto, '<span class="g6-more" onclick="gm6Cat(\'شروحات\')">كل الشروحات ‹</span>');
+  }
+
+  function magazine(ps, guest) {
+    var st = stats(ps);
+    return homeTop(ps, guest) + homeRest(ps, guest) + ctaHtml(st, guest) + footHtml();
   }
 
   /* guest landing (replaces landingH + landingFootH) */
   window.landingH = function () {
     if (!G6.ready) { loadData().then(paintIfGuest); return skeleton(); }
-    var ps = G6.posts || [];
-    var hp = heroPick(ps), ex = {};
-    if (hp.lead) ex[hp.lead.id] = 1;
-    (hp.sides || []).forEach(function (p) { ex[p.id] = 1; });
-    return mastHtml(true, ps.length) + tickerHtml(ps) + heroHtml(ps) +
-      '<div class="g6-tabs" id="g6tabs">' + tabsHtml(ps) + '</div>' +
-      '<section class="g6-sec"><div class="g6-rv">' +
-      secHead("٠١", "أحدث المقالات", '<span class="g6-more" onclick="gm6Search()">بحث ‹</span>') +
-      '<div class="g6-grid" id="g6grid">' + gridHtml(ps, ex) + '</div></div></section>' +
-      savedSection(ps) + episodes(ps);
+    return homeTop(G6.posts || [], true);
   };
   window.landingFootH = function () {
     var ps = G6.posts || [];
-    return modsRail() + progsRail() +
-      ctaHtml(stats(ps), true) + footHtml();
+    return homeRest(ps, true) + ctaHtml(stats(ps), true) + footHtml();
   };
   window.landingLoad = function () { return loadData().then(function () { paintLanding(); return true; }); };
   window.landingPaint = paintLanding;
@@ -570,7 +828,7 @@
       (G6.posts.filter(function (x) { return x.id === id; })[0]);
     if (!p) return;
     var src = cov(p);
-    var body = String(p.body || "").split(/\n+/).filter(Boolean).map(function (t) {
+    var body = String(blurb(p)).split(/\n+/).filter(Boolean).map(function (t) {
       return "<p>" + E(t) + "</p>";
     }).join("");
     var rel = allPosts().filter(function (x) { return x.id !== p.id && x.tag === p.tag && !x.yt; }).slice(0, 4);
@@ -583,9 +841,9 @@
       (src ? '<div class="g6-rdcov"><img src="' + E(src) + '" alt="' + E(p.title) + '"></div>' : '') +
       '<span class="g6-rub">' + E(catLabel(p.tag)) + '</span>' +
       '<h1>' + E(p.title) + '</h1>' +
-      '<div class="g6-meta"><span>' + E(fdate(p.createdAt)) + '</span><i></i><span>' + ar(rtime(p.body)) + ' دقايق قراءة</span></div>' +
+      '<div class="g6-meta"><span>' + E(fdate(p.createdAt)) + '</span><i></i><span>' + ar(rtime(blurb(p))) + ' دقايق قراءة</span></div>' +
       (p.yt ? '<div class="g6-rdcov" style="margin-top:16px"><img src="https://i.ytimg.com/vi/' + ytId(p.yt) + '/hqdefault.jpg" alt=""></div>' : '') +
-      '<div class="g6-rdbody">' + (body || '<p>' + E(dek(p.body, 400)) + '</p>') + '</div>' +
+      '<div class="g6-rdbody">' + (body || '') + '</div>' +
       '<div class="g6-rdshare">' +
       '<button onclick="gm6Share(\'wa\',\'' + encodeURIComponent(url) + '\',\'' + encodeURIComponent(p.title) + '\')">واتساب</button>' +
       '<button onclick="gm6Share(\'tg\',\'' + encodeURIComponent(url) + '\',\'' + encodeURIComponent(p.title) + '\')">تيليجرام</button>' +
@@ -700,6 +958,8 @@
     clearTimeout(hookTimer);
     hookTimer = setTimeout(function () {
       observe();
+      try { sliderBind(); sliderAuto(); } catch (e) { }
+      try { if (!window.__gmTheme) { window.__gmTheme = 1; loadTheme(); } } catch (e) { }
       // deep link #p=id
       var m = (location.hash || "").match(/^#p=(.+)$/);
       if (m && isGuest() && !document.getElementById("g6rd")) {
@@ -729,7 +989,7 @@
         var saved = p && G6.saved.indexOf(p.id) >= 0;
         var url = location.origin + location.pathname + "#p=" + pid;
         var tools = '<div class="g6-pdtools">' +
-          (p ? '<span class="g6-chip">⏱ ' + ar(rtime(p.body)) + ' دقايق قراءة</span>' : '') +
+          (p ? '<span class="g6-chip">⏱ ' + ar(rtime(blurb(p))) + ' دقايق قراءة</span>' : '') +
           '<button class="g6-chip' + (saved ? " on" : "") + '" onclick="gm6Save(\'' + E(pid) + '\',this)">' + (saved ? "♥" : "♡") + ' حفظ</button>' +
           '<button class="g6-chip" onclick="gm6Share(\'wa\',\'' + encodeURIComponent(url) + '\',\'' + encodeURIComponent(p ? p.title : "") + '\')">واتساب</button>' +
           '<button class="g6-chip" onclick="gm6Share(\'tg\',\'' + encodeURIComponent(url) + '\',\'' + encodeURIComponent(p ? p.title : "") + '\')">تيليجرام</button>' +
