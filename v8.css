@@ -512,3 +512,14 @@ html,body{overflow-x:hidden!important;max-width:100%!important}
 #m{overflow-x:hidden;max-width:100%}
 .g6-now{max-width:100%}
 footer{max-width:100%;padding-inline:14px;overflow-wrap:anywhere}
+
+/* ---------------- إصلاح الـoverflow من الجذر ---------------- */
+.g6-nowrow{overflow:hidden!important;max-width:100%!important}
+.g6-sec{overflow-x:clip;max-width:100%}
+.g6-rail{max-width:100%}
+#m{width:100%!important}
+
+/* ---------------- ترتيب الأزرار السفلية ---------------- */
+#ts{bottom:calc(env(safe-area-inset-bottom) + 126px)!important;z-index:9100!important}
+#gmnavf{bottom:calc(env(safe-area-inset-bottom) + 76px)!important;left:12px!important;z-index:9050!important;gap:8px}
+@media(max-width:700px){#gmTop{display:none!important}}
