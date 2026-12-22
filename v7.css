@@ -829,3 +829,16 @@ main{padding:0!important;background:transparent}
 @media(max-width:900px){
   .g6-grid>.g6-card:first-child{display:flex}
 }
+
+/* ===== gmfix1: sticky chrome offsets + footer stacking ===== */
+:root{--gm-hdr-h:65px;--gm-bar-h:39px}
+.g6-tabs{top:calc(var(--gm-hdr-h) + var(--gm-bar-h))!important}
+.g6-sec{scroll-margin-top:calc(var(--gm-hdr-h) + var(--gm-bar-h) + 12px)}
+.g6-sech{scroll-margin-top:calc(var(--gm-hdr-h) + var(--gm-bar-h) + 12px)}
+.g6-foot{position:relative;z-index:45;background:var(--ink);padding-bottom:18px}
+.g6-footgrid{gap:24px}
+@media(max-width:700px){
+  :root{--gm-hdr-h:57px}
+  .g6-tabs{top:calc(var(--gm-hdr-h) + var(--gm-bar-h))!important;background-color:var(--ink)}
+  .g6-foot{padding-bottom:14px}
+}
