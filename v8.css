@@ -133,11 +133,10 @@ main{padding:0}
   text-align:center;padding:38px 26px;gap:12px;
 }
 .gm-slide.txt .gm-sbody h2{max-width:22ch;margin:0 auto}
-.gm-slide.txt .gm-sbody h2:after{
-  content:"";display:block;flex:0 0 auto;width:76px;min-width:76px;height:3px;margin:16px auto 0;border-radius:3px;
-  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+.gm-slide.txt .gm-sbody p{
+  max-width:58ch;margin:0 auto;padding-top:12px;
+  border-top:1px solid rgba(230,180,80,.45);
 }
-.gm-slide.txt .gm-sbody p{max-width:58ch;margin:0 auto}
 /* a child that sets visibility:visible would otherwise paint through a hidden slide */
 .gm-slide:not(.on),.gm-slide:not(.on) *{visibility:hidden!important}
 .gm-slide .gm-simg{position:absolute;inset:0}
