@@ -845,3 +845,8 @@ main{padding:0!important;background:transparent}
 
 /* ===== gmfix2: opaque sticky tabs ===== */
 .g6-tabs{background:var(--ink)!important;box-shadow:inset 0 -1px 0 var(--line)}
+
+/* ===== gmfix3: tabs stick at the scrollport top, bar keeps its height ===== */
+#an{min-height:39px}
+.g6-tabs{top:0!important}
+.g6-sec{scroll-margin-top:12px}
