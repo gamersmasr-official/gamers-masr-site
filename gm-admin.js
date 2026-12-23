@@ -53,17 +53,20 @@
   }
   function isStaff() { return !!(A.adm || A.role); }
 
-  function loadAll() {
+  function loadAll(force) {
     if (!isStaff()) return Promise.resolve();
+    if (!force && A.loadedAt && Date.now() - A.loadedAt < 300000) return Promise.resolve();
+    var bad = 0;
     var jobs = [];
-    jobs.push(q("members", { lim: 100 }).then(function (r) { A.memRows = r.rows; }));
-    jobs.push(q("users", { lim: 100 }).then(function (r) { A.dir = r.rows; }));
-    jobs.push(q("joinRequests", { lim: 30, order: "createdAt" }).then(function (r) { A.reqs = r.rows; }));
-    jobs.push(q("rooms", { lim: 50 }).then(function (r) { A.rooms = r.rows; }));
-    jobs.push(q("reports", { lim: 30, order: "ts" }).then(function (r) { A.rpts = r.rows; }));
-    jobs.push(q("roles", { lim: 100 }).then(function (r) {
-      A.roles = {}; r.rows.forEach(function (x) { A.roles[x.id] = x; });
-    }));
+    function put(setter) { return function (r) { if (r.ok) setter(r.rows); else { if (r.status === 429) bad = 429; } }; }
+    jobs.push(q("members", { lim: 100 }).then(put(function (rows) { A.memRows = rows; })));
+    jobs.push(q("users", { lim: 100 }).then(put(function (rows) { A.dir = rows; })));
+    jobs.push(q("joinRequests", { lim: 30, order: "createdAt" }).then(put(function (rows) { A.reqs = rows; })));
+    jobs.push(q("rooms", { lim: 50 }).then(put(function (rows) { A.rooms = rows; })));
+    jobs.push(q("reports", { lim: 30, order: "ts" }).then(put(function (rows) { A.rpts = rows; })));
+    jobs.push(q("roles", { lim: 100 }).then(put(function (rows) {
+      A.roles = {}; rows.forEach(function (x) { A.roles[x.id] = x; });
+    })));
     return Promise.all(jobs).then(function () {
       var nm = {};
       A.dir.forEach(function (u) { nm[u.id] = u.name; });
@@ -71,6 +74,8 @@
         return { id: m.id, chat: m.chat === true, susp: m.suspended === true, name: nm[m.id] || String(m.id).slice(0, 6) };
       });
       A.ready = true;
+      A.loadedAt = Date.now();
+      A.busy429 = bad === 429;
     });
   }
 
@@ -388,6 +393,7 @@
     h += '<div class="chips" data-xscroll>' + allowed.map(function (x) {
       return '<button data-admsec="' + x.i + '" class="' + (x.i === A.sec ? "on" : "") + '">' + x.t + '</button>';
     }).join("") + '</div>';
+    if (A.busy429) h += '<div class="chatnote bad" style="margin:6px 0">الخدمة مشغولة — بنعرض آخر نسخة.</div>';
     if (!A.ready) h += '<div class="empty">بنحمّل…</div>';
     else if (A.sec === 0) h += secMembers();
     else if (A.sec === 1) h += secRooms();

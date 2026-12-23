@@ -53,6 +53,17 @@
       return !/^\s*#/.test(l) && !/^\s*(🔗|https?:)/i.test(l);
     }).join(" ").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
   }
+  var ALIAS = {
+    "zelda": ["زيلدا"], "زيلدا": ["zelda"],
+    "fifa": ["فيفا", "fc"], "فيفا": ["fifa"],
+    "playstation": ["بلايستيشن"], "بلايستيشن": ["playstation"],
+    "xbox": ["اكس بوكس"], "اكس بوكس": ["xbox"],
+    "minecraft": ["ماينكرافت"], "ماينكرافت": ["minecraft"],
+    "fortnite": ["فورتنايت"], "فورتنايت": ["fortnite"],
+    "call of duty": ["كول اوف ديوتي"], "كول اوف ديوتي": ["call of duty"],
+    "gta": ["جي تي ايه"], "resident evil": ["ريزدنت ايفل"],
+    "spider": ["سبايدر"], "assassin": ["اساسن"]
+  };
   function nz(t) {
     return String(t || "").toLowerCase()
       .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
@@ -827,10 +838,12 @@
         (sug.length ? '<div class="chips" data-xscroll style="padding-inline:0;margin-top:12px">' +
           sug.map(function (c) { return '<button data-q="' + E(c) + '">' + E(c) + '</button>'; }).join("") + '</div>' : "");
     }
-    var ps = allPosts().filter(function (p) { return nz(p.title + " " + excerptOf(p) + " " + p.tag).indexOf(q) >= 0; }).slice(0, 12);
-    var ms = S.mods.filter(function (m) { return nz(m.title + " " + m.game + " " + m.desc).indexOf(q) >= 0; }).slice(0, 6);
-    var gs = S.progs.filter(function (g) { return nz((g.name || g.title) + " " + g.category + " " + g.desc).indexOf(q) >= 0; }).slice(0, 6);
-    if (!ps.length && !ms.length && !gs.length) return '<div class="empty">مفيش نتائج لـ «' + E(S.q) + '».<br>جرّب كلمة أقصر.</div>';
+    var terms = [q].concat(ALIAS[q] || []);
+    function hit(t) { for (var i = 0; i < terms.length; i++) { if (t.indexOf(terms[i]) >= 0) return true; } return false; }
+    var ps = allPosts().filter(function (p) { return hit(nz(p.title + " " + excerptOf(p) + " " + p.tag + " " + String(p.body || "").slice(0, 6000))); }).slice(0, 12);
+    var ms = S.mods.filter(function (m) { return hit(nz(m.title + " " + m.game + " " + m.desc)); }).slice(0, 6);
+    var gs = S.progs.filter(function (g) { return hit(nz((g.name || g.title) + " " + g.category + " " + g.desc)); }).slice(0, 6);
+    if (!ps.length && !ms.length && !gs.length) return '<div class="empty">مفيش نتائج لـ «' + E(S.q) + '».<br>جرّب كلمة أقصر أو اسم اللعبة بالإنجليزي (مثال: zelda).</div>';
     var h = "";
     if (ps.length) h += '<header class="sech"><h2>مقالات (' + ar(ps.length) + ')</h2><span class="line"></span></header><div class="grid">' + ps.map(cardHTML).join("") + '</div>';
     if (ms.length) h += '<header class="sech" style="margin-top:22px"><h2>مودات (' + ar(ms.length) + ')</h2><span class="line"></span></header><div class="grid">' + ms.map(modCard).join("") + '</div>';
@@ -1090,7 +1103,10 @@
     }
     if (a === "roomdel") return GMA.delRoom(id).then(function () { toast("اتمسحت"); done(); });
     if (a === "closerpt") return GMA.closeReport(id).then(function () { toast("اتقفل البلاغ"); done(); });
-    if (a === "post") { toast("النشر من اللوحة مش متاح في النسخة الجديدة"); return; }
+    if (a === "post") {
+      if (window.GMA && GMA.sec) { GMA.sec(2); var _b = $("#adminwrap"); if (_b) GMA.render(_b); }
+      return;
+    }
     if (a === "edlink") {
       var lt = ($("#edltxt") || {}).value || "", lu = ($("#edlurl") || {}).value || "";
       if (!/^https?:\/\//i.test(String(lu).trim())) { GMA.edStatus("اللينك لازم يبدأ بـhttp", true); return; }
