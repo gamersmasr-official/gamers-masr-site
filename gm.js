@@ -387,11 +387,37 @@
     var _rm = roomForGame(nm);
     var _rbtn = _rm ? '<button class="groombtn" data-openroom="' + E(_rm.id) + '">' + ((_rm.locked || _rm.passHash) ? "🔒 " : "") + 'الغرفة</button>' : '';
     return '<article class="pcard">' + _rbtn +
-      '<a class="cardlink" href="' + E(g.url || "#") + '" target="_blank" rel="noopener" style="display:flex;gap:11px;min-width:0;width:100%">' +
+      '<a class="cardlink" href="#/g/' + encodeURIComponent(nm) + '" style="display:flex;gap:11px;min-width:0;width:100%">' +
       '<span class="pico">' + E(String(nm).slice(0, 2)) + '</span>' +
       '<span class="pbody"><h3>' + E(nm) + '</h3>' +
       (g.desc ? '<span class="pdesc" style="display:-webkit-box">' + E(dek(g.desc, 110)) + '</span>' : '') +
       '<span class="pmeta">' + E([g.store, GTYPE_AR[g.type]].filter(Boolean).join(" · ")) + '</span></span></a></article>';
+  }
+  function gamePageHTML(nm) {
+    var g = catGames().filter(function (x) { return String(x.name || "") === nm; })[0];
+    if (!g) return '<section class="b"><div class="empty">اللعبة مش موجودة في الكتالوج.</div></section>';
+    var mods = (S.mods || []).filter(function (m) { return String(m.game || "") === nm; });
+    var _rm = roomForGame(nm);
+    var h = '<section class="b">' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">' +
+      '<button class="chatback" data-go="#/games" aria-label="رجوع">›</button><b>لعبة</b></div>' +
+      '<header class="sech"><h2>' + E(nm) + '</h2><span class="line"></span></header>' +
+      '<div class="pmeta">' + E([g.store, GTYPE_AR[g.type]].filter(Boolean).join(" · ")) + '</div>' +
+      (g.desc ? '<p style="line-height:1.9;color:#c9d2e3">' + E(g.desc) + '</p>' : '') +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">' +
+      (_rm ? '<button class="btn" data-openroom="' + E(_rm.id) + '">الغرفة</button>' : '') +
+      (g.url ? '<a class="btn ghost" href="' + E(g.url) + '" target="_blank" rel="noopener">فتح في المتجر</a>' : '') +
+      '</div>' +
+      '<header class="sech" style="margin-top:16px"><h2>مودات اللعبة (' + ar(mods.length) + ')</h2><span class="line"></span></header>' +
+      (mods.length ? '<div class="grid">' + mods.map(modCard).join("") + '</div>' : '<div class="empty">مفيش مودات للعبة دي.</div>') +
+      '</section>';
+    return h;
+  }
+  function openGame(nm) {
+    var m = $("#main");
+    if (!m) return;
+    m.innerHTML = gamePageHTML(nm);
+    renderTabs(); window.scrollTo(0, 0); syncChrome();
   }
   function gamesGridHTML() {
     if (S.gtype === "news") {
@@ -808,10 +834,6 @@
     r.classList.remove("on");
     r.hidden = true;
     $("#rBody").innerHTML = "";
-    if (!silent && S.backTo) {
-      lastHash = S.backTo;
-      try { history.replaceState(null, "", S.backTo); } catch (e) { }
-    }
   }
   function isOpen() { return readerEl().classList.contains("on"); }
 
@@ -907,9 +929,9 @@
     }).join("");
   }
 
-  function setScreen(r) {
+  function setScreen(r, cat) {
     S.screen = r;
-    S.cat = "";
+    S.cat = cat || "";
     S.shown = { home: 18, mods: 40, progs: 40, games: 40 };
     S.q = "";
     var m = $("#main");
@@ -940,34 +962,48 @@
     if (r === "search") { var q = $("#sq"); if (q) q.focus({ preventScroll: true }); }
   }
 
-  var navStack = [];
+  var navStack = ["#/home"], navLock = false;
+  function curHash() { return navStack[navStack.length - 1] || "#/home"; }
+  function setHash(h) {
+    navLock = true;
+    try { if ((location.hash || "#/home") !== h) history.replaceState(null, "", h); } catch (e) { }
+    setTimeout(function () { navLock = false; }, 0);
+  }
   function nav(h) {
-    if (("" + location.hash) === h) { onHash(); return; }
-    location.hash = h;
+    h = h || "#/home";
+    if (curHash() === h) return;               /* نفس الشاشة: مفيش إعادة رسم */
+    navStack.push(h);
+    if (navStack.length > 40) navStack = navStack.slice(-40);
+    setHash(h);
+    renderHash(h);
+  }
+  function popNav() {
+    if (navStack.length > 1) navStack.pop();
+    var h = curHash();
+    setHash(h);
+    renderHash(h);
   }
   function goBack() {
-    if (isOpen()) { closeReader(); return; }
-    if (navStack.length > 1) {
-      navStack.pop();
-      var prev = navStack.pop() || "#/home";
-      nav(prev);
-      return;
-    }
-    nav("#/home");
+    if (isOpen()) { popNav(); return; }        /* القارئ مفتوح: اقفله بالرجوع للعنصر اللي تحته */
+    if (navStack.length > 1) { popNav(); return; }
+    if (curHash() !== "#/home") { navStack = ["#/home"]; setHash("#/home"); renderHash("#/home"); }
   }
-
-  /* ---------------- hash router ---------------- */
-  var lastHash = "";
-  function onHash() {
+  function onHash() {                          /* تغيير جاي من بره (زرار المتصفح) */
+    if (navLock) return;
     var h = location.hash || "#/home";
-    if (h === lastHash) return;
-    lastHash = h;
-    if (!navStack.length || navStack[navStack.length - 1] !== h) navStack.push(h);
-    if (navStack.length > 40) navStack = navStack.slice(-40);
+    if (h === curHash()) return;
+    var i = navStack.lastIndexOf(h);
+    if (i >= 0) navStack = navStack.slice(0, i + 1);
+    else { navStack.push(h); if (navStack.length > 40) navStack = navStack.slice(-40); }
+    renderHash(h);
+  }
+  function renderHash(h) {
     var m;
-    if ((m = h.match(/^#\/p\/(.+)$/))) { S.backTo = "#/" + (S.screen || "home"); openPost(decodeURIComponent(m[1])); return; }
-    if ((m = h.match(/^#\/m\/(.+)$/))) { S.backTo = "#/" + (S.screen || "home"); openMod(decodeURIComponent(m[1])); return; }
-    if ((m = h.match(/^#\/g\/(.+)$/))) { S.backTo = "#/" + (S.screen || "home"); openProg(decodeURIComponent(m[1])); return; }
+    if ((m = h.match(/^#\/p\/(.+)$/))) { openPost(decodeURIComponent(m[1])); return; }
+    if ((m = h.match(/^#\/m\/(.+)$/))) { openMod(decodeURIComponent(m[1])); return; }
+    if ((m = h.match(/^#\/prog\/(.+)$/))) { openProg(decodeURIComponent(m[1])); return; }
+    if ((m = h.match(/^#\/(progs|mods|games)\/c\/(.*)$/))) { setScreen(m[1], decodeURIComponent(m[2] || "")); return; }
+    if ((m = h.match(/^#\/g\/(.+)$/))) { setScreen("games"); openGame(decodeURIComponent(m[1])); return; }
     closeReader(true);
     var _cu = h.match(/^#\/chat\/u\/(.+)$/);
     if (_cu) {
@@ -1263,7 +1299,8 @@
     }
     if ((t = el.closest("[data-game]"))) {
       ev.preventDefault();
-      S.cat = t.getAttribute("data-game");
+      nav("#/mods/c/" + encodeURIComponent(t.getAttribute("data-game") || ""));
+      return;
       $$(".chips [data-game]").forEach(function (b) { b.classList.toggle("on", b === t); });
       var mg = $("#modGrid");
       if (mg) mg.innerHTML = modsGrid();
@@ -1271,7 +1308,8 @@
     }
     if ((t = el.closest("[data-pcat]"))) {
       ev.preventDefault();
-      S.cat = t.getAttribute("data-pcat");
+      nav("#/progs/c/" + encodeURIComponent(t.getAttribute("data-pcat") || ""));
+      return;
       $$(".chips [data-pcat]").forEach(function (b) { b.classList.toggle("on", b === t); });
       var pg = $("#progGrid");
       if (pg) pg.innerHTML = progsGrid();
@@ -1390,7 +1428,7 @@
     $("#btnHome").addEventListener("click", function () { nav("#/home"); });
     $("#btnBack").addEventListener("click", function () { goBack(); });
     $("#btnTop").addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
-    $("#rClose").addEventListener("click", function () { closeReader(); });
+    $("#rClose").addEventListener("click", function () { goBack(); });
     $("#rSave").addEventListener("click", function () {
       var id = this.getAttribute("data-id");
       if (id) onSave(id);
@@ -1440,19 +1478,18 @@
     });
     initAuth();
     window.addEventListener("hashchange", onHash);
-    lastHash = location.hash || "#/home";
-    var m = lastHash.match(/^#\/(p|m|g)\//);
+    var _start = location.hash || "#/home";
+    navStack = ["#/home"];
+    if (_start !== "#/home") navStack.push(_start);
     setScreen("home");
-    if (m) onHash(); else if (location.hash) onHash();
+    if (_start !== "#/home") renderHash(_start);
 
     syncChrome();
     setTimeout(syncChrome, 120);
     setTimeout(syncChrome, 600);
 
     load().then(function () {
-      var screen = S.screen;
-      setScreen(screen);
-      if (m) onHash();
+      renderHash(curHash());
     });
   }
 
