@@ -1227,6 +1227,7 @@
     }
     if ((t = el.closest("[data-admsec]"))) { ev.preventDefault(); GMA.sec(+t.getAttribute("data-admsec")); GMA.render($("#adminwrap")); return; }
     if ((t = el.closest("[data-adm]"))) { ev.preventDefault(); adminAct(t); return; }
+    if ((t = el.closest("[data-imgx]"))) { ev.preventDefault(); if (window.GMC) { GMC.dropImg(+t.getAttribute("data-imgx")); GMC.render($("#chatwrap")); } return; }
     if ((t = el.closest("[data-full]"))) { ev.preventDefault(); if (window.GMC) GMC.openFull(t.getAttribute("data-full")); return; }
     if ((t = el.closest("[data-jump]"))) { ev.preventDefault(); if (window.GMC) GMC.jumpTo(t.getAttribute("data-jump")); return; }
     if ((t = el.closest("[data-prof]"))) {

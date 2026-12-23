@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   if (window.GMC) return;
-  var S = { rooms: [], dms: [], msgs: [], room: "", dm: "", busy: false, poll: null, err: "", friends: [], dir: [], members: [], viewUid: "", viewAt: "", viewBusy: false, passRoom: "", reply: null, blocks: [], mchosen: {}, pendingImg: "" };
+  var S = { rooms: [], dms: [], msgs: [], room: "", dm: "", busy: false, poll: null, err: "", friends: [], dir: [], members: [], viewUid: "", viewAt: "", viewBusy: false, passRoom: "", reply: null, blocks: [], mchosen: {}, pendingImg: "", pendingImgs: [] };
   var esc = function (s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -234,8 +234,8 @@
   function newId() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
   function send(text) {
     var u = GML.current(); if (!u || S.busy) return Promise.resolve(false);
-    text = String(text || "").trim().slice(0, 500);
-    if (!text && !S.pendingImg) return Promise.resolve(false);
+    text = String(text || "").trim().slice(0, msgLimit());
+    if (!text && !S.pendingImg && !(S.pendingImgs && S.pendingImgs.length)) return Promise.resolve(false);
     if (S.dm) {
       var _o = (S.dm.split("_") || []).filter(function (x) { return x !== u.uid; })[0] || "";
       if (_o && isBlocked(_o)) { S.err = "أنت حاظر الشخص ده — الغي الحظر الأول"; return Promise.resolve(false); }
@@ -270,7 +270,10 @@
     Object.keys(S.mchosen || {}).forEach(function (nm) {
       if (text.indexOf("@" + nm) >= 0 && _mn.indexOf(S.mchosen[nm]) < 0) _mn.push(S.mchosen[nm]);
     });
-    if (S.pendingImg) { writes[0].update.fields.img = GML.sv(S.pendingImg); }
+    if (S.pendingImgs && S.pendingImgs.length) {
+      writes[0].update.fields.imgs = { arrayValue: { values: S.pendingImgs.map(function (x) { return GML.sv(x); }) } };
+      if (S.pendingImgs.length === 1) writes[0].update.fields.img = GML.sv(S.pendingImgs[0]);
+    } else if (S.pendingImg) { writes[0].update.fields.img = GML.sv(S.pendingImg); }
     if (_mn.length) {
       writes[0].update.fields.mentions = { arrayValue: { values: _mn.map(function (x) { return GML.sv(x); }) } };
     }
@@ -293,6 +296,7 @@
       S.reply = null;
       S.mchosen = {};
       S.pendingImg = "";
+      S.pendingImgs = [];
       return loadMsgs().then(function () { return true; });
     }).catch(function () { S.busy = false; S.err = "تعذر الإرسال"; return false; });
   }
@@ -663,7 +667,10 @@
   function onImgFile(file) {
     return procImg(file).then(function (r) {
       if (r.err) { if (window.GM) GM.toast(r.err); return false; }
-      S.pendingImg = r.data;
+      if (!S.pendingImgs) S.pendingImgs = [];
+      if (S.pendingImgs.length >= 6) { if (window.GM) GM.toast("٦ صور كحد أقصى"); return false; }
+      S.pendingImgs.push(r.data);
+      S.pendingImg = "";
       var b = document.getElementById("chatwrap"); if (b) render(b);
       return true;
     });
@@ -686,10 +693,24 @@
     });
     return out;
   }
+  function linkify(t) {
+    return String(t).replace(/(https?:\/\/[^\s<>"]+)/g, function (u) {
+      return '<a href="' + u + '" target="_blank" rel="noopener noreferrer">' + u + '</a>';
+    });
+  }
+  function isMsgAdmin(m) {
+    if (gAdm()) return true;
+    if (!S.room) return false;
+    var r = roomById(S.room);
+    if (!r) return false;
+    if (r.by && r.by === m.uid) return true;
+    return adminPerms(r, m.uid).length > 0;
+  }
+  function msgLimit() { return roomMgr() ? 4000 : 1000; }
   function renderText(m) {
     var t = esc(m.text || "");
     var ms = m.mentions || [];
-    if (!ms || !ms.length) return t;
+    if (!ms || !ms.length) return linkify(t);
     ms.forEach(function (uid) {
       if (!uid) return;
       var nm = nameOf(uid);
@@ -698,7 +719,7 @@
       if (t.indexOf(needle) < 0) return;
       t = t.split(needle).join('<button class="mnm" data-prof="' + esc(uid) + '">' + needle + '</button>');
     });
-    return t;
+    return linkify(t);
   }
   function wireMentions() {
     var inp = document.getElementById("chatin");
@@ -773,9 +794,16 @@
       var me = u && m.uid === u.uid;
       var rp = replyOf(m);
       h += '<div class="cm' + (me ? " me" : "") + '" data-msg="' + esc(m.id) + '" data-long-msg="1" data-muid="' + esc(m.uid) + '" data-mtext="' + esc(m.text || "") + '">' +
-        (me ? "" : '<button class="cmn" data-prof="' + esc(m.uid) + '">' + esc(nameOf(m.uid)) + '</button>') +
+        (me ? "" : '<button class="cmn' + (isMsgAdmin(m) ? " cmn-adm" : "") + '" data-prof="' + esc(m.uid) + '">' + esc(nameOf(m.uid)) + (isMsgAdmin(m) ? ' <span class="cmbadge">إدارة</span>' : '') + '</button>') +
         (rp ? '<button class="cmq" data-jump="' + esc(rp.id) + '"><b>' + esc(rp.name || "عضو") + '</b><span>' + esc(rp.text || "") + '</span></button>' : '') +
-        (m.img ? '<img class="cmimg" src="' + String(m.img).replace(/"/g, "&quot;") + '" data-full="' + String(m.img).replace(/"/g, "&quot;") + '" alt="صورة">' : '') +
+        (function () {
+          var list = (m.imgs && m.imgs.length) ? m.imgs : (m.img ? [m.img] : []);
+          if (!list.length) return '';
+          if (list.length === 1) return '<img class="cmimg" src="' + String(list[0]).replace(/"/g, "&quot;") + '" data-full="' + String(list[0]).replace(/"/g, "&quot;") + '" alt="صورة">';
+          return '<div class="cmgrid">' + list.map(function (u2) {
+            return '<img class="cmimg g" src="' + String(u2).replace(/"/g, "&quot;") + '" data-full="' + String(u2).replace(/"/g, "&quot;") + '" alt="صورة">';
+          }).join("") + '</div>';
+        })() +
         '<div class="cmb">' + renderText(m) + '</div>' +
         '<span class="cmt">' + fmt(m.ts) + (m.editedAt ? " · اتعدّلت" : "") + '</span></div>';
     });
@@ -796,12 +824,15 @@
           '<button class="cmrx" data-chat="replyx" aria-label="إلغاء الرد">×</button></div>';
       }
       h += '<div class="menc" id="menc" style="display:none"></div>';
-      if (S.pendingImg) {
-        h += '<div class="cmimgprev"><img src="' + S.pendingImg.replace(/"/g, "&quot;") + '" alt=""><button class="cmrx" data-chat="imgx" aria-label="إلغاء الصورة">×</button></div>';
+      var _pimgs = (S.pendingImgs || []).slice();
+      if (_pimgs.length) {
+        h += '<div class="cmprevrow">' + _pimgs.map(function (u3, i3) {
+          return '<span class="cmimgprev"><img src="' + String(u3).replace(/"/g, "&quot;") + '" alt=""><button class="cmrx" data-imgx="' + i3 + '" aria-label="إلغاء الصورة">×</button></span>';
+        }).join("") + '</div>';
       }
       var imgOk = !(roomObj && roomObj.allowImages === false && !roomMgr());
       h += '<div class="chatform">' + (imgOk ? '<button class="chatic" data-chat="pickimg" aria-label="صورة">🖼</button>' : '') +
-        '<input id="chatin" type="text" maxlength="500" placeholder="اكتب رسالة… (@ للمنشن)" aria-label="رسالة">' +
+        '<input id="chatin" type="text" maxlength="' + msgLimit() + '" placeholder="اكتب رسالة… (@ للمنشن)" aria-label="رسالة">' +
         '<button class="chatsend" data-chat="send"' + (S.busy ? " disabled" : "") + '>إرسال</button></div>' +
         '<input type="file" id="chatifile" accept="image/*" style="display:none">';
     }
@@ -810,7 +841,17 @@
 
   function render(mount) {
     if (!mount) return;
-    mount.innerHTML = '<section class="b chatwrap">' + (S.passRoom ? passHTML() : (S.viewUid ? profileHTML() : (S.room || S.dm ? convoHTML() : listHTML()))) + '</section>';
+    var wide = !!(window.matchMedia && window.matchMedia("(min-width:900px)").matches);
+    var inConvo = !!(S.room || S.dm || S.viewUid || S.passRoom);
+    if (wide && inConvo) {
+      var _v = S.viewUid; S.viewUid = "";
+      var _left = listHTML();
+      S.viewUid = _v;
+      mount.innerHTML = '<section class="b chatwrap"><div class="chat2col"><div class="chatcol">' + _left + '</div>' +
+        '<div class="chatcol2">' + (S.passRoom ? passHTML() : (S.viewUid ? profileHTML() : convoHTML())) + '</div></div></section>';
+    } else {
+      mount.innerHTML = '<section class="b chatwrap">' + (S.passRoom ? passHTML() : (S.viewUid ? profileHTML() : (S.room || S.dm ? convoHTML() : listHTML()))) + '</section>';
+    }
     var box = document.querySelector("#chatmsgs");
     if (box) box.scrollTop = box.scrollHeight;
     wireLongPress();
@@ -1217,7 +1258,8 @@
     openRoomMgr: openRoomMgr, roomMgr: roomMgr, tryPass: tryPass, needPass: needPass,
     openMsgSheet: openMsgSheet, jumpTo: jumpTo, clearReply: function () { S.reply = null; },
     loadBlocks: loadBlocks, setBlock: setBlock, isBlocked: isBlocked, otherBlockedMe: otherBlockedMe,
-    pickImg: pickImg, onImgFile: onImgFile, openFull: openFull, clearImg: function () { S.pendingImg = ""; },
+    pickImg: pickImg, onImgFile: onImgFile, openFull: openFull, clearImg: function () { S.pendingImg = ""; S.pendingImgs = []; },
+    dropImg: function (i) { if (S.pendingImgs) S.pendingImgs.splice(i, 1); },
     onRoomImgFile: onRoomImgFile, backProfile: function () { S.viewUid = ""; }, uids: function () { var a = []; S.msgs.forEach(function (m) { a.push(m.uid); }); S.dms.forEach(function (d) { a.push(d.other || d.uid); }); S.members.forEach(function (m) { a.push(m.id); }); return a.filter(Boolean); },
     inConvo: function () { return !!(S.room || S.dm); }
   };
