@@ -288,10 +288,10 @@
     d.id = "kebabMenu";
     d.className = "kebabmenu";
     d.innerHTML = '<div class="kbh">' + E(String(it.title || "").slice(0, 60)) + '</div>' +
-      '<button class="kbi" data-kact="edit">تعديل <span class="kbn">محتاج تفعيل</span></button>' +
-      '<button class="kbi" data-kact="pin">' + (pinned ? "إلغاء التثبيت" : "تثبيت") + ' <span class="kbn">محتاج تفعيل</span></button>' +
-      '<button class="kbi" data-kact="hide">' + (hidden ? "إظهار" : "إخفاء") + ' <span class="kbn">محتاج تفعيل</span></button>' +
-      '<button class="kbi bad" data-kact="del">حذف <span class="kbn">محتاج تفعيل</span></button>' +
+      '<button class="kbi" data-kact="edit" data-kid="' + E(id) + '" data-kkind="' + (isMod ? "m" : "p") + '">تعديل</button>' +
+      '<button class="kbi" data-kact="pin" data-kid="' + E(id) + '" data-kkind="' + (isMod ? "m" : "p") + '">' + (pinned ? "إلغاء التثبيت" : "تثبيت") + '</button>' +
+      '<button class="kbi" data-kact="hide" data-kid="' + E(id) + '" data-kkind="' + (isMod ? "m" : "p") + '">' + (hidden ? "إظهار" : "إخفاء") + '</button>' +
+      '<button class="kbi bad" data-kact="del" data-kid="' + E(id) + '" data-kkind="' + (isMod ? "m" : "p") + '">حذف</button>' +
       '<button class="kbi x" data-kact="close">إلغاء</button>';
     document.body.appendChild(d);
     setTimeout(function () {
@@ -634,6 +634,7 @@
     h += '</div>';
     var _mlist = S.mods.filter(function (m) { return !S.cat || (m.game || "مود") === S.cat; });
     if (S.cat) h += tuChipsHTML(_mlist, S.mtu, "data-mtu");
+    if (isOwner()) h += '<div style="padding:6px 0 0"><button class="btn sm" data-kadd="1">+ مود جديد</button></div>';
     h += '</section>';
     if (!S.cat && !nz(S.q)) {
       h += '<section class="b sec"><div class="empty" style="padding:26px 16px;line-height:2">' +
@@ -1504,6 +1505,11 @@
       }
       return;
     }
+    if ((t = el.closest("[data-kadd]"))) {
+      ev.preventDefault();
+      if (window.GMMODA && GMMODA.openForm) GMMODA.openForm("mods", null);
+      return;
+    }
     if ((t = el.closest("[data-kebab]"))) {
       ev.preventDefault(); ev.stopPropagation();
       var _kv = (t.getAttribute("data-kebab") || "").split(":");
@@ -1513,8 +1519,11 @@
     if ((t = el.closest("[data-kact]"))) {
       ev.preventDefault();
       var _ka = t.getAttribute("data-kact") || "";
+      var _kid = t.getAttribute("data-kid") || "", _kk = t.getAttribute("data-kkind") || "m";
       closeKebab();
-      toast(_ka === "edit" ? "التعديل محتاج تفعيل مسار النشر" : _ka === "del" ? "الحذف محتاج تفعيل مسار النشر" : _ka === "pin" ? "التثبيت محتاج تفعيل مسار النشر" : "الإخفاء محتاج تفعيل مسار النشر");
+      if (_ka === "close") return;
+      if (window.GMMODA && GMMODA.menuAction) { GMMODA.menuAction(_kk === "m" ? "mods" : "posts", _kid, _ka); return; }
+      toast("مسار النشر لسه مش متفعّل");
       return;
     }
     if ((t = el.closest("[data-mtu]"))) {
