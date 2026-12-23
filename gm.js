@@ -564,32 +564,65 @@
 
   /* ---------------- avatars + real name ---------------- */
   var AV = {}, AVT = {}, AVQ = {};
+  var AVD = 2592000000; /* 30 يوم */
   try {
-    var _avc = JSON.parse(localStorage.getItem("gmav") || "{}");
-    for (var _k in _avc) if (Date.now() - _avc[_k][0] < 86400000) { AV[_k] = _avc[_k][1]; AVT[_k] = _avc[_k][0]; }
+    var _avc = JSON.parse(localStorage.getItem("gmav3") || "{}");
+    for (var _k in _avc) {
+      var _r0 = _avc[_k] || [];
+      if (Date.now() - (_r0[0] || 0) >= AVD) continue;
+      AV[_k] = String(_r0[1] || ""); AVT[_k] = _r0[0];
+    }
   } catch (e) { }
-  function saveAv() { var o = {}; for (var k in AV) o[k] = [AVT[k] || Date.now(), AV[k]]; try { localStorage.setItem("gmav", JSON.stringify(o)); } catch (e) { } }
+  function saveAv() {
+    var o = {};
+    for (var k in AV) o[k] = [AVT[k] || Date.now(), AV[k]];
+    try { localStorage.setItem("gmav3", JSON.stringify(o)); } catch (e) { }
+  }
+  function avImg(d) {
+    return '<img alt="" src="' + d + '" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">';
+  }
   function avHTML(uid, nm, sz) {
     var d = uid ? AV[uid] : "";
     var ini = E(String(nm || "?").trim().charAt(0).toUpperCase());
-    return '<span class="av"' + (sz ? ' style="width:' + sz + 'px;height:' + sz + 'px"' : '') + '>' +
-      (d ? '<img alt="" src="' + d + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">' : ini) + '</span>';
+    return '<span class="av"' + (sz ? ' style="width:' + sz + 'px;height:' + sz + 'px"' : '') + (uid ? ' data-av="' + E(uid) + '"' : '') + '>' +
+      (d ? avImg(d) : ini) + '</span>';
+  }
+  function paintAv(root) {
+    var box = root || document;
+    var els = box.querySelectorAll("[data-av]");
+    for (var i = 0; i < els.length; i++) {
+      var uid = els[i].getAttribute("data-av"), d = uid ? AV[uid] : "";
+      if (d && !els[i].querySelector("img")) els[i].innerHTML = avImg(d);
+    }
   }
   function loadAv(uids) {
-    if (!window.GML) return;
+    if (!window.GML) return Promise.resolve(false);
     var need = [];
     (uids || []).forEach(function (u) { if (u && AV[u] === undefined && !AVQ[u] && need.indexOf(u) < 0) need.push(u); });
-    if (!need.length) return;
+    if (!need.length) return Promise.resolve(false);
     need.forEach(function (u) { AVQ[u] = 1; });
-    var ch = false;
-    Promise.all(need.map(function (u) {
-      return GML.fs("GET", "/avatars/" + u).then(function (r) {
-        if (r.ok && r.j && r.j.fields && r.j.fields.data) { AV[u] = r.j.fields.data.stringValue; ch = true; }
-        else if (r.status === 404) { AV[u] = ""; }
-        else { delete AVQ[u]; return; }
-        AVT[u] = Date.now();
-      }).catch(function () { delete AVQ[u]; });
-    })).then(function () { saveAv(); if (ch && S.screen === "me") setScreen("me"); });
+    var chunks = [], c = [];
+    need.forEach(function (u) { c.push(u); if (c.length >= 100) { chunks.push(c); c = []; } });
+    if (c.length) chunks.push(c);
+    return Promise.all(chunks.map(function (ch) {
+      return GML.fs("POST", ":batchGet", { documents: ch.map(function (u) { return GML.dn("avatars/" + u); }) })
+        .then(function (r) {
+          if (!r.ok) { ch.forEach(function (u) { delete AVQ[u]; }); return; }
+          var got = {};
+          (Array.isArray(r.j) ? r.j : []).forEach(function (it) {
+            if (!it) return;
+            var nm = it.missing || (it.found && it.found.name) || it.name || "";
+            if (!nm) return;
+            var uid = String(nm).split("/").pop();
+            var f = (it.found && it.found.fields) || it.fields || {};
+            got[uid] = f.data && f.data.stringValue ? f.data.stringValue : "";
+          });
+          ch.forEach(function (u) {
+            if (u in got) { AV[u] = got[u]; AVT[u] = Date.now(); }
+            else { delete AVQ[u]; }
+          });
+        }).catch(function () { ch.forEach(function (u) { delete AVQ[u]; }); });
+    })).then(function () { saveAv(); try { paintAv(document); } catch (e) { } return true; });
   }
   function procImg(file, max, q, sq) {
     return new Promise(function (res, rej) {
@@ -1059,7 +1092,7 @@
       GMC.render(box);
       GMC.startPoll(function () {
         if (!GMC.inConvo()) return;
-        GMC.loadMsgs().then(function () { GMC.render(box); });
+        GMC.loadMsgs().then(function (n) { if (n) GMC.render(box); });
       });
     });
   }
@@ -1433,5 +1466,5 @@
     });
   }
 
-  window.GM = { S: S, toast: toast, nav: nav, catalogGames: catGames };
+  window.GM = { S: S, toast: toast, nav: nav, catalogGames: catGames, avHTML: avHTML, loadAv: loadAv, paintAv: paintAv, avData: function (u) { return AV[u]; } };
 })();

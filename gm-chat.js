@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   if (window.GMC) return;
-  var S = { rooms: [], dms: [], msgs: [], room: "", dm: "", busy: false, poll: null, err: "", friends: [], dir: [], members: [], viewUid: "", viewAt: "", viewBusy: false, passRoom: "", reply: null, blocks: [], mchosen: {}, pendingImg: "", pendingImgs: [] };
+  var S = { rooms: [], dms: [], msgs: [], room: "", dm: "", busy: false, poll: null, err: "", friends: [], dir: [], members: [], viewUid: "", viewAt: "", viewBusy: false, passRoom: "", reply: null, blocks: [], mchosen: {}, pendingImg: "", pendingImgs: [], membersAt: 0, roomsAt: 0, dmsAt: 0, frAt: 0, pollDelay: 30000, newCount: 0, mq: "" };
   var esc = function (s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -20,6 +20,7 @@
     if (opt && opt.ac) w.push({ fieldFilter: { field: { fieldPath: opt.ac[0] }, op: "ARRAY_CONTAINS", value: { stringValue: opt.ac[1] } } });
     if (opt && opt.eq) w.push({ fieldFilter: { field: { fieldPath: opt.eq[0] }, op: "EQUAL", value: { stringValue: opt.eq[1] } } });
     if (opt && opt.eqb) w.push({ fieldFilter: { field: { fieldPath: opt.eqb[0] }, op: "EQUAL", value: { booleanValue: !!opt.eqb[1] } } });
+    if (opt && opt.gt) w.push({ fieldFilter: { field: { fieldPath: opt.gt[0] }, op: "GREATER_THAN", value: { stringValue: String(opt.gt[1]) } } });
     if (w.length === 1) sq.where = w[0];
     if (w.length > 1) sq.where = { compositeFilter: { op: "AND", filters: w } };
     if (opt && opt.order) sq.orderBy = [{ field: { fieldPath: opt.order }, direction: opt.dir || "DESCENDING" }];
@@ -132,26 +133,32 @@
     });
   }
 
-  function loadRooms() {
+  function loadRooms(force) {
     var u = GML.current(); if (!u) return Promise.resolve();
+    if (!force && S.rooms.length && S.roomsAt && Date.now() - S.roomsAt < 300000) return Promise.resolve();
     return q("rooms", { ac: ["members", u.uid], lim: 50 }).then(function (a) {
       // الغرفة الخاصة تفضل مخفية عن غير المضافين (حتى لو عليها باسورد) — الباسورد طبقة زيادة على أي نوع
       return q("rooms", { eqb: ["open", true], lim: 50 }).then(function (b) {
         var seen = {}, out = [];
         (a.rows || []).concat(b.rows || []).forEach(function (r) { if (!seen[r.id]) { seen[r.id] = 1; out.push(r); } });
         out.sort(function (x, y) { return String(x.createdAt || "") < String(y.createdAt || "") ? -1 : 1; });
-        S.rooms = out; S.err = a.ok || b.ok ? "" : "تعذر تحميل الغرف (" + (a.status || b.status) + ")";
+        if (a.ok || b.ok) { S.rooms = out; S.roomsAt = Date.now(); S.err = ""; }
+        else if (!S.rooms.length) {
+          S.err = (a.status === 429 || b.status === 429) ? "الخدمة مشغولة، جرّب بعد شوية" : "تعذر تحميل الغرف (" + (a.status || b.status) + ")";
+        } else { S.err = "الخدمة مشغولة — بنعرض آخر نسخة"; }
       });
     });
   }
-  function loadDms() {
+  function loadDms(force) {
     var u = GML.current(); if (!u) return Promise.resolve();
+    if (!force && S.dms.length && S.dmsAt && Date.now() - S.dmsAt < 300000) return Promise.resolve();
     return q("dms", { ac: ["users", u.uid], lim: 50 }).then(function (r) {
-      S.dms = (r.rows || []).sort(function (x, y) { return String(y.upd || "") < String(x.upd || "") ? -1 : 1; });
+      if (r.ok) { S.dms = (r.rows || []).sort(function (x, y) { return String(y.upd || "") < String(x.upd || "") ? -1 : 1; }); S.dmsAt = Date.now(); }
     });
   }
-  function loadFriends() {
+  function loadFriends(force) {
     var u = GML.current(); if (!u) return Promise.resolve();
+    if (!force && S.frAt && Date.now() - S.frAt < 300000 && (S.friends.length || S.dir.length)) return Promise.resolve();
     return Promise.all([
       q("friends", { eq: ["from", u.uid], lim: 40 }),
       q("friends", { eq: ["to", u.uid], lim: 40 }),
@@ -159,14 +166,16 @@
     ]).then(function (r) {
       S.friends = (r[0].rows || []).concat(r[1].rows || []);
       S.dir = r[2].rows || [];
+      S.frAt = Date.now();
     });
   }
-  var NAME = {};
+  var NAME = {}, NTRY = {};
+  var NMD = 604800000; /* 7 أيام */
   try {
-    var _nc = JSON.parse(localStorage.getItem("gmnm2") || "{}");
+    var _nc = JSON.parse(localStorage.getItem("gmnm3") || "{}");
     for (var _nk in _nc) {
       var _e = _nc[_nk];
-      if (!_e || Date.now() - (_e.t || 0) >= 43200000) continue;
+      if (!_e || Date.now() - (_e.t || 0) >= NMD) continue;
       var _v = String(_e.n == null ? "" : _e.n).trim();
       if (!_v || _v.indexOf("@") >= 0 || _v === "عضو") continue;
       NAME[_nk] = _v;
@@ -174,8 +183,12 @@
   } catch (e) { }
   function saveNames() {
     var o = {};
-    for (var k in NAME) o[k] = { n: NAME[k], t: Date.now() };
-    try { localStorage.setItem("gmnm2", JSON.stringify(o)); } catch (e) { }
+    for (var k in NAME) {
+      var v = String(NAME[k] || "").trim();
+      if (!v || v.indexOf("@") >= 0 || v === "عضو") continue;
+      o[k] = { n: v, t: Date.now() };
+    }
+    try { localStorage.setItem("gmnm3", JSON.stringify(o)); } catch (e) { }
   }
   function nameOf(uid) {
     if (!uid) return "عضو";
@@ -196,14 +209,31 @@
   }
   function ensureNames(uids) {
     var need = [];
-    (uids || []).forEach(function (u) { if (u && !NAME[u] && need.indexOf(u) < 0) need.push(u); });
+    (uids || []).forEach(function (u) {
+      if (!u || NAME[u] || need.indexOf(u) >= 0) return;
+      if (NTRY[u] && Date.now() - NTRY[u] < 600000) return;
+      need.push(u);
+    });
     if (!need.length || !window.GML) return Promise.resolve(false);
-    return Promise.all(need.map(function (u) {
-      return GML.fs("GET", "/users/" + u).then(function (r) {
-        var f = (r.ok && r.j && r.j.fields) || null;
-        var nm = f ? (f.name && f.name.stringValue) : "";
-        NAME[u] = pickName(u, nm);
-      }).catch(function () { NAME[u] = pickName(u, ""); });
+    need.forEach(function (u) { NTRY[u] = Date.now(); });
+    var chunks = [], c = [];
+    need.forEach(function (u) { c.push(u); if (c.length >= 100) { chunks.push(c); c = []; } });
+    if (c.length) chunks.push(c);
+    return Promise.all(chunks.map(function (ch) {
+      return GML.fs("POST", ":batchGet", { documents: ch.map(function (u) { return GML.dn("users/" + u); }) })
+        .then(function (r) {
+          if (!r.ok) return;
+          var got = {};
+          (Array.isArray(r.j) ? r.j : []).forEach(function (it) {
+            if (!it) return;
+            var nm = it.missing || (it.found && it.found.name) || it.name || "";
+            if (!nm) return;
+            var uid = String(nm).split("/").pop();
+            var f = (it.found && it.found.fields) || it.fields || {};
+            got[uid] = f.name && f.name.stringValue ? f.name.stringValue : "";
+          });
+          ch.forEach(function (u) { if (u in got) NAME[u] = pickName(u, got[u]); });
+        }).catch(function () { });
     })).then(function () { saveNames(); return true; });
   }
   function addFriend(to) {
@@ -229,19 +259,41 @@
     return out;
   }
 
-  function loadMembers() {
-    return q("members", { lim: 100 }).then(function (r) { S.members = r.rows || []; })
-      .catch(function () { S.members = []; });
+  function loadMembers(force) {
+    var u = GML.current(); if (!u) return Promise.resolve();
+    if (!force && S.members.length && S.membersAt && Date.now() - S.membersAt < 600000) return Promise.resolve();
+    return q("members", { lim: 100 }).then(function (r) {
+      if (r.ok) { S.members = r.rows || []; S.membersAt = Date.now(); }
+    }).catch(function () { });
   }
   function loadMsgs() {
     var p = convoPath();
-    return q("messages", { order: "ts", lim: 30 }, p).then(function (r) {
-      if (!r.ok) { S.err = "تعذر تحميل الرسائل (" + r.status + ")"; S.msgs = []; return; }
-      S.msgs = (r.rows || []).filter(function (m) { return !isBlocked(m.uid); }).slice().sort(function (a, b) { return String(a.ts || "") < String(b.ts || "") ? -1 : 1; });
-      var _u = []; S.msgs.forEach(function (m) { if (m.uid) _u.push(m.uid); });
-      ensureNames(_u).then(function (ch) { if (ch && window.GMC && S.msgs.length) { var bx = document.getElementById("chatwrap"); if (bx) render(bx); } });
+    var last = "";
+    if (S.msgs.length) { var _l = S.msgs[S.msgs.length - 1]; last = String((_l && _l.ts) || ""); }
+    var opt = last ? { order: "ts", dir: "ASCENDING", gt: ["ts", last], lim: 20 } : { order: "ts", lim: 30 };
+    return q("messages", opt, p).then(function (r) {
+      if (!r.ok) {
+        if (r.status === 429) { pollSlow(); S.err = S.msgs.length ? "الخدمة مشغولة — بنعرض آخر نسخة" : "الخدمة مشغولة، جرّب بعد شوية"; return; }
+        S.err = "تعذر تحميل الرسائل (" + r.status + ")"; if (!S.msgs.length) S.msgs = []; return;
+      }
+      pollFast();
+      var rows = (r.rows || []).filter(function (m) { return !isBlocked(m.uid); });
+      var added = 0, _u = [];
+      if (last) {
+        var seen = {};
+        S.msgs.forEach(function (m) { seen[m.id] = 1; });
+        rows.forEach(function (m) { if (!seen[m.id]) { S.msgs.push(m); seen[m.id] = 1; added++; if (m.uid) _u.push(m.uid); } });
+        if (added) S.msgs.sort(function (a, b) { return String(a.ts || "") < String(b.ts || "") ? -1 : 1; });
+      } else {
+        S.msgs = rows.slice().sort(function (a, b) { return String(a.ts || "") < String(b.ts || "") ? -1 : 1; });
+        added = S.msgs.length;
+        S.msgs.forEach(function (m) { if (m.uid) _u.push(m.uid); });
+      }
+      S.newCount = added;
+      if (_u.length) ensureNames(_u);
       S.err = "";
-    });
+      return added;
+    }).catch(function () { return 0; });
   }
   function newId() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
   function send(text) {
@@ -309,14 +361,25 @@
       S.mchosen = {};
       S.pendingImg = "";
       S.pendingImgs = [];
+      S.msgs = [];
       return loadMsgs().then(function () { return true; });
     }).catch(function () { S.busy = false; S.err = "تعذر الإرسال"; return false; });
   }
+  function pollSlow() { S.pollDelay = Math.min(60000, Math.max(30000, (S.pollDelay || 30000) * 2)); }
+  function pollFast() { S.pollDelay = 30000; }
   function startPoll(fn) {
     stopPoll();
-    S.poll = setInterval(function () { if (document.querySelector("#chatmsgs")) fn(); }, 12000);
+    S.pollFn = fn;
+    function tick() {
+      if (!S.poll) return;
+      S.poll = setTimeout(tick, S.pollDelay || 30000);
+      if (document.hidden) return;
+      if (!document.querySelector("#chatmsgs")) return;
+      fn();
+    }
+    S.poll = setTimeout(tick, S.pollDelay || 30000);
   }
-  function stopPoll() { if (S.poll) { clearInterval(S.poll); S.poll = null; } }
+  function stopPoll() { if (S.poll) { clearTimeout(S.poll); S.poll = null; } }
 
   function fmt(ts) {
     if (!ts) return "";
@@ -381,7 +444,7 @@
     var uid = S.viewUid, nm = nameOf(uid), rel = relOf(uid), u = GML.current();
     var staff = !!(window.GMA && GMA.A && (GMA.A.adm || GMA.A.role));
     var h = '<div class="chathead"><button class="chatback" data-chat="back" aria-label="رجوع">›</button><b>الملف الشخصي</b></div>';
-    h += '<div class="profcard"><div class="profav">' + esc(String(nm).slice(0, 2).toUpperCase()) + '</div>' +
+    h += '<div class="profcard"><div class="profav">' + avOf(uid, 56) + '</div>' +
       '<div class="profnm"><b>' + esc(nm) + '</b><span>' + esc(sinceOf(S.viewAt)) + '</span></div></div>';
     h += '<div class="profbtns">';
     if (rel.state === "none") h += '<button class="btn" data-chat="rel" data-id="add"' + (S.viewBusy ? " disabled" : "") + '>إضافة صديق</button>';
@@ -591,7 +654,7 @@
       h += fr.map(function (f) {
         var other = f.from === u.uid ? f.to : f.from;
         var st = f.status === "accepted" ? "" : (f.status === "pending" ? " · طلب معلّق" : "");
-        return '<div class="row2"><button class="rowlink rowmain" data-long="f_' + esc(other) + '" data-longtitle="' + esc(nameOf(other)) + '" data-chat="dm" data-id="' + esc(other) + '"><span>' + esc(nameOf(other)) + st + '</span><span class="rv">‹</span></button>' +
+        return '<div class="row2"><button class="rowlink rowmain" data-long="f_' + esc(other) + '" data-longtitle="' + esc(nameOf(other)) + '" data-chat="dm" data-id="' + esc(other) + '">' + avOf(other) + '<span>' + esc(nameOf(other)) + st + '</span><span class="rv">‹</span></button>' +
           '<button class="rowprof" data-prof="' + esc(other) + '" aria-label="الملف الشخصي">ملف</button></div>';
       }).join("");
     }
@@ -602,7 +665,7 @@
       h += '<header class="sech" style="margin-top:14px"><h2>الأعضاء (' + ar(dir.length) + ')</h2><span class="line"></span></header>';
       h += '<div class="searchbox msearch"><input id="msearch" type="search" placeholder="ابحث بالاسم…" value="' + esc(S.mq || "") + '" aria-label="بحث في الأعضاء"></div>';
       h += '<div class="mlist">' + (shown.length ? shown.map(function (d) {
-        return '<button class="rowlink" data-prof="' + esc(d.id) + '"><span>' + esc(nameOf(d.id)) + '</span><span class="rv">‹</span></button>';
+        return '<button class="rowlink" data-prof="' + esc(d.id) + '">' + avOf(d.id) + '<span>' + esc(nameOf(d.id)) + '</span><span class="rv">‹</span></button>';
       }).join("") : '<div class="empty">مفيش نتايج</div>') + '</div>';
     }
     if (!S.rooms.length && !S.dms.length && !fr.length) h += '<div class="empty">مفيش غرف ظاهرة للحساب ده. لو لسه عضو جديد، استنى تفعيل الشات من الإدارة.</div>';
@@ -727,6 +790,31 @@
     return adminPerms(r, m.uid).length > 0;
   }
   function msgLimit() { return roomMgr() ? 4000 : 1000; }
+  function avOf(uid, sz) {
+    return (window.GM && GM.avHTML) ? GM.avHTML(uid, nameOf(uid), sz) : "";
+  }
+  var AVO = null;
+  function wireAv(root) {
+    if (!window.GM || !GM.loadAv) return;
+    var els = (root || document).querySelectorAll("[data-av]");
+    if (!els.length) return;
+    function push(ids, u) { if (u && ids.indexOf(u) < 0 && ids.length < 100) ids.push(u); }
+    if (!("IntersectionObserver" in window)) {
+      var ids = []; for (var i = 0; i < els.length; i++) push(ids, els[i].getAttribute("data-av"));
+      if (ids.length) GM.loadAv(ids);
+      return;
+    }
+    if (!AVO) AVO = new IntersectionObserver(function (ents) {
+      var ids = [];
+      ents.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        AVO.unobserve(e.target);
+        push(ids, e.target.getAttribute("data-av"));
+      });
+      if (ids.length) GM.loadAv(ids);
+    }, { rootMargin: "120px" });
+    for (var k = 0; k < els.length; k++) AVO.observe(els[k]);
+  }
   function renderText(m) {
     var t = esc(m.text || "");
     var ms = m.mentions || [];
@@ -878,6 +966,7 @@
     wireLongPress();
     wireMsgPress();
     wireMentions();
+    wireAv(mount);
   }
 
   function openDmWith(uid) {
@@ -1120,7 +1209,7 @@
       d.querySelector("#memlist").innerHTML = D.members.length ? D.members.map(function (id) {
         var ps = (D.admins[id] || []);
         var isAd = ps.length > 0;
-        return '<div class="row2"><label class="rowlink rowmain mgpick"><input type="checkbox" data-sel-del="' + esc(id) + '"' + (selDel[id] ? " checked" : "") + '>' +
+        return '<div class="row2"><label class="rowlink rowmain mgpick"><input type="checkbox" data-sel-del="' + esc(id) + '"' + (selDel[id] ? " checked" : "") + '>' + avOf(id) +
           '<span>' + (isAd ? "★ " : "") + esc(nameOf(id)) + '</span></label>' +
           (gAdm() ? '<button class="rowprof" data-radm="' + esc(id) + '">' + (isAd ? "صلاحياته" : "أدمن الغرفة") + '</button>' : '') +
           '<button class="rowprof" data-rm1="' + esc(id) + '">إزالة</button></div>';
@@ -1128,10 +1217,11 @@
       var t = String((d.querySelector("#rmsearch") || {}).value || "").trim();
       var list = cands().filter(function (id) { return !t || nameOf(id).indexOf(t) >= 0; });
       d.querySelector("#candlist").innerHTML = list.length ? list.map(function (id) {
-        return '<label class="rowlink mgpick"><input type="checkbox" data-sel-add="' + esc(id) + '"' + (selAdd[id] ? " checked" : "") + '><span>' + esc(nameOf(id)) + '</span></label>';
+        return '<label class="rowlink mgpick"><input type="checkbox" data-sel-add="' + esc(id) + '"' + (selAdd[id] ? " checked" : "") + '>' + avOf(id) + '<span>' + esc(nameOf(id)) + '</span></label>';
       }).join("") : '<div class="empty">مفيش نتايج</div>';
       d.querySelector('[data-mg="addsel"]').textContent = "إضافة المحددين" + (cnt(selAdd) ? " (" + ar(cnt(selAdd)) + ")" : "");
       d.querySelector('[data-mg="delsel"]').textContent = "إزالة المحددين" + (cnt(selDel) ? " (" + ar(cnt(selDel)) + ")" : "");
+      wireAv(d);
     }
     function cands() {
       var out = [], seen = {};

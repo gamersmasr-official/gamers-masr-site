@@ -1123,6 +1123,12 @@ body.ny .nyband{display:flex}
 }
 
 
+
+/* صور الأعضاء في القوايم */
+.av{width:26px;height:26px;border-radius:50%;background:linear-gradient(140deg,#e6b95c,#8a6a20);color:#141008;display:inline-grid;place-items:center;font-weight:900;font-size:11px;overflow:hidden;flex:0 0 auto;margin-inline-end:8px;vertical-align:middle}
+.profcard .av{width:56px;height:56px;font-size:18px;margin:0}
+.rowlink .av{width:26px;height:26px}
+
 /* منيو الرسالة: زرار ⋯ + منع تحديد النص على اللمس المطول */
 .cm{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .cm .cmb,.cm .cmn{-webkit-user-select:text;user-select:text}
