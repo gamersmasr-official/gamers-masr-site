@@ -1180,3 +1180,10 @@ body.ny .nyband{display:flex}
 /* قايمة الأعضاء: بحث وسكرول */
 .msearch{margin:6px 0}
 .mlist{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+
+/* مسجل صوتي في الشات */
+.recbar{align-items:center;gap:8px}
+.recDot{width:10px;height:10px;border-radius:50%;background:#e14b4b;flex:0 0 auto;animation:recpulse 1s ease-in-out infinite}
+@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}
+#rectime{font-variant-numeric:tabular-nums;color:#e6b95c;font-size:13px;min-width:40px;text-align:center}
+.cmaudio{max-width:100%;height:34px;margin-top:6px;display:block}

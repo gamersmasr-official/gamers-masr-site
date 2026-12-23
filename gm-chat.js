@@ -300,6 +300,50 @@
       return added;
     }).catch(function () { return 0; });
   }
+  function recStart() {
+    if (S.rec && S.rec.on) return;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      var mr = new MediaRecorder(stream), chunks = [];
+      S.rec = { on: true, mr: mr, chunks: chunks, stream: stream, started: Date.now(), timer: null };
+      mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      mr.start();
+      var bx = document.getElementById("chatwrap"); if (bx) render(bx);
+      S.rec.timer = setInterval(function () {
+        var el = document.getElementById("rectime");
+        if (!el || !S.rec) return;
+        var s2 = Math.floor((Date.now() - S.rec.started) / 1000);
+        el.textContent = ar(Math.floor(s2 / 60)) + ":" + ar(s2 % 60 < 10 ? "0" + (s2 % 60) : s2 % 60);
+      }, 500);
+    }).catch(function () { if (window.GM) GM.toast("مش قادر أوصل للمايك"); });
+  }
+  function recStop(sendIt) {
+    var r = S.rec; if (!r || !r.on) return Promise.resolve(false);
+    return new Promise(function (res) {
+      r.mr.onstop = function () {
+        clearInterval(r.timer);
+        try { r.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
+        S.rec = null;
+        if (!sendIt) { var b0 = document.getElementById("chatwrap"); if (b0) render(b0); res(false); return; }
+        var blob = new Blob(r.chunks, { type: r.mr.mimeType || "audio/webm" });
+        if (blob.size > 600000) { if (window.GM) GM.toast("التسجيل طويل — جرّب أقصر"); var b1 = document.getElementById("chatwrap"); if (b1) render(b1); res(false); return; }
+        var fr = new FileReader();
+        fr.onload = function () {
+          var data = String(fr.result || "");
+          if (data.length > 700000) { if (window.GM) GM.toast("التسجيل طويل"); res(false); return; }
+          var u = GML.current();
+          var w = [{ update: { name: GML.dn(convoPath() + "/messages/" + newId()), fields: { uid: GML.sv(u.uid), text: GML.sv(""), audio: GML.sv(data), ts: GML.sv(new Date().toISOString()) } } }];
+          GML.commit(w).then(function (rr) {
+            if (!rr || rr.ok === false) { if (window.GM) GM.toast("تعذر إرسال التسجيل (رمز " + ((rr && rr.status) || "?") + ")"); res(false); return; }
+            S.msgs = [];
+            loadMsgs().then(function () { var b2 = document.getElementById("chatwrap"); if (b2) render(b2); res(true); });
+          });
+        };
+        fr.readAsDataURL(blob);
+      };
+      try { r.mr.stop(); } catch (e) { S.rec = null; res(false); }
+    });
+  }
+  function recCancel() { return recStop(false); }
   function newId() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
   function send(text) {
     var u = GML.current(); if (!u || S.busy) return Promise.resolve(false);
@@ -936,6 +980,7 @@
             return '<img class="cmimg g" src="' + String(u2).replace(/"/g, "&quot;") + '" data-full="' + String(u2).replace(/"/g, "&quot;") + '" alt="صورة">';
           }).join("") + '</div>';
         })() +
+        (m.audio ? '<audio class="cmaudio" controls preload="metadata" src="' + String(m.audio).replace(/"/g, "&quot;") + '"></audio>' : '') +
         '<div class="cmb">' + renderText(m) + '</div>' +
         '<span class="cmt">' + fmt(m.ts) + (m.editedAt ? " · اتعدّلت" : "") + '</span>' +
         '<button class="cmmore" data-msgmenu="' + esc(m.id) + '" aria-label="خيارات الرسالة">⋯</button></div></div>';
@@ -964,9 +1009,15 @@
         }).join("") + '</div>';
       }
       var imgOk = !(roomObj && roomObj.allowImages === false && !roomMgr());
-      h += '<div class="chatform">' + (imgOk ? '<button class="chatic" data-chat="pickimg" aria-label="صورة">🖼</button>' : '') +
+      var voiceOk = !(roomObj && roomObj.allowVoice === false && !roomMgr()) && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && typeof MediaRecorder !== "undefined";
+      h += (S.rec && S.rec.on
+        ? '<div class="chatform recbar"><span class="recDot"></span><span id="rectime">٠:٠٠</span>' +
+          '<button class="btn ghost sm" data-chat="recstop">إرسال</button>' +
+          '<button class="btn ghost sm" data-chat="reccancel">إلغاء</button></div>'
+        : '<div class="chatform">' + (voiceOk ? '<button class="chatic" data-chat="rec" aria-label="تسجيل صوتي">🎤</button>' : '') +
+          (imgOk ? '<button class="chatic" data-chat="pickimg" aria-label="صورة">🖼</button>' : '') +
         '<input id="chatin" type="text" maxlength="' + msgLimit() + '" placeholder="اكتب رسالة… (@ للمنشن)" aria-label="رسالة">' +
-        '<button class="chatsend" data-chat="send"' + (S.busy ? " disabled" : "") + '>إرسال</button></div>' +
+        '<button class="chatsend" data-chat="send"' + (S.busy ? " disabled" : "") + '>إرسال</button></div>') +
         '<input type="file" id="chatifile" accept="image/*" style="display:none">';
     }
     return h;
