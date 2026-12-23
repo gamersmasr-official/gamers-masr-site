@@ -1026,3 +1026,9 @@ body.ny .nyband{display:flex}
   .tabs{gap:3px;padding-inline:10px}
   .tabs button{padding:5px 6px;font-size:10.2px;letter-spacing:-.2px}
 }
+
+/* شريط التابات لازم يدخل ٣٦٠px من غير سكرول */
+@media (max-width: 400px) {
+  #tabs { gap: 4px; padding-inline: 6px; }
+  #tabs button { padding: 6px 7px; font-size: 12px; }
+}
