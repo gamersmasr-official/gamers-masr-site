@@ -334,7 +334,7 @@
       '<b>جيمرز مصر — المجلة</b>' +
       '<div>مجلة عربية للجيمنج: أخبار، رياضة، مراجعات، مودات جاهزة، وبرامج وأدوات مختارة.</div>' +
       '<div class="fl"><a data-go="#/me">حسابي</a><a data-go="#/saved">محفوظاتي</a><a data-go="#/search">بحث</a>' +
-      '<a href="old.html">النسخة الكاملة</a></div>' +
+      '</div>' +
       '<div class="fl soc">' +
       '<a href="https://youtube.com/@GamersMasrOfficial" target="_blank" rel="noopener">يوتيوب</a>' +
       '<a href="https://t.me/GamersMasrOfficial" target="_blank" rel="noopener">تيليجرام</a>' +
@@ -466,7 +466,6 @@
       '<button class="btn ghost wide" data-auth="google"' + (a.busy ? ' disabled' : '') + ' style="margin-top:8px">' +
       '<svg viewBox="0 0 24 24" width="17" height="17" style="vertical-align:-3px;margin-inline-end:7px"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2c-.3 1.4-1.1 2.6-2.4 3.4v2.8h3.8C21.7 18.6 23 15.7 23 12.3z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.8-2.8c-1 .7-2.3 1.1-3.5 1.1-2.7 0-5-1.8-5.8-4.3H2.3v2.9C4.1 20.4 7.8 23 12 23z"/><path fill="#FBBC05" d="M6.2 14.3c-.2-.6-.3-1.2-.3-1.9s.1-1.3.3-1.9V7.6H2.3C1.5 9 1 10.4 1 12s.5 3 1.3 4.4l3.9-2.1z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3 .5 4.1 1.6l3.1-3.1C17.5 2.1 15 1 12 1 7.8 1 4.1 3.6 2.3 7.6l3.9 2.9C7 8 9.3 5.4 12 5.4z"/></svg>' +
       'المتابعة بحساب جوجل</button>' +
-      '<div class="authnote">بنفس حساب النسخة الكاملة — نفس المشروع، نفس الأعضاء.</div>' +
       '</div>';
   }
 
