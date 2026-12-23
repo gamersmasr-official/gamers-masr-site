@@ -1031,10 +1031,12 @@
   }
   function renderHash(h) {
     var m;
+    if (!/^#\/(p|m|prog)\//.test(h)) closeReader(true);
     if ((m = h.match(/^#\/p\/(.+)$/))) { openPost(decodeURIComponent(m[1])); return; }
     if ((m = h.match(/^#\/m\/(.+)$/))) { openMod(decodeURIComponent(m[1])); return; }
     if ((m = h.match(/^#\/prog\/(.+)$/))) { openProg(decodeURIComponent(m[1])); return; }
-    if ((m = h.match(/^#\/(progs|mods|games)\/c\/(.*)$/))) { setScreen(m[1], decodeURIComponent(m[2] || "")); return; }
+    if ((m = h.match(/^#\/(progs|mods)\/c\/(.*)$/))) { setScreen(m[1], decodeURIComponent(m[2] || "")); return; }
+    if ((m = h.match(/^#\/games\/c\/(.*)$/))) { var _gt = decodeURIComponent(m[1] || ""); setScreen("games"); S.gtype = _gt; var _mm = $("#main"); if (_mm) _mm.innerHTML = gamesScreenHTML(); return; }
     if ((m = h.match(/^#\/g\/(.+)$/))) { setScreen("games"); openGame(decodeURIComponent(m[1])); return; }
     closeReader(true);
     var _cu = h.match(/^#\/chat\/u\/(.+)$/);
@@ -1380,6 +1382,8 @@
     if ((t = el.closest("[data-gtype]"))) {
       ev.preventDefault();
       S.gtype = t.getAttribute("data-gtype") || "";
+      nav(S.gtype ? "#/games/c/" + encodeURIComponent(S.gtype) : "#/games");
+      return;
       S.shown.games = 40;
       var gs = $("#gamesGrid"), gc = $("#gcount");
       if (gs) gs.innerHTML = gamesGridHTML();
