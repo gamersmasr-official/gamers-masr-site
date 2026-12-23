@@ -1,5 +1,5 @@
 /* Gamers Masr — service worker (offline + fast repeat visits) */
-const VER = "gm8-2026-12-23-2330";
+const VER = "gm8-2026-12-23-2345";
 const SHELL = VER + "-shell";
 const MEDIA = VER + "-media";
 
@@ -77,6 +77,24 @@ self.addEventListener("fetch", (e) => {
       } catch (_) {
         const hit = await c.match(req, { ignoreSearch: true });
         return hit || new Response("{}", { headers: { "Content-Type": "application/json; charset=utf-8" } });
+      }
+    })());
+    return;
+  }
+
+  // ملفات js/css → network-first (علشان أي ديبلوي يبان من أول تحميل)
+  if (url.origin === location.origin && /\.(js|css)$/i.test(url.pathname)) {
+    e.respondWith((async () => {
+      const c = await caches.open(SHELL);
+      try {
+        const net = fetch(new Request(req.url, { cache: "no-store", credentials: "same-origin" }));
+        const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 4000));
+        const r = await Promise.race([net, timeout]);
+        if (r && r.ok) { c.put(req, r.clone()); return r; }
+        throw new Error("bad response");
+      } catch (_) {
+        const hit = await c.match(req, { ignoreSearch: true });
+        return hit || new Response("", { status: 504 });
       }
     })());
     return;
