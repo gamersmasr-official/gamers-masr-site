@@ -13,13 +13,14 @@
     covers: {}, mcovers: {}, thumbs: {}, ex: {}, photos: {}, theme: {},
     cat: "", q: "", screen: "home", backTo: "#/home",
     ny: false, saved: [], ready: false, loading: null, depth: 0, photos2: {}, games: {},
+    gtype: "", catalogGames: [],
     auth: { user: null, err: "", busy: false, mode: "in", ready: false, mem: null, memBusy: false },
     shown: { home: 18, mods: 40, progs: 40, games: 40 }
   };
   try { S.saved = JSON.parse(localStorage.getItem("gm_saved") || "[]") || []; } catch (e) { S.saved = []; }
 
   var CLEAN = { botpmwvhh7ik: 1, botpmwvhmztc: 1, botpmwvhn1nf: 1, botpmwvhn2x6: 1, botpmwzovs3e33: 1 };
-  var SCREENS = [["home", "الرئيسية"], ["games", "ألعاب"], ["mods", "المودات"], ["progs", "البرامج"], ["saved", "محفوظاتي"], ["me", "حسابي"]];
+  var SCREENS = [["home", "الرئيسية"], ["games", "ألعاب"], ["mods", "المودات"], ["progs", "البرامج"], ["chat", "الشات"], ["me", "حسابي"]];
 
   /* ---------------- helpers ---------------- */
   function $(s, r) { return (r || document).querySelector(s); }
@@ -118,6 +119,7 @@
       S.posts = posts;
       S.mods = mods;
       S.progs = (r[7] && Array.isArray(r[7].programs)) ? r[7].programs : [];
+      S.catalogGames = (r[7] && Array.isArray(r[7].games)) ? r[7].games : [];
       S.covers = (r[1] && r[1].posts) || {};
       S.mcovers = (r[1] && r[1].mods) || {};
       S.thumbs = (r[2] && typeof r[2] === "object") ? r[2] : {};
@@ -372,16 +374,49 @@
   function gamesList() {
     return orderFeed(allPosts().filter(function (p) { return catOf(p) === "ألعاب"; }));
   }
+  var GTYPES = [["", "الكل"], ["free", "مجاني"], ["paid", "مدفوع"], ["store", "متاجر"], ["subscription", "اشتراكات"], ["news", "أخبار الألعاب"]];
+  function catGames() { return (S.catalogGames || []); }
+  function catGameCard(g) {
+    return '<a class="mzmc gcard" href="' + E(g.url || "#") + '" target="_blank" rel="noopener" style="display:block;text-decoration:none">' +
+      '<div class="mzmb"><h4>' + E(g.name || "") + '</h4>' +
+      (g.store ? '<div style="font-size:11px;color:var(--acc);margin-bottom:4px">' + E(g.store) + '</div>' : '') +
+      '<p style="font-size:12px;color:var(--mut);line-height:1.7;margin:0">' + E((g.desc || "").slice(0, 150)) + '</p></div></a>';
+  }
   function gamesGridHTML() {
-    var ps = gamesList(), n = S.shown.games || 40;
-    if (!ps.length) return '<div class="empty">مفيش أخبار ألعاب دلوقتي.</div>';
-    return ps.slice(0, n).map(cardHTML).join("") + moreBtn("games", ps.length - n);
+    if (S.gtype === "news") {
+      var ps = gamesList(), n = S.shown.games || 40;
+      if (!ps.length) return '<div class="empty">مفيش أخبار ألعاب دلوقتي.</div>';
+      return ps.slice(0, n).map(cardHTML).join("") + moreBtn("games", ps.length - n);
+    }
+    var q = nz(S.q);
+    var list = catGames().filter(function (g) {
+      if (S.gtype && g.type !== S.gtype) return false;
+      if (!q) return true;
+      return nz((g.name || "") + " " + (g.store || "") + " " + (g.desc || "")).indexOf(q) >= 0;
+    });
+    if (!list.length) return '<div class="empty">مفيش حاجة هنا لسه.</div>';
+    var n2 = S.shown.games || 40;
+    return list.slice(0, n2).map(catGameCard).join("") + moreBtn("games", list.length - n2);
+  }
+  function gamesCount() {
+    if (S.gtype === "news") return gamesList().length;
+    var q = nz(S.q);
+    return catGames().filter(function (g) {
+      if (S.gtype && g.type !== S.gtype) return false;
+      if (!q) return true;
+      return nz((g.name || "") + " " + (g.store || "") + " " + (g.desc || "")).indexOf(q) >= 0;
+    }).length;
   }
   function gamesScreenHTML() {
-    var ps = gamesList();
-    return '<section class="b sec"><header class="sech"><span class="num">٠٢</span><h2>ألعاب</h2><span class="line"></span>' +
-      '<span class="pill">' + ar(ps.length) + ' خبر</span></header>' +
-      '<div class="grid" id="gamesGrid">' + gamesGridHTML() + '</div></section>';
+    var h = '<section class="b"><header class="sech"><span class="num">٠٢</span><h2>ألعاب</h2><span class="line"></span>' +
+      '<span class="pill" id="gcount">' + ar(gamesCount()) + '</span></header>';
+    h += '<div class="searchbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>' +
+      '<input id="ggq" type="search" placeholder="دوّر على لعبة أو متجر…" value="' + E(S.q) + '" aria-label="بحث في الألعاب"></div>';
+    h += '<div class="chips" data-xscroll style="padding-inline:0">' + GTYPES.map(function (t) {
+      return '<button data-gtype="' + t[0] + '" class="' + (S.gtype === t[0] ? "on" : "") + '">' + t[1] + '</button>';
+    }).join("") + '</div></section>';
+    h += '<section class="b sec"><div class="grid" id="gamesGrid">' + gamesGridHTML() + '</div></section>';
+    return h;
   }
   function adminWho() {
     if (!(S.auth && S.auth.user) || !window.GMA || !GMA.loadWho) return;
@@ -421,6 +456,7 @@
     var cats = {};
     S.progs.forEach(function (g) { var c = g.category || "برامج"; cats[c] = 1; });
     var cl = Object.keys(cats);
+    ["تيك ومقارنات", "شروحات"].forEach(function (c) { if (cl.indexOf(c) < 0) cl.push(c); });
     var h = '<section class="b"><header class="sech"><span class="num">٠٥</span><h2>برامج وأدوات</h2><span class="line"></span></header>';
     h += '<div class="searchbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>' +
       '<input id="gq" type="search" placeholder="دوّر على برنامج…" value="' + E(S.q) + '" aria-label="بحث في البرامج"></div>';
@@ -431,6 +467,9 @@
   }
   function progsGrid() {
     var q = nz(S.q);
+    var EXTRA = { "تيك ومقارنات": 1, "شروحات": 1 };
+    var hasCat = S.progs.some(function (g) { return (g.category || "برامج") === S.cat; });
+    if (S.cat && EXTRA[S.cat] && !hasCat) return '<div class="empty">قريب</div>';
     var list = S.progs.filter(function (g) {
       if (S.cat && (g.category || "برامج") !== S.cat) return false;
       if (!q) return true;
@@ -533,6 +572,42 @@
       return setAvatar(d);
     }).catch(function () { toast("تعذر قراءة الصورة"); });
   }
+  function editProfHTML() {
+    var u = S.auth && S.auth.user;
+    if (!u) return '<section class="b"><div class="empty">سجّل دخولك الأول.</div></section>';
+    var mm = S.auth.mem || {}, pf = mm.profile || {};
+    var nm = String(pf.name || u.displayName || "").trim() || (u.email || "").split("@")[0] || "";
+    return '<section class="b"><header class="sech"><span class="num">٠٦</span><h2>تعديل الملف الشخصي</h2><span class="line"></span></header>' +
+      '<div style="display:flex;align-items:center;gap:12px;margin:10px 0 14px">' + avHTML(u.uid, nm, 64) +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+      '<button class="btn ghost" data-av="pick">تغيير الصورة</button>' +
+      '<button class="btn ghost" data-av="del">حذف الصورة</button>' +
+      '<input type="file" id="avFile" accept="image/*" style="display:none" aria-label="اختر صورة"></div></div>' +
+      '<label style="display:block;font-size:12px;color:var(--mut);margin-bottom:6px">الاسم</label>' +
+      '<input id="pname" type="text" maxlength="30" value="' + E(nm) + '" aria-label="الاسم" style="width:100%;padding:12px;border-radius:12px;border:1px solid #26304a;background:#0d1324;color:#e8edf7;font:inherit">' +
+      '<div id="perr" class="autherr" style="display:none"></div>' +
+      '<button class="btn wide" id="saveProf" style="margin-top:12px">حفظ</button>' +
+      '<button class="btn ghost wide" data-go="#/me" style="margin-top:8px">رجوع</button>' +
+      '</section>' + footHTML();
+  }
+  function saveProfile() {
+    if (!window.GML || !S.auth.user) return;
+    var el = document.getElementById("pname"), err = document.getElementById("perr");
+    var v = String((el && el.value) || "").trim();
+    function bad(m) { if (err) { err.textContent = m; err.style.display = "block"; } }
+    if (v.length < 2) return bad("الاسم لازم يكون حرفين على الأقل.");
+    if (v.length > 30) return bad("الاسم أطول من ٣٠ حرف.");
+    if (err) { err.style.display = "none"; }
+    var uid = S.auth.user.uid;
+    GML.commit([{ update: { name: GML.dn("users/" + uid), fields: { name: GML.sv(v) }, updateMask: { fieldPaths: ["name"] } } }]).then(function (r) {
+      if (!r.ok) return bad("تعذر الحفظ (رمز " + r.status + ") — جرّب تاني.");
+      if (!S.auth.mem) S.auth.mem = {};
+      if (!S.auth.mem.profile) S.auth.mem.profile = {};
+      S.auth.mem.profile.name = v;
+      toast("تم حفظ الاسم");
+      setScreen("me");
+    }, function () { bad("مش قادر أوصل للسيرفر — جرّب تاني."); });
+  }
   function sinceTxt(iso) {
     var d = null;
     try { d = iso ? new Date(iso) : null; } catch (e) { }
@@ -551,9 +626,7 @@
       return '<div class="mehead">' + avHTML(u.uid, nm) +
         '<div class="meb"><b>' + E(nm) + '</b><span>' + E(since || u.email || u.phoneNumber || "") + '</span></div></div>' +
         '<div style="display:flex;gap:8px;margin:-2px 0 12px">' +
-        '<button class="btn ghost" data-av="pick">تغيير الصورة</button>' +
-        '<button class="btn ghost" data-av="del">حذف الصورة</button>' +
-        '<input type="file" id="avFile" accept="image/*" style="display:none" aria-label="اختر صورة">' +
+        '<button class="btn ghost" data-editprof="1">تعديل الملف الشخصي</button>' +
         '</div>' +
         (a.err ? '<div class="autherr">' + E(a.err) + '</div>' : '') +
       memHTML() +
@@ -746,7 +819,7 @@
     S.q = "";
     var m = $("#main");
     if (r === "games") {
-      S.screen = "games"; S.cat = "ألعاب";
+      S.screen = "games"; S.cat = "ألعاب"; S.gtype = S.gtype || "";
       m.innerHTML = gamesScreenHTML();
       renderTabs(); window.scrollTo(0, 0); syncChrome();
       return;
@@ -756,6 +829,8 @@
     else if (r === "progs") m.innerHTML = progsHTML();
     else if (r === "saved") m.innerHTML = savedHTML();
     else if (r === "me") { m.innerHTML = meHTML(); adminWho(); }
+    else if (r === "editprof") { m.innerHTML = editProfHTML(); }
+    else if (r === "saved") { m.innerHTML = savedHTML(); }
     else if (r === "chat") { m.innerHTML = '<section class="b" id="chatwrap"></section>'; chatMount(); }
     else if (r === "admin") { m.innerHTML = '<section class="b" id="adminwrap"></section>'; adminMount(); }
     else if (r === "search") m.innerHTML = searchHTML();
@@ -1028,6 +1103,18 @@
       return;
     }
     if ((t = el.closest("#notifRow"))) { ev.preventDefault(); notifGo(); return; }
+    if ((t = el.closest("[data-gtype]"))) {
+      ev.preventDefault();
+      S.gtype = t.getAttribute("data-gtype") || "";
+      S.shown.games = 40;
+      var gs = $("#gamesGrid"), gc = $("#gcount");
+      if (gs) gs.innerHTML = gamesGridHTML();
+      if (gc) gc.innerHTML = ar(gamesCount());
+      $$("[data-gtype]").forEach(function (b) { b.classList.toggle("on", (b.getAttribute("data-gtype") || "") === S.gtype); });
+      return;
+    }
+    if ((t = el.closest("[data-editprof]"))) { ev.preventDefault(); setScreen("editprof"); return; }
+    if ((t = el.closest("#saveProf"))) { ev.preventDefault(); saveProfile(); return; }
     if ((t = el.closest("[data-av]"))) {
       ev.preventDefault();
       var avk = t.getAttribute("data-av");
@@ -1058,6 +1145,7 @@
     }
     if (el.id === "mq") { S.q = el.value; var mg = $("#modGrid"); if (mg) mg.innerHTML = modsGrid(); return; }
     if (el.id === "gq") { S.q = el.value; var pg = $("#progGrid"); if (pg) pg.innerHTML = progsGrid(); return; }
+    if (el.id === "ggq") { S.q = el.value; var gg = $("#gamesGrid"), gc2 = $("#gcount"); if (gg) gg.innerHTML = gamesGridHTML(); if (gc2) gc2.innerHTML = ar(gamesCount()); return; }
   });
 
   /* ---------------- boot ---------------- */
