@@ -552,6 +552,7 @@
       else if (rel.state === "got") relBtn = '<button class="btn ghost wide" data-sheet="rel" data-rel="accept" style="margin-top:8px">قبول طلب الصداقة</button>';
       else if (rel.state === "friend") relBtn = '<button class="btn ghost wide" data-sheet="rel" data-rel="unfriend" style="margin-top:8px">حذف الصديق</button>';
     }
+    d.__openedAt = Date.now();
     d.innerHTML = '<div style="width:100%;background:#0d1324;border-radius:18px 18px 0 0;padding:14px">' +
       '<div style="font-size:12px;color:#98a2b8;margin-bottom:10px">' + esc(title || "") + '</div>' +
       (isFriendRow ? '<button class="btn wide" data-sheet="profile">الملف الشخصي</button>' : '<button class="btn wide" data-sheet="pin">' + (pinned ? "إلغاء التثبيت" : "ثبّت فوق") + '</button>') +
@@ -562,6 +563,7 @@
       '<button class="btn ghost wide" data-sheet="del" style="margin-top:8px">امسح المحادثة</button>' +
       '<button class="btn ghost wide" data-sheet="cancel" style="margin-top:8px">إلغاء</button></div>';
     d.addEventListener("click", function (ev) {
+      if (Date.now() - (d.__openedAt || 0) < 450) { ev.preventDefault(); ev.stopPropagation(); return; }
       var b = ev.target.closest("[data-sheet]");
       if (!b) { if (ev.target === d) closeSheet(); return; }
       var act = b.getAttribute("data-sheet");
@@ -584,13 +586,25 @@
         return;
       }
       if (act === "del") {
-        closeSheet();
-        if (window.confirm(isRoomRow ? "الغرفة هتتشال من قايمتك بس — الرسائل والأعضاء زي ما هما. تأكد؟" : "مسح المحادثة من عندك بس — الرسائل مش بتتشال من عند الطرف التاني. تأكد؟")) {
-          hideConvo(u, id);
-          if (S.dm === id) { S.dm = ""; S.msgs = []; }
-          if (isRoomRow && S.room === roomId) { S.room = ""; S.msgs = []; }
-          var b2 = document.getElementById("chatwrap"); if (b2) render(b2);
+        var box = d.firstElementChild;
+        if (box && !box.__confirming) {
+          box.__confirming = 1;
+          box.innerHTML = '<div style="font-size:12.5px;color:#ffb3b3;margin-bottom:10px;line-height:1.7">' +
+            (isRoomRow ? "الغرفة هتتشال من قايمتك بس — الرسائل والأعضاء زي ما هما." : "المحادثة هتتشال من عندك بس — الرسائل مش بتتشال من عند الطرف التاني.") +
+            '</div><button class="btn wide" data-sheet="delyes" style="background:#7a1d1d;color:#fff">أيوه، امسح</button>' +
+            '<button class="btn ghost wide" data-sheet="cancel" style="margin-top:8px">إلغاء</button>';
+          return;
         }
+        return;
+      }
+      if (act === "delyes") {
+        hideConvo(u, id);
+        if (S.dm === id) { S.dm = ""; S.msgs = []; }
+        if (isRoomRow && S.room === roomId) { S.room = ""; S.msgs = []; }
+        closeSheet();
+        var b2 = document.getElementById("chatwrap"); if (b2) render(b2);
+        if (window.GM) GM.toast("اتمسحت من عندك بس");
+        return;
       }
     });
     document.body.appendChild(d);
@@ -629,10 +643,13 @@
     var h = "";
     if (S.err) h += '<div class="autherr">' + esc(S.err) + '</div>';
     h += '<button class="rowlink" data-chat="open-g"><span>الغرفة العامة</span><span class="rv">‹</span></button>';
-    if (S.rooms.length) {
-      h += '<header class="sech" style="margin-top:14px"><h2>الغرف (' + ar(S.rooms.length) + ')</h2><span class="line"></span></header>';
+    var _hidAll = lsGet(hideKey(u.uid), []);
+    var _roomsShown = S.rooms.filter(function (r) { return _hidAll.indexOf("r_" + r.id) < 0; });
+    var _dmsShown = (S.dms || []).filter(function (d) { return _hidAll.indexOf(d.id) < 0; });
+    if (_roomsShown.length || _dmsShown.length) {
+      h += '<header class="sech" style="margin-top:14px"><h2>المحادثات (' + ar(_roomsShown.length + _dmsShown.length) + ')</h2><span class="line"></span></header>';
       var _hid = lsGet(hideKey(u.uid), []);
-      h += S.rooms.filter(function (r) { return _hid.indexOf("r_" + r.id) < 0; }).map(function (r) {
+      h += _roomsShown.map(function (r) {
         var lk = ((r.locked || r.passHash) ? "🔒 " : "") + (r.pinned ? "📌 " : "");
         var th = r.img ? '<img class="roomth" src="' + String(r.img).replace(/"/g, "&quot;") + '" alt="">' : '';
         return '<button class="rowlink" data-long="r_' + esc(r.id) + '" data-longtitle="' + esc(roomName(r)) + '" data-chat="open-r" data-id="' + esc(r.id) + '">' + th + '<span>' + lk + esc(roomName(r)) + '</span><span class="rv">‹</span></button>';
@@ -646,7 +663,6 @@
       return String(b.upd || "") < String(a.upd || "") ? -1 : 1;
     });
     if (dms.length) {
-      h += '<header class="sech" style="margin-top:14px"><h2>خاص (' + ar(dms.length) + ')</h2><span class="line"></span></header>';
       h += dms.map(function (d) {
         var other = (d.users || []).filter(function (x) { return x !== u.uid; })[0] || "";
         var pin = (isPinned(u.uid, d.id) ? "📌 " : "") + (isMuted(u.uid, d.id) ? "🔕 " : "");
