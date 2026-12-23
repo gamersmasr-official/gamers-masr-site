@@ -1214,3 +1214,11 @@ body.ny .nyband{display:flex}
 .kbi.bad{color:#ff8b8b}
 .kbi.x{justify-content:center;color:#9aa6bd;margin-top:4px;border-top:1px solid #1b2440}
 .kbn{font-size:10.5px;color:#7d8aa5;border:1px solid #2a3550;border-radius:6px;padding:1px 6px}
+
+/* ⋯ الرسالة: جنب الفقاعة ومش بيزحزحها */
+.cm{position:relative}
+.cmmore{position:absolute;top:2px;inset-inline-end:2px;opacity:0;pointer-events:none;transition:opacity .15s;background:rgba(7,8,13,.7);border-radius:8px}
+@media (hover:hover){ .cm:hover .cmmore{opacity:1;pointer-events:auto} }
+.cm:active .cmmore,.cm.menu-open .cmmore{opacity:1;pointer-events:auto}
+/* زرار إعدادات الغرفة (⚙) */
+.chathead .chatmgr{font-size:16px;line-height:1;padding:6px 10px;border-radius:10px}
