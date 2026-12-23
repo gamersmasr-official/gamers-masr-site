@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   if (window.GMC) return;
-  var S = { rooms: [], dms: [], msgs: [], room: "", dm: "", busy: false, poll: null, err: "", friends: [], dir: [], members: [] };
+  var S = { rooms: [], dms: [], msgs: [], room: "", dm: "", busy: false, poll: null, err: "", friends: [], dir: [], members: [], viewUid: "", viewAt: "", viewBusy: false };
   var esc = function (s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -161,8 +161,93 @@
 
   function roomName(r) { return r.name || r.title || "غرفة"; }
 
+  function sinceOf(iso) {
+    var d = null; try { d = iso ? new Date(iso) : null; } catch (e) { }
+    if (!d || isNaN(d.getTime())) return "";
+    var m = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+    return "عضو منذ " + m[d.getMonth()] + " " + ar(d.getFullYear());
+  }
+  function relOf(uid) {
+    var u = GML.current(); if (!u || !uid) return { state: "none" };
+    var f = (S.friends || []).filter(function (x) {
+      return (x.from === u.uid && x.to === uid) || (x.to === u.uid && x.from === uid);
+    })[0];
+    if (!f) return { state: "none" };
+    if (f.status === "accepted") return { state: "friend", doc: f };
+    if (f.from === u.uid) return { state: "sent", doc: f };
+    return { state: "got", doc: f };
+  }
+  function openProfile(uid) {
+    if (!uid) return Promise.resolve();
+    S.viewUid = uid; S.viewAt = "";
+    return GML.fs("GET", "/users/" + uid).then(function (r) {
+      var f = (r.ok && r.j && r.j.fields) || {};
+      if (f.createdAt && f.createdAt.timestampValue) S.viewAt = f.createdAt.timestampValue;
+      if (f.name && f.name.stringValue) NAME[uid] = String(f.name.stringValue).trim() || NAME[uid];
+    }).catch(function () { });
+  }
+  function actRel(act) {
+    var u = GML.current(), uid = S.viewUid;
+    if (!u || !uid) return Promise.resolve();
+    var rel = relOf(uid), doc = rel.doc ? rel.doc.id : (u.uid + "_" + uid);
+    S.viewBusy = true;
+    var p;
+    if (act === "add") p = GML.commit([{ update: { name: GML.dn("friends/" + u.uid + "_" + uid), fields: { from: GML.sv(u.uid), to: GML.sv(uid), status: GML.sv("pending") } }, currentDocument: currentDocumentNone() }]);
+    else if (act === "cancel" || act === "reject") p = GML.fs("DELETE", "/friends/" + doc);
+    else if (act === "accept") p = GML.commit([{ update: { name: GML.dn("friends/" + doc), fields: { status: GML.sv("accepted") }, updateMask: { fieldPaths: ["status"] } } }]);
+    else if (act === "unfriend") p = GML.fs("DELETE", "/friends/" + doc);
+    else return Promise.resolve();
+    return p.then(function (r) {
+      S.viewBusy = false;
+      if (!r || !r.ok) { if (window.GM) GM.toast("تعذر تنفيذ الطلب (رمز " + ((r && r.status) || "?") + ")"); return; }
+      if (window.GM) GM.toast(act === "add" ? "اتبعت طلب الصداقة" : act === "cancel" ? "اتلغى الطلب" : act === "accept" ? "بقيتوا أصدقاء" : act === "reject" ? "اترفض الطلب" : "اتشال من الأصدقاء");
+      return loadFriends().then(function () {
+        var bx = document.getElementById("chatwrap"); if (bx) render(bx);
+      });
+    }, function () { S.viewBusy = false; if (window.GM) GM.toast("مش قادر أوصل للسيرفر"); });
+  }
+  function currentDocumentNone() { return { exists: false }; }
+  function profileHTML() {
+    var uid = S.viewUid, nm = nameOf(uid), rel = relOf(uid), u = GML.current();
+    var staff = !!(window.GMA && GMA.A && (GMA.A.adm || GMA.A.role));
+    var h = '<div class="chathead"><button class="chatback" data-chat="back" aria-label="رجوع">›</button><b>الملف الشخصي</b></div>';
+    h += '<div class="profcard"><div class="profav">' + esc(String(nm).slice(0, 2).toUpperCase()) + '</div>' +
+      '<div class="profnm"><b>' + esc(nm) + '</b><span>' + esc(sinceOf(S.viewAt)) + '</span></div></div>';
+    h += '<div class="profbtns">';
+    if (rel.state === "none") h += '<button class="btn" data-chat="rel" data-id="add"' + (S.viewBusy ? " disabled" : "") + '>إضافة صديق</button>';
+    else if (rel.state === "sent") h += '<button class="btn ghost" data-chat="rel" data-id="cancel"' + (S.viewBusy ? " disabled" : "") + '>إلغاء الطلب</button>';
+    else if (rel.state === "got") h += '<button class="btn" data-chat="rel" data-id="accept"' + (S.viewBusy ? " disabled" : "") + '>قبول</button><button class="btn ghost" data-chat="rel" data-id="reject"' + (S.viewBusy ? " disabled" : "") + '>رفض</button>';
+    else if (rel.state === "friend") h += '<button class="btn ghost" data-chat="rel" data-id="unfriend"' + (S.viewBusy ? " disabled" : "") + '>حذف الصديق</button>';
+    h += '<button class="btn ghost" data-chat="dm" data-id="' + esc(uid) + '">رسالة خاصة</button></div>';
+    if (staff && u && uid !== u.uid) {
+      h += '<header class="sech" style="margin-top:14px"><h2>خيارات الإدارة</h2><span class="line"></span></header><div class="profbtns">' +
+        '<button class="btn ghost sm" data-chat="adm" data-id="mute">كتم/فك الكتم</button>' +
+        '<button class="btn ghost sm" data-chat="adm" data-id="susp">إيقاف/إعادة تفعيل</button>' +
+        '<button class="btn ghost sm" data-chat="adm" data-id="role">تعيين/إزالة مشرف</button>' +
+        '<button class="btn ghost sm" data-chat="adm" data-id="ban">حظر</button></div>';
+    }
+    return h;
+  }
+  function adminActOn(uid, act) {
+    if (!window.GMA) return Promise.resolve();
+    return GMA.loadAll().then(function () {
+      var mem = (GMA.A.mem || []).filter(function (m) { return m.id === uid; })[0] || {};
+      if (act === "mute") return GMA.setMember(uid, { chat: !mem.chat });
+      if (act === "susp") return GMA.setMember(uid, { suspended: !mem.susp });
+      if (act === "ban") return GMA.setMember(uid, { suspended: true, chat: false });
+      if (act === "role") {
+        if (GMA.A.roles && GMA.A.roles[uid]) return GMA.delRole(uid);
+        return GMA.setRole(uid, ["approve"], "مشرف");
+      }
+      return Promise.resolve();
+    }).then(function (r) {
+      if (window.GM) GM.toast(r && r.ok === false ? "تعذر تنفيذ العملية (رمز " + (r.status || "?") + ")" : "تمت العملية");
+    }, function () { if (window.GM) GM.toast("مش قادر أوصل للسيرفر"); });
+  }
+
   function listHTML() {
     var u = GML.current();
+    if (S.viewUid) return profileHTML();
     if (!u) return '<div class="empty">سجّل دخولك من «حسابي» الأول عشان تدخل الشات.</div>';
     var h = "";
     if (S.err) h += '<div class="autherr">' + esc(S.err) + '</div>';
@@ -186,7 +271,8 @@
       h += fr.map(function (f) {
         var other = f.from === u.uid ? f.to : f.from;
         var st = f.status === "accepted" ? "" : (f.status === "pending" ? " · طلب معلّق" : "");
-        return '<button class="rowlink" data-chat="dm" data-id="' + esc(other) + '"><span>' + esc(nameOf(other)) + st + '</span><span class="rv">‹</span></button>';
+        return '<button class="rowlink" data-chat="dm" data-id="' + esc(other) + '"><span>' + esc(nameOf(other)) + st + '</span><span class="rv">‹</span></button>' +
+          '<button class="rowlink" data-chat="prof" data-id="' + esc(other) + '"><span>ملف ' + esc(nameOf(other)) + '</span><span class="rv">‹</span></button>';
       }).join("");
     }
     var dir = (S.dir || []).filter(function (d) {
@@ -195,7 +281,7 @@
     if (dir.length) {
       h += '<header class="sech" style="margin-top:14px"><h2>أعضاء</h2><span class="line"></span></header>';
       h += dir.map(function (d) {
-        return '<button class="rowlink" data-chat="addf" data-id="' + esc(d.id) + '"><span>' + esc(d.name || String(d.id).slice(0, 8)) + '</span><span class="rv">+ إضافة</span></button>';
+        return '<button class="rowlink" data-chat="prof" data-id="' + esc(d.id) + '"><span>' + esc(nameOf(d.id)) + '</span><span class="rv">‹</span></button>';
       }).join("");
     }
     if (!S.rooms.length && !S.dms.length && !fr.length) h += '<div class="empty">مفيش غرف ظاهرة للحساب ده. لو لسه عضو جديد، استنى تفعيل الشات من الإدارة.</div>';
@@ -253,7 +339,7 @@
     S: S, render: render, loadRooms: loadRooms, loadDms: loadDms, loadMsgs: loadMsgs, send: send,
     openRoom: openRoom, openDm: openDm, openDmWith: openDmWith, back: back, startPoll: startPoll, stopPoll: stopPoll,
     loadFriends: loadFriends, addFriend: addFriend, loadMembers: loadMembers,
-    nameOf: nameOf, ensureNames: ensureNames, uids: function () { var a = []; S.msgs.forEach(function (m) { a.push(m.uid); }); S.dms.forEach(function (d) { a.push(d.other || d.uid); }); S.members.forEach(function (m) { a.push(m.id); }); return a.filter(Boolean); },
+    nameOf: nameOf, ensureNames: ensureNames, openProfile: openProfile, actRel: actRel, adminActOn: adminActOn, backProfile: function () { S.viewUid = ""; }, uids: function () { var a = []; S.msgs.forEach(function (m) { a.push(m.uid); }); S.dms.forEach(function (d) { a.push(d.other || d.uid); }); S.members.forEach(function (m) { a.push(m.id); }); return a.filter(Boolean); },
     inConvo: function () { return !!(S.room || S.dm); }
   };
 })();

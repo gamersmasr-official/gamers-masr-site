@@ -941,12 +941,15 @@
     var a = el.getAttribute("data-chat"), id = el.getAttribute("data-id");
     var box = $("#chatwrap");
     if (!box || !window.GMC) return;
-    if (a === "back") { GMC.back().then(function () { GMC.render(box); }); return; }
+    if (a === "back") { if (GMC.S.viewUid) { GMC.backProfile(); GMC.render(box); return; } GMC.back().then(function () { GMC.render(box); }); return; }
     if (a === "open-g") { GMC.openRoom("").then(function () { GMC.render(box); }); return; }
     if (a === "open-r") { GMC.openRoom(id).then(function () { GMC.render(box); }); return; }
     if (a === "open-d") { GMC.openDm(id).then(function () { GMC.render(box); }); return; }
     if (a === "dm") { GMC.openDmWith(id).then(function () { GMC.render(box); }); return; }
     if (a === "addf") { GMC.addFriend(id).then(function () { GMC.render(box); }); return; }
+    if (a === "prof") { GMC.openProfile(id).then(function () { GMC.render(box); }); return; }
+    if (a === "rel") { GMC.actRel(id); return; }
+    if (a === "adm") { GMC.adminActOn(GMC.S.viewUid, id); return; }
     if (a === "send") {
       var inp = $("#chatin");
       var txt = inp ? inp.value : "";
