@@ -1,5 +1,5 @@
 /* Gamers Masr — app.html shell worker (build 2026-12-23) */
-var V = "gmapp-2026-12-23-1";
+var V = "gmapp-2026-12-23-2";
 var SHELL = ["app.html", "gm.css", "gm.js", "fonts.css", "icon-192.png", "manifest.webmanifest"];
 
 self.addEventListener("install", function (e) {

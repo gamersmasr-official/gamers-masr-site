@@ -12,7 +12,7 @@
     posts: [], mods: [], progs: [],
     covers: {}, mcovers: {}, thumbs: {}, ex: {}, photos: {}, theme: {},
     cat: "", q: "", screen: "home", backTo: "#/home",
-    ny: false, saved: [], ready: false, loading: null, depth: 0,
+    ny: false, saved: [], ready: false, loading: null, depth: 0, photos2: {},
     shown: { home: 18, mods: 24, progs: 24 }
   };
   try { S.saved = JSON.parse(localStorage.getItem("gm_saved") || "[]") || []; } catch (e) { S.saved = []; }
@@ -76,7 +76,13 @@
   };
   function hue(t) { return HUES[t] || ["#7a88a8", "#141a24", "✦"]; }
   var ART = { "أخبار": "news", "رياضة": "sport", "ترفيه": "fun", "شروحات": "howto", "مودات": "mods", "FC 27": "mods", "برامج": "apps", "ويندوز": "win", "يوتيوب": "yt" };
-  function artOf(tag) { return "covers/gm/" + (ART[tag] || "gen") + ".png"; }
+  var LASTV = {};
+  function artOf(tag, hh) {
+    var key = ART[tag] || "gen", v = (hh || 0) % 3;
+    if (LASTV[key] === v) v = (v + 1) % 3;
+    LASTV[key] = v;
+    return "covers/gm/" + key + "-" + (v + 1) + ".png";
+  }
   function hashId(id) { var h = 0, s = String(id || ""); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h; }
   function catLabel(t) { return t || "المجلة"; }
 
@@ -90,7 +96,7 @@
     S.loading = Promise.all([
       grab("data/posts.json"), grab("data/covers.json"), grab("data/posts_thumb.json"),
       grab("data/excerpts.json"), grab("data/review.json"), grab("data/photos.json"),
-      grab("data/mods.json"), grab("data/catalog.json"), grab("data/theme.json")
+      grab("data/mods.json"), grab("data/catalog.json"), grab("data/theme.json"), grab("data/photos2.json")
     ]).then(function (r) {
       var rev = (r[4] && Array.isArray(r[4].posts)) ? r[4].posts : null;
       var ok = {}; if (rev) rev.forEach(function (id) { ok[id] = 1; });
@@ -116,6 +122,7 @@
       S.ex = (r[3] && typeof r[3] === "object") ? r[3] : {};
       S.photos = (r[5] && typeof r[5] === "object") ? r[5] : {};
       S.theme = (r[8] && typeof r[8] === "object") ? r[8] : {};
+      S.photos2 = (r[9] && typeof r[9] === "object") ? r[9] : {};
       S.ready = true;
       S.loading = null;
       initNY();
@@ -133,11 +140,14 @@
     return b;
   }
   function covOf(p) {
-    /* الصور المسموحة للكروت: اللي اتأكدنا إنها نضيفة (من غير عنوان أو لوجو محروق).
-       باقي صور photos.json هي أغلفة فن قديمة فيها العنوان محروق، فبتقع على الغلاف البكسلي. */
+    /* الأول صور photos2 (مفحوصة من الفيد)، بعدها الصور النضيفة المعروفة.
+       أي صورة فيها كلام محروق بتتشال، والكارت بياخد غلاف بكسل-آرت. */
+    var p2 = S.photos2 && S.photos2[p.id];
+    if (p2 && p2.u) return p2.u;
     if (CLEAN[p.id] && S.photos && S.photos[p.id]) return S.photos[p.id];
     return "";
   }
+  function topCrop(p) { var p2 = S.photos2 && S.photos2[p.id]; return !!(p2 && p2.c); }
   /* الصور اللي فيها لوجو/عنوان محروق بتتقص (زووم 1.24) عشان يتشال من الكادر */
   function needCrop(p) { return !CLEAN[p.id]; }
   function mcovOf(m) {
@@ -146,17 +156,15 @@
   }
   function typo(p, label) {
     var h = hue(catLabel(p.tag)), hh = hashId(p.id);
-    var sc = [86, 100, 114][hh % 3];
-    var px = [24, 50, 76][hh % 3];
     var ga = [135, 45, 160, 20][hh % 4];
     return '<div class="typo" style="--ga:' + ga + 'deg;' +
-      'background-image:url(&quot;' + artOf(catLabel(p.tag)) + '&quot;);' +
-      'background-size:' + sc + '% auto;background-position:' + px + '% 46%">' +
+      'background-image:url(&quot;' + artOf(catLabel(p.tag), hh) + '&quot;);' +
+      'background-size:cover;background-position:50% 50%">' +
       '<span class="tg">' + E(label || catLabel(p.tag)) + '</span></div>';
   }
   function coverHTML(p, label) {
     var src = covOf(p);
-    if (src) return '<div class="cov"><img class="' + (needCrop(p) ? "pcrop" : "") + '" src="' + E(src) + '" alt="' + E(p.title) + '" loading="lazy" decoding="async"></div>';
+    if (src) return '<div class="cov"><img class="' + (topCrop(p) ? "ptop" : "") + '" src="' + E(src) + '" alt="' + E(p.title) + '" loading="lazy" decoding="async"></div>';
     return typo(p, label);
   }
 
