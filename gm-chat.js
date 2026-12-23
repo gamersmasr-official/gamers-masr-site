@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   if (window.GMC) return;
-  var S = { rooms: [], dms: [], msgs: [], room: "", dm: "", busy: false, poll: null, err: "", friends: [], dir: [], members: [], viewUid: "", viewAt: "", viewBusy: false, passRoom: "", reply: null, blocks: [], mchosen: {} };
+  var S = { rooms: [], dms: [], msgs: [], room: "", dm: "", busy: false, poll: null, err: "", friends: [], dir: [], members: [], viewUid: "", viewAt: "", viewBusy: false, passRoom: "", reply: null, blocks: [], mchosen: {}, pendingImg: "" };
   var esc = function (s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -208,7 +208,7 @@
   function send(text) {
     var u = GML.current(); if (!u || S.busy) return Promise.resolve(false);
     text = String(text || "").trim().slice(0, 500);
-    if (!text) return Promise.resolve(false);
+    if (!text && !S.pendingImg) return Promise.resolve(false);
     if (S.dm) {
       var _o = (S.dm.split("_") || []).filter(function (x) { return x !== u.uid; })[0] || "";
       if (_o && isBlocked(_o)) { S.err = "أنت حاظر الشخص ده — الغي الحظر الأول"; return Promise.resolve(false); }
@@ -241,6 +241,7 @@
     Object.keys(S.mchosen || {}).forEach(function (nm) {
       if (text.indexOf("@" + nm) >= 0 && _mn.indexOf(S.mchosen[nm]) < 0) _mn.push(S.mchosen[nm]);
     });
+    if (S.pendingImg) { writes[0].update.fields.img = GML.sv(S.pendingImg); }
     if (_mn.length) {
       writes[0].update.fields.mentions = { arrayValue: { values: _mn.map(function (x) { return GML.sv(x); }) } };
     }
@@ -262,6 +263,7 @@
       if (!r.ok) { S.err = "تعذر إرسال الرسالة (رمز " + r.status + ")"; return false; }
       S.reply = null;
       S.mchosen = {};
+      S.pendingImg = "";
       return loadMsgs().then(function () { return true; });
     }).catch(function () { S.busy = false; S.err = "تعذر الإرسال"; return false; });
   }
@@ -553,6 +555,58 @@
     return h;
   }
 
+  // ---------- صور ----------
+  var IMG_MAX = 250000;
+  function procImg(file) {
+    return new Promise(function (res) {
+      if (!file) return res({ err: "مفيش صورة" });
+      if (!/^image\//.test(file.type)) return res({ err: "الملف مش صورة" });
+      var fr = new FileReader();
+      fr.onload = function () {
+        var im = new Image();
+        im.onload = function () {
+          var w = im.width, h = im.height, mx = 960;
+          if (w > mx) { h = Math.round(h * mx / w); w = mx; }
+          var c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          c.getContext("2d").drawImage(im, 0, 0, w, h);
+          var q = 0.72, out = c.toDataURL("image/jpeg", q);
+          var tries = 0;
+          while (out.length > IMG_MAX && tries < 6) {
+            q -= 0.1; tries++;
+            if (q < 0.3) { w = Math.round(w * 0.75); h = Math.round(h * 0.75); c.width = w; c.height = h; c.getContext("2d").drawImage(im, 0, 0, w, h); q = 0.6; }
+            out = c.toDataURL("image/jpeg", q);
+          }
+          if (out.length > IMG_MAX) return res({ err: "الصورة كبيرة — جرّب صورة أصغر" });
+          res({ data: out, w: w, h: h });
+        };
+        im.onerror = function () { res({ err: "مش قادر أقرا الصورة" }); };
+        im.src = fr.result;
+      };
+      fr.onerror = function () { res({ err: "مش قادر أقرا الملف" }); };
+      fr.readAsDataURL(file);
+    });
+  }
+  function openFull(src) {
+    var d = document.createElement("div");
+    d.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:10000;display:flex;align-items:center;justify-content:center";
+    d.innerHTML = '<img src="' + String(src).replace(/"/g, "&quot;") + '" style="max-width:100%;max-height:100%">';
+    d.addEventListener("click", function () { d.remove(); });
+    document.body.appendChild(d);
+  }
+  function pickImg() {
+    var f = document.getElementById("chatifile");
+    if (f) f.click();
+  }
+  function onImgFile(file) {
+    return procImg(file).then(function (r) {
+      if (r.err) { if (window.GM) GM.toast(r.err); return false; }
+      S.pendingImg = r.data;
+      var b = document.getElementById("chatwrap"); if (b) render(b);
+      return true;
+    });
+  }
+
   // ---------- منشن ----------
   function mentionPool() {
     var out = [], seen = {};
@@ -657,6 +711,7 @@
       h += '<div class="cm' + (me ? " me" : "") + '" data-msg="' + esc(m.id) + '" data-long-msg="1" data-muid="' + esc(m.uid) + '" data-mtext="' + esc(m.text || "") + '">' +
         (me ? "" : '<button class="cmn" data-prof="' + esc(m.uid) + '">' + esc(nameOf(m.uid)) + '</button>') +
         (rp ? '<button class="cmq" data-jump="' + esc(rp.id) + '"><b>' + esc(rp.name || "عضو") + '</b><span>' + esc(rp.text || "") + '</span></button>' : '') +
+        (m.img ? '<img class="cmimg" src="' + String(m.img).replace(/"/g, "&quot;") + '" data-full="' + String(m.img).replace(/"/g, "&quot;") + '" alt="صورة">' : '') +
         '<div class="cmb">' + renderText(m) + '</div>' +
         '<span class="cmt">' + fmt(m.ts) + (m.editedAt ? " · اتعدّلت" : "") + '</span></div>';
     });
@@ -676,9 +731,14 @@
         h += '<div class="cmrep"><span>رد على <b>' + esc(S.reply.name || nameOf(S.reply.uid)) + '</b>: ' + esc((S.reply.text || "").slice(0, 60)) + '</span>' +
           '<button class="cmrx" data-chat="replyx" aria-label="إلغاء الرد">×</button></div>';
       }
-      h += '<div class="menc" id="menc" style="display:none"></div>' +
-        '<div class="chatform"><input id="chatin" type="text" maxlength="500" placeholder="اكتب رسالة… (@ للمنشن)" aria-label="رسالة">' +
-        '<button class="chatsend" data-chat="send"' + (S.busy ? " disabled" : "") + '>إرسال</button></div>';
+      h += '<div class="menc" id="menc" style="display:none"></div>';
+      if (S.pendingImg) {
+        h += '<div class="cmimgprev"><img src="' + S.pendingImg.replace(/"/g, "&quot;") + '" alt=""><button class="cmrx" data-chat="imgx" aria-label="إلغاء الصورة">×</button></div>';
+      }
+      h += '<div class="chatform"><button class="chatic" data-chat="pickimg" aria-label="صورة">🖼</button>' +
+        '<input id="chatin" type="text" maxlength="500" placeholder="اكتب رسالة… (@ للمنشن)" aria-label="رسالة">' +
+        '<button class="chatsend" data-chat="send"' + (S.busy ? " disabled" : "") + '>إرسال</button></div>' +
+        '<input type="file" id="chatifile" accept="image/*" style="display:none">';
     }
     return h;
   }
@@ -1028,7 +1088,8 @@
     nameOf: nameOf, ensureNames: ensureNames, openProfile: openProfile, actRel: actRel, adminActOn: adminActOn,
     openRoomMgr: openRoomMgr, roomMgr: roomMgr, tryPass: tryPass, needPass: needPass,
     openMsgSheet: openMsgSheet, jumpTo: jumpTo, clearReply: function () { S.reply = null; },
-    loadBlocks: loadBlocks, setBlock: setBlock, isBlocked: isBlocked, otherBlockedMe: otherBlockedMe, backProfile: function () { S.viewUid = ""; }, uids: function () { var a = []; S.msgs.forEach(function (m) { a.push(m.uid); }); S.dms.forEach(function (d) { a.push(d.other || d.uid); }); S.members.forEach(function (m) { a.push(m.id); }); return a.filter(Boolean); },
+    loadBlocks: loadBlocks, setBlock: setBlock, isBlocked: isBlocked, otherBlockedMe: otherBlockedMe,
+    pickImg: pickImg, onImgFile: onImgFile, openFull: openFull, clearImg: function () { S.pendingImg = ""; }, backProfile: function () { S.viewUid = ""; }, uids: function () { var a = []; S.msgs.forEach(function (m) { a.push(m.uid); }); S.dms.forEach(function (d) { a.push(d.other || d.uid); }); S.members.forEach(function (m) { a.push(m.id); }); return a.filter(Boolean); },
     inConvo: function () { return !!(S.room || S.dm); }
   };
 })();

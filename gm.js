@@ -991,6 +991,8 @@
     var box = $("#chatwrap");
     if (!box || !window.GMC) return;
     if (a === "roommgr") { GMC.openRoomMgr(id); return; }
+    if (a === "pickimg") { GMC.pickImg(); return; }
+    if (a === "imgx") { GMC.clearImg(); GMC.render(box); return; }
     if (a === "block") {
       GMC.setBlock(id, !GMC.isBlocked(id)).then(function (r) {
         if (window.GM) GM.toast(r && r.ok === false ? "تعذر الحفظ (رمز " + ((r && r.status) || "?") + ")" : (GMC.isBlocked(id) ? "تم الحظر" : "اتشال الحظر"));
@@ -1199,6 +1201,7 @@
     }
     if ((t = el.closest("[data-admsec]"))) { ev.preventDefault(); GMA.sec(+t.getAttribute("data-admsec")); GMA.render($("#adminwrap")); return; }
     if ((t = el.closest("[data-adm]"))) { ev.preventDefault(); adminAct(t); return; }
+    if ((t = el.closest("[data-full]"))) { ev.preventDefault(); if (window.GMC) GMC.openFull(t.getAttribute("data-full")); return; }
     if ((t = el.closest("[data-jump]"))) { ev.preventDefault(); if (window.GMC) GMC.jumpTo(t.getAttribute("data-jump")); return; }
     if ((t = el.closest("[data-prof]"))) {
       ev.preventDefault();
@@ -1261,6 +1264,13 @@
 
     document.addEventListener("keydown", function (ev) {
       if (ev.key === "Enter" && ev.target && ev.target.id === "chatin") { ev.preventDefault(); var b = $('[data-chat="send"]'); if (b) b.click(); }
+    });
+    document.addEventListener("change", function (ev) {
+      if (ev.target && ev.target.id === "chatifile" && ev.target.files && ev.target.files[0]) {
+        var f = ev.target.files[0];
+        ev.target.value = "";
+        if (window.GMC) GMC.onImgFile(f);
+      }
     });
     initAuth();
     window.addEventListener("hashchange", onHash);

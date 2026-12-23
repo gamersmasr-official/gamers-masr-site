@@ -1083,3 +1083,9 @@ body.ny .nyband{display:flex}
 .mencrow:hover{background:#16203a}
 .mnm{background:#1d2b4d;border:0;color:#8fc0ff;font:inherit;border-radius:6px;padding:0 4px;cursor:pointer}
 .chatwrap{position:relative}
+
+/* صور في الشات */
+.chatic{flex:0 0 auto;background:#1a2440;border:1px solid #2b3a5e;color:#e6b95c;border-radius:12px;padding:8px 10px;font-size:16px;cursor:pointer;line-height:1}
+.cmimg{display:block;max-width:200px;max-height:200px;border-radius:12px;margin-bottom:4px;cursor:pointer;object-fit:cover}
+.cmimgprev{display:flex;align-items:center;gap:8px;background:#0f1830;border-radius:10px;padding:6px;margin:6px 0}
+.cmimgprev img{max-width:70px;max-height:70px;border-radius:8px}
