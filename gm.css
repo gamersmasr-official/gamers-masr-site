@@ -1152,3 +1152,7 @@ body.ny .nyband{display:flex}
 .vchips{margin-top:8px}
 .vchips button{font-size:12px}
 .mtu{display:inline-block;background:#16203a;border:1px solid #2b3a5e;color:#e6b95c;border-radius:7px;font-size:10px;padding:1px 6px;margin-inline-start:6px;vertical-align:middle}
+
+/* قايمة الأعضاء: بحث وسكرول */
+.msearch{margin:6px 0}
+.mlist{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:6px}

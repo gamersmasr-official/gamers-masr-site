@@ -217,8 +217,20 @@
       return loadFriends().then(function () { return true; });
     });
   }
+  function nzMemberQ(v) { return String(v == null ? "" : v).trim(); }
+  function allMembers(me, fr) {
+    var out = [], seen = {};
+    var list = (S.members && S.members.length) ? S.members : (S.dir || []);
+    list.forEach(function (d) {
+      if (!d || !d.id || d.id === me || seen[d.id]) return;
+      if (fr && fr.some(function (f) { return (f.from === d.id && f.to === me) || (f.to === d.id && f.from === me); })) return;
+      seen[d.id] = 1; out.push(d);
+    });
+    return out;
+  }
+
   function loadMembers() {
-    return q("members", { lim: 60 }).then(function (r) { S.members = r.rows || []; })
+    return q("members", { lim: 100 }).then(function (r) { S.members = r.rows || []; })
       .catch(function () { S.members = []; });
   }
   function loadMsgs() {
@@ -457,7 +469,10 @@
     d.id = "chatsheet";
     d.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:flex-end";
     var isFriendRow = String(id).indexOf("f_") === 0;
-    var target = isFriendRow ? String(id).slice(2) : ((S.dms || []).filter(function (x) { return x.id === id; })[0] || {}).other || "";
+    var isRoomRow = String(id).indexOf("r_") === 0;
+    var roomId = isRoomRow ? String(id).slice(2) : "";
+    var roomObjS = roomId ? roomById(roomId) : null;
+    var target = isFriendRow ? String(id).slice(2) : (isRoomRow ? "" : (((S.dms || []).filter(function (x) { return x.id === id; })[0] || {}).other || ""));
     if (!target) target = ((S.dms || []).filter(function (x) { return x.id === id; })[0] || {}).users ? ((((S.dms || []).filter(function (x) { return x.id === id; })[0] || {}).users || []).filter(function (x) { return x !== u.uid; })[0] || "") : "";
     var rel = target ? relOf(target) : { state: "none" };
     var muted = isMuted(u.uid, id);
@@ -472,6 +487,7 @@
     d.innerHTML = '<div style="width:100%;background:#0d1324;border-radius:18px 18px 0 0;padding:14px">' +
       '<div style="font-size:12px;color:#98a2b8;margin-bottom:10px">' + esc(title || "") + '</div>' +
       (isFriendRow ? '<button class="btn wide" data-sheet="profile">الملف الشخصي</button>' : '<button class="btn wide" data-sheet="pin">' + (pinned ? "إلغاء التثبيت" : "ثبّت فوق") + '</button>') +
+      (isRoomRow && roomObjS && canManage(roomObjS) ? '<button class="btn ghost wide" data-sheet="roommgr" style="margin-top:8px">إدارة الغرفة</button>' : '') +
       '<button class="btn ghost wide" data-sheet="mute" style="margin-top:8px">' + (muted ? "إلغاء الكتم" : "كتم المحادثة") + '</button>' +
       relBtn +
       (target && target !== u.uid ? '<button class="btn ghost wide" data-sheet="block" style="margin-top:8px;color:#ff8a8a">' + (blk ? "إلغاء الحظر" : "حظر") + '</button>' : '') +
@@ -485,6 +501,7 @@
       if (act === "profile") { closeSheet(); openProfile(id).then(function () { var bb = document.getElementById("chatwrap"); if (bb) render(bb); }); return; }
       if (act === "pin") { togglePin(u, id); closeSheet(); var bx = document.getElementById("chatwrap"); if (bx) render(bx); return; }
       if (act === "mute") { toggleMute(u.uid, id); closeSheet(); var bm = document.getElementById("chatwrap"); if (bm) render(bm); return; }
+      if (act === "roommgr") { closeSheet(); openRoomMgr(roomId); return; }
       if (act === "rel") {
         var ra = b.getAttribute("data-rel");
         closeSheet();
@@ -500,9 +517,10 @@
       }
       if (act === "del") {
         closeSheet();
-        if (window.confirm("مسح المحادثة من عندك بس — الرسائل مش بتتشال من عند الطرف التاني. تأكد؟")) {
+        if (window.confirm(isRoomRow ? "الغرفة هتتشال من قايمتك بس — الرسائل والأعضاء زي ما هما. تأكد؟" : "مسح المحادثة من عندك بس — الرسائل مش بتتشال من عند الطرف التاني. تأكد؟")) {
           hideConvo(u, id);
           if (S.dm === id) { S.dm = ""; S.msgs = []; }
+          if (isRoomRow && S.room === roomId) { S.room = ""; S.msgs = []; }
           var b2 = document.getElementById("chatwrap"); if (b2) render(b2);
         }
       }
@@ -545,10 +563,11 @@
     h += '<button class="rowlink" data-chat="open-g"><span>الغرفة العامة</span><span class="rv">‹</span></button>';
     if (S.rooms.length) {
       h += '<header class="sech" style="margin-top:14px"><h2>الغرف (' + ar(S.rooms.length) + ')</h2><span class="line"></span></header>';
-      h += S.rooms.map(function (r) {
+      var _hid = lsGet(hideKey(u.uid), []);
+      h += S.rooms.filter(function (r) { return _hid.indexOf("r_" + r.id) < 0; }).map(function (r) {
         var lk = ((r.locked || r.passHash) ? "🔒 " : "") + (r.pinned ? "📌 " : "");
         var th = r.img ? '<img class="roomth" src="' + String(r.img).replace(/"/g, "&quot;") + '" alt="">' : '';
-        return '<button class="rowlink" data-chat="open-r" data-id="' + esc(r.id) + '">' + th + '<span>' + lk + esc(roomName(r)) + '</span><span class="rv">‹</span></button>';
+        return '<button class="rowlink" data-long="r_' + esc(r.id) + '" data-longtitle="' + esc(roomName(r)) + '" data-chat="open-r" data-id="' + esc(r.id) + '">' + th + '<span>' + lk + esc(roomName(r)) + '</span><span class="rv">‹</span></button>';
       }).join("");
     }
     var hidden = lsGet(hideKey(u.uid), []);
@@ -576,14 +595,15 @@
           '<button class="rowprof" data-prof="' + esc(other) + '" aria-label="الملف الشخصي">ملف</button></div>';
       }).join("");
     }
-    var dir = (S.dir || []).filter(function (d) {
-      return d.id !== u.uid && !fr.some(function (f) { return (f.from === d.id && f.to === u.uid) || (f.to === d.id && f.from === u.uid); });
-    }).slice(0, 8);
+    var dir = allMembers(u.uid, fr);
     if (dir.length) {
-      h += '<header class="sech" style="margin-top:14px"><h2>أعضاء</h2><span class="line"></span></header>';
-      h += dir.map(function (d) {
+      var dq = nzMemberQ(S.mq);
+      var shown = dir.filter(function (d) { return !dq || String(nameOf(d.id)).indexOf(dq) >= 0; });
+      h += '<header class="sech" style="margin-top:14px"><h2>الأعضاء (' + ar(dir.length) + ')</h2><span class="line"></span></header>';
+      h += '<div class="searchbox msearch"><input id="msearch" type="search" placeholder="ابحث بالاسم…" value="' + esc(S.mq || "") + '" aria-label="بحث في الأعضاء"></div>';
+      h += '<div class="mlist">' + (shown.length ? shown.map(function (d) {
         return '<button class="rowlink" data-prof="' + esc(d.id) + '"><span>' + esc(nameOf(d.id)) + '</span><span class="rv">‹</span></button>';
-      }).join("");
+      }).join("") : '<div class="empty">مفيش نتايج</div>') + '</div>';
     }
     if (!S.rooms.length && !S.dms.length && !fr.length) h += '<div class="empty">مفيش غرف ظاهرة للحساب ده. لو لسه عضو جديد، استنى تفعيل الشات من الإدارة.</div>';
     return h;
@@ -740,7 +760,7 @@
       var c = ctx();
       if (!c) { hide(); return; }
       var q = c.q.trim();
-      var list = mentionPool().filter(function (x) { return !q || x.name.indexOf(q) >= 0; }).slice(0, 6);
+      var list = mentionPool().filter(function (x) { return !q || x.name.indexOf(q) >= 0; }).slice(0, 30);
       if (!list.length) { hide(); return; }
       box.innerHTML = list.map(function (x) {
         return '<button class="mencrow" data-mn="' + esc(x.id) + '" data-mnname="' + esc(x.name) + '">' + esc(x.name) + '</button>';

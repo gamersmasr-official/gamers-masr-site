@@ -907,9 +907,20 @@
     if (r === "search") { var q = $("#sq"); if (q) q.focus({ preventScroll: true }); }
   }
 
+  var navStack = [];
   function nav(h) {
     if (("" + location.hash) === h) { onHash(); return; }
     location.hash = h;
+  }
+  function goBack() {
+    if (isOpen()) { closeReader(); return; }
+    if (navStack.length > 1) {
+      navStack.pop();
+      var prev = navStack.pop() || "#/home";
+      nav(prev);
+      return;
+    }
+    nav("#/home");
   }
 
   /* ---------------- hash router ---------------- */
@@ -918,6 +929,8 @@
     var h = location.hash || "#/home";
     if (h === lastHash) return;
     lastHash = h;
+    if (!navStack.length || navStack[navStack.length - 1] !== h) navStack.push(h);
+    if (navStack.length > 40) navStack = navStack.slice(-40);
     var m;
     if ((m = h.match(/^#\/p\/(.+)$/))) { S.backTo = "#/" + (S.screen || "home"); openPost(decodeURIComponent(m[1])); return; }
     if ((m = h.match(/^#\/m\/(.+)$/))) { S.backTo = "#/" + (S.screen || "home"); openMod(decodeURIComponent(m[1])); return; }
@@ -1042,7 +1055,7 @@
     var u = S.auth && S.auth.user;
     if (!u) { box.innerHTML = '<div class="empty">سجّل دخولك من «حسابي» الأول عشان تدخل الشات.</div>'; return; }
     box.innerHTML = '<div class="empty">بنحمّل الشات…</div>';
-    Promise.all([GMC.loadRooms(), GMC.loadDms(), GMC.loadFriends(), GMC.loadBlocks ? GMC.loadBlocks() : null]).then(function () {
+    Promise.all([GMC.loadRooms(), GMC.loadDms(), GMC.loadFriends(), GMC.loadMembers(), GMC.loadBlocks ? GMC.loadBlocks() : null]).then(function () {
       GMC.render(box);
       GMC.startPoll(function () {
         if (!GMC.inConvo()) return;
@@ -1073,7 +1086,7 @@
     if (a === "back") {
       if (GMC.S.viewUid) { GMC.backProfile(); GMC.render(box); nav(GMC.S.room ? "#/chat/r/" + encodeURIComponent(GMC.S.room) : (GMC.S.dm ? "#/chat/d/" + encodeURIComponent(GMC.S.dm) : "#/chat")); return; }
       if (GMC.S.room || GMC.S.dm) { GMC.back().then(function () { GMC.render(box); }); nav("#/chat"); return; }
-      nav("#/home"); return;
+      goBack(); return;
     }
     if (a === "open-g") { GMC.openRoom("").then(function () { GMC.render(box); }); return; }
     if (a === "open-r") { GMC.openRoom(id).then(function () { GMC.render(box); }); nav("#/chat/r/" + encodeURIComponent(id)); return; }
@@ -1320,6 +1333,12 @@
       return;
     }
     if (el.id === "mq") { S.q = el.value; var mg = $("#modGrid"); if (mg) mg.innerHTML = modsGrid(); return; }
+    if (el.id === "msearch" && window.GMC) {
+      GMC.S.mq = el.value;
+      var _cw = $("#chatwrap");
+      if (_cw) { var _sc = window.scrollY; GMC.render(_cw); window.scrollTo(0, _sc); var _mi = $("#msearch"); if (_mi) { _mi.focus(); try { _mi.setSelectionRange(_mi.value.length, _mi.value.length); } catch (e) { } } }
+      return;
+    }
     if (window.GMA) {
       if (el.id === "edtitle") { GMA.ED.title = el.value; return; }
       if (el.id === "edbody") { GMA.ED.bodyHtml = el.innerHTML; GMA.edCount(); return; }
@@ -1336,11 +1355,7 @@
     renderTabs();
     $("#btnSearchTop").addEventListener("click", function () { nav("#/search"); });
     $("#btnHome").addEventListener("click", function () { nav("#/home"); });
-    $("#btnBack").addEventListener("click", function () {
-      if (isOpen()) { closeReader(); return; }
-      if (history.length > 1 && lastHash !== "#/home") { history.back(); return; }
-      nav("#/home");
-    });
+    $("#btnBack").addEventListener("click", function () { goBack(); });
     $("#btnTop").addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
     $("#rClose").addEventListener("click", function () { closeReader(); });
     $("#rSave").addEventListener("click", function () {
