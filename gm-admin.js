@@ -175,12 +175,191 @@
           '<div class="admbtns"><button class="btn ghost sm" data-adm="closerpt" data-id="' + esc(r.id) + '">إغلاق البلاغ</button></div></div>';
       }).join("") : '<div class="empty">مفيش بلاغات مفتوحة.</div>');
   }
+  /* ---------------- محرر النشر ---------------- */
+  var ED = { open: false, title: "", sec: "أخبار", kind: "post", links: [], cover: "", gallery: [], busy: false, msg: "", editing: "", bodyHtml: "" };
+  var SECTIONS = ["أخبار", "رياضة", "ترفيه", "ألعاب", "برامج", "مودات"];
+  var MAXTEXT = 200000;
+
+  function edEsc(t) { return String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+  function sanitize(html) {
+    var d = document.createElement("div");
+    d.innerHTML = String(html || "");
+    var allow = { B: 1, STRONG: 1, I: 1, EM: 1, H2: 1, H3: 1, UL: 1, OL: 1, LI: 1, BLOCKQUOTE: 1, BR: 1, P: 1, HR: 1, A: 1 };
+    (function walk(node) {
+      var kids = Array.prototype.slice.call(node.childNodes);
+      kids.forEach(function (ch) {
+        if (ch.nodeType === 1) {
+          if (!allow[ch.tagName]) {
+            var txt = document.createTextNode(ch.textContent || "");
+            node.replaceChild(txt, ch);
+            return;
+          }
+          Array.prototype.slice.call(ch.attributes).forEach(function (a) {
+            var n = a.name.toLowerCase();
+            var keep = (ch.tagName === "A" && (n === "href" || n === "target" || n === "rel"));
+            if (!keep) ch.removeAttribute(a.name);
+          });
+          if (ch.tagName === "A") {
+            var href = ch.getAttribute("href") || "";
+            if (!/^https?:\/\//i.test(href)) ch.removeAttribute("href");
+            ch.setAttribute("target", "_blank");
+            ch.setAttribute("rel", "noopener noreferrer");
+          }
+          walk(ch);
+        } else if (ch.nodeType !== 3) {
+          node.removeChild(ch);
+        }
+      });
+    })(d);
+    return d.innerHTML;
+  }
+
+  function edImg(file) {
+    return new Promise(function (res) {
+      if (!file || !/^image\//.test(file.type)) return res({ err: "اختار صورة" });
+      var fr = new FileReader();
+      fr.onload = function () {
+        var im = new Image();
+        im.onload = function () {
+          var w = im.width, h = im.height, mx = 960;
+          if (w > mx) { h = Math.round(h * mx / w); w = mx; }
+          var c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          c.getContext("2d").drawImage(im, 0, 0, w, h);
+          var q = 0.72, out = c.toDataURL("image/jpeg", q), t = 0;
+          while (out.length > 200000 && t < 6) { q -= 0.1; t++; if (q < 0.35) { w = Math.round(w * 0.8); h = Math.round(h * 0.8); c.width = w; c.height = h; c.getContext("2d").drawImage(im, 0, 0, w, h); q = 0.6; } out = c.toDataURL("image/jpeg", q); }
+          if (out.length > 200000) return res({ err: "الصورة كبيرة — جرّب صورة أصغر" });
+          res({ data: out });
+        };
+        im.onerror = function () { res({ err: "مش قادر أقرا الصورة" }); };
+        im.src = fr.result;
+      };
+      fr.onerror = function () { res({ err: "مش قادر أقرا الملف" }); };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  function edHTML() {
+    return '<div class="admcard"><b>محرر النشر</b>' +
+      '<div class="admnote" id="edmsg">' + (ED.msg ? edEsc(ED.msg) : "اكتب، رتّب، عاين، وبعدين انشر.") + '</div>' +
+      '<label class="edlbl">العنوان (لحد ١٢٠)</label>' +
+      '<input id="edtitle" type="text" maxlength="120" value="' + edEsc(ED.title) + '" placeholder="عنوان البوست">' +
+      '<label class="edlbl">القسم</label>' +
+      '<select id="edsec">' + SECTIONS.map(function (x) { return '<option' + (x === ED.sec ? " selected" : "") + '>' + x + '</option>'; }).join("") + '</select>' +
+      '<label class="edlbl">النوع</label>' +
+      '<select id="edkind">' + [["post", "منشور"], ["mod", "مود"], ["prog", "برنامج"]].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === ED.kind ? " selected" : "") + '>' + x[1] + '</option>'; }).join("") + '</select>' +
+      '<label class="edlbl">النص</label>' +
+      '<div class="edtools">' +
+      [["bold", "ع"], ["italic", "م"], ["h2", "عنوان"], ["ul", "• قايمة"], ["quote", "اقتباس"], ["hr", "فاصل"], ["link", "لينك"]].map(function (b) {
+        return '<button type="button" class="edtb" data-ed="' + b[0] + '">' + b[1] + '</button>';
+      }).join("") + '</div>' +
+      '<div id="edbody" class="edbody" contenteditable="true" spellcheck="false" dir="rtl">' + (ED.bodyHtml || "") + '</div>' +
+      '<div class="edcount"><span id="edcount">٠</span> / ٢٠٠٠٠٠ حرف</div>' +
+      '<label class="edlbl">اللينكات</label>' +
+      '<div class="mgrow"><input id="edltxt" class="mgin" type="text" placeholder="نص اللينك"><input id="edlurl" class="mgin" type="text" placeholder="https://…"><button class="btn sm" data-adm="edlink">إضافة</button></div>' +
+      '<div id="edlinks"></div>' +
+      '<label class="edlbl">الغلاف</label>' +
+      '<div class="mgrow"><button class="btn sm" data-adm="edcover">' + (ED.cover ? "تغيير الغلاف" : "اختيار غلاف") + '</button>' + (ED.cover ? '<button class="rowprof" data-adm="edcoverdel">حذف</button>' : '') + '</div>' +
+      '<div id="edcovershow"></div>' +
+      '<label class="edlbl">صور المعرض (لحد ٩)</label>' +
+      '<div class="mgrow"><button class="btn sm" data-adm="edgal">إضافة صور</button></div>' +
+      '<div id="edgalshow" class="edgal"></div>' +
+      '<div class="mgrow" style="margin-top:14px"><button class="btn" data-adm="edpreview">معاينة</button><button class="btn ghost" data-adm="eddraft">حفظ مسودة</button><button class="btn" data-adm="edpublish">نشر</button></div>' +
+      '<input type="file" id="edfile" accept="image/*" multiple style="display:none">' +
+      '</div>';
+  }
+
+  function edPaint() {
+    var c = document.getElementById("edlinks");
+    if (c) c.innerHTML = (ED.links || []).map(function (l, i) {
+      return '<div class="row2"><a class="rowlink rowmain" href="' + edEsc(l.url) + '" target="_blank" rel="noopener">' + edEsc(l.text) + '</a>' +
+        '<button class="rowprof" data-edrmlink="' + i + '">حذف</button></div>';
+    }).join("");
+    var cv = document.getElementById("edcovershow");
+    if (cv) cv.innerHTML = ED.cover ? '<img class="edcover" src="' + ED.cover.replace(/"/g, "&quot;") + '" alt="">' : "";
+    var g = document.getElementById("edgalshow");
+    if (g) g.innerHTML = (ED.gallery || []).map(function (u, i) {
+      return '<span class="cmimgprev"><img src="' + u.replace(/"/g, "&quot;") + '" alt=""><button class="cmrx" data-edrmimg="' + i + '">×</button></span>';
+    }).join("");
+  }
+
+  function edStatus(t, bad) {
+    var el = document.getElementById("edmsg");
+    if (el) { el.textContent = t; el.className = "admnote" + (bad ? " bad" : ""); }
+    ED.msg = t;
+  }
+
+  function edBodyEl() { return document.getElementById("edbody"); }
+
+  function edTool(a) {
+    var el = edBodyEl();
+    if (!el) return;
+    el.focus();
+    if (a === "bold") document.execCommand("bold");
+    else if (a === "italic") document.execCommand("italic");
+    else if (a === "h2") document.execCommand("formatBlock", false, "H2");
+    else if (a === "ul") document.execCommand("insertUnorderedList");
+    else if (a === "quote") document.execCommand("formatBlock", false, "BLOCKQUOTE");
+    else if (a === "hr") document.execCommand("insertHorizontalRule");
+    else if (a === "link") {
+      var u = window.prompt("اللينك (https://…)");
+      if (u && /^https?:\/\//i.test(u)) document.execCommand("createLink", false, u);
+    }
+    edCount();
+  }
+
+  function edCount() {
+    var el = edBodyEl(), c = document.getElementById("edcount");
+    if (el && c) c.textContent = ar((el.innerText || "").length);
+  }
+
+  function edPayload(status) {
+    var el = edBodyEl();
+    var html = sanitize(el ? el.innerHTML : "");
+    var txt = el ? (el.innerText || "") : "";
+    if (!ED.title.trim()) return { err: "اكتب العنوان" };
+    if (txt.length > MAXTEXT) return { err: "النص أطول من ٢٠٠ ألف حرف" };
+    var linksHtml = (ED.links || []).length
+      ? '<h2>لينكات</h2>' + ED.links.map(function (l) { return '<p><a href="' + edEsc(l.url) + '" target="_blank" rel="noopener noreferrer">' + edEsc(l.text || l.url) + '</a></p>'; }).join("")
+      : "";
+    return { title: ED.title.trim(), body: html + linksHtml, tag: ED.sec, kind: ED.kind, status: status };
+  }
+
+  function edSave(status) {
+    if (ED.busy) return Promise.resolve(false);
+    var pay = edPayload(status);
+    if (pay.err) { edStatus(pay.err, true); return Promise.resolve(false); }
+    var doc = { title: GML.sv(pay.title), body: GML.sv(pay.body), tag: GML.sv(pay.tag), kind: GML.sv(pay.kind), status: GML.sv(pay.status) };
+    if (ED.cover) doc.img = GML.sv(ED.cover);
+    var id = ED.editing || (Math.random().toString(36).slice(2, 10) + Date.now().toString(36));
+    ED.busy = true;
+    edStatus("بيتحفظ…");
+    var writes = [{
+      update: { name: GML.dn("posts/" + id), fields: doc },
+      updateTransforms: [{ fieldPath: "createdAt", setToServerValue: "REQUEST_TIME" }]
+    }];
+    (ED.gallery || []).forEach(function (u, i) {
+      writes.push({
+        update: { name: GML.dn("postimg/" + id + "_" + i), fields: { post: GML.sv(id), n: { integerValue: String(i) }, data: GML.sv(u) } }
+      });
+    });
+    return GML.commit(writes).then(function (r) {
+      ED.busy = false;
+      if (!r || r.ok === false) { edStatus("تعذر الحفظ (رمز " + ((r && r.status) || "?") + ")", true); return false; }
+      ED.editing = id;
+      edStatus(status === "published"
+        ? "اتحفظ في قاعدة البيانات — بينزل على الموقع خلال ٣٠ دقيقة (السينك)"
+        : "اتحفظت مسودة");
+      ED.title = ""; ED.cover = ""; ED.gallery = []; ED.links = [];
+      var b = document.getElementById("adminwrap");
+      if (b && window.GMA) GMA.render(b);
+      return true;
+    }, function () { ED.busy = false; edStatus("تعذر الحفظ — جرّب تاني", true); return false; });
+  }
+
   function secContent() {
-    return '<div class="admcard"><b>نشر منشور</b>' +
-      '<p class="admp">النشر هنا بيكتب في مجموعة <code>posts</code> زي القديم بالظبط. ملاحظة: نسخة المجلة الجديدة بتقرأ المقالات من ملف <code>data/posts.json</code> اللي بيولّده البوت، فالمنشور ده بيظهر في النسخة القديمة وفي السجل، مش في الشبكة الجديدة.</p>' +
-      '<input id="admtitle" type="text" maxlength="120" placeholder="العنوان">' +
-      '<textarea id="admbody" rows="5" placeholder="النص"></textarea>' +
-      '<button class="btn wide" data-adm="post">نشر</button></div>';
+    return edHTML();
   }
   function secSections() {
     return '<div class="empty">إدارة الأقسام والألعاب في النسخة الجديدة بتتم من ملفات البيانات (data/games.json و data/posts.json) اللي بيولّدها البوت — مفيش كتابة من اللوحة.</div>';
@@ -211,6 +390,8 @@
     A: A, loadWho: loadWho, loadAll: loadAll, isStaff: isStaff, PM: PM, render: render,
     approve: approve, reject: reject, setMember: setMember, setRole: setRole, delRole: delRole,
     roomSet: roomSet, createRoom: createRoom, delRoom: delRoom, closeReport: closeReport,
+    ED: ED, edTool: edTool, edCount: edCount, edSave: edSave, edPaint: edPaint, edStatus: edStatus,
+    edImg: edImg, sanitize: sanitize, edPayload: edPayload, SECTIONS: SECTIONS,
     sec: function (i) { A.sec = i; }
   };
 })();

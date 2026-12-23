@@ -1125,3 +1125,25 @@ body.ny .nyband{display:flex}
 /* زرار الغرفة على كارت اللعبة */
 .pcard{position:relative}
 .groombtn{position:absolute;top:8px;left:8px;z-index:3;background:#1a2440;border:1px solid #2b3a5e;color:#e6b95c;border-radius:10px;padding:4px 9px;font:inherit;font-size:11px;cursor:pointer}
+
+/* محرر النشر */
+.admnote{font-size:12px;color:#9fb0d0;margin:6px 0 10px}
+.admnote.bad{color:#ff8a8a}
+.edlbl{display:block;font-size:12px;color:#98a2b8;margin:12px 0 6px}
+#adminwrap input[type=text],#adminwrap input[type=password],#adminwrap input[type=datetime-local],#adminwrap select,#adminwrap textarea{width:100%;box-sizing:border-box;background:#0a1020;border:1px solid #24304c;color:#e8eefc;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;margin-bottom:6px}
+.edtools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.edtb{background:#16203a;border:1px solid #24304c;color:#cfe0ff;border-radius:9px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}
+.edtb:hover{border-color:#e6b95c;color:#e6b95c}
+.edbody{min-height:160px;max-height:46vh;overflow:auto;background:#0a1020;border:1px solid #24304c;border-radius:12px;padding:12px;color:#e8eefc;font-size:14px;line-height:1.9}
+.edbody h2{font-size:17px;color:#e6b95c;margin:12px 0 6px}
+.edbody blockquote{border-inline-start:3px solid #e6b95c;margin:8px 0;padding:4px 10px;color:#b9c6e0}
+.edbody ul{padding-inline-start:20px}
+.edbody hr{border:0;border-top:1px solid #24304c;margin:12px 0}
+.edbody a{color:#8fc0ff}
+.edcount{font-size:11px;color:#7d8aa5;text-align:left;margin:4px 0 0}
+.edcover{max-width:180px;border-radius:12px;margin-top:8px}
+.edgal{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.edgal img{max-width:80px;max-height:80px;border-radius:8px}
+.edprev{font-size:14px;line-height:1.9}
+.edprev h2{color:#e6b95c;font-size:17px}
+.edprev a{color:#8fc0ff}

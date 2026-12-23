@@ -990,6 +990,37 @@
     if (a === "roomdel") return GMA.delRoom(id).then(function () { toast("اتمسحت"); done(); });
     if (a === "closerpt") return GMA.closeReport(id).then(function () { toast("اتقفل البلاغ"); done(); });
     if (a === "post") { toast("النشر من اللوحة مش متاح في النسخة الجديدة"); return; }
+    if (a === "edlink") {
+      var lt = ($("#edltxt") || {}).value || "", lu = ($("#edlurl") || {}).value || "";
+      if (!/^https?:\/\//i.test(String(lu).trim())) { GMA.edStatus("اللينك لازم يبدأ بـhttp", true); return; }
+      GMA.ED.links.push({ text: String(lt).trim() || String(lu).trim(), url: String(lu).trim() });
+      GMA.edPaint(); GMA.edStatus("اتضاف اللينك");
+      return;
+    }
+    if (a === "edcover" || a === "edgal") {
+      var f = $("#edfile");
+      if (f) { f.setAttribute("data-for", a === "edcover" ? "cover" : "gal"); f.click(); }
+      return;
+    }
+    if (a === "edcoverdel") { GMA.ED.cover = ""; GMA.render(box); return; }
+    if (a === "eddraft") { GMA.edSave("draft"); return; }
+    if (a === "edpublish") { GMA.edSave("published"); return; }
+    if (a === "edpreview") {
+      var pay = GMA.edPayload("published");
+      if (pay.err) { GMA.edStatus(pay.err, true); return; }
+      var d = document.createElement("div");
+      d.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:10000;overflow:auto;padding:16px";
+      d.innerHTML = '<div style="max-width:720px;margin:0 auto;background:#0b1220;border-radius:14px;padding:14px;color:#e8eefc">' +
+        (GMA.ED.cover ? '<img src="' + GMA.ED.cover + '" style="width:100%;border-radius:12px;margin-bottom:10px">' : '') +
+        '<div style="color:#e6b95c;font-size:12px">' + pay.tag + ' · ' + pay.kind + '</div>' +
+        '<h1 style="font-size:20px;margin:6px 0 10px">' + pay.title.replace(/</g, "&lt;") + '</h1>' +
+        '<div class="edprev">' + GMA.sanitize(pay.body) + '</div>' +
+        ((GMA.ED.gallery || []).length ? '<div class="edgal">' + GMA.ED.gallery.map(function (u) { return '<img src="' + u + '">'; }).join("") + '</div>' : '') +
+        '<button class="btn wide" style="margin-top:14px" id="edprevclose">إغلاق المعاينة</button></div>';
+      d.addEventListener("click", function (e2) { if (e2.target.id === "edprevclose" || e2.target === d) d.remove(); });
+      document.body.appendChild(d);
+      return;
+    }
   }
 
   /* ---------------- notifications ---------------- */
@@ -1240,6 +1271,9 @@
     if ((t = el.closest("[data-imgx]"))) { ev.preventDefault(); if (window.GMC) { GMC.dropImg(+t.getAttribute("data-imgx")); GMC.render($("#chatwrap")); } return; }
     if ((t = el.closest("[data-full]"))) { ev.preventDefault(); if (window.GMC) GMC.openFull(t.getAttribute("data-full")); return; }
     if ((t = el.closest("[data-jump]"))) { ev.preventDefault(); if (window.GMC) GMC.jumpTo(t.getAttribute("data-jump")); return; }
+    if ((t = el.closest("[data-ed]"))) { ev.preventDefault(); if (window.GMA) GMA.edTool(t.getAttribute("data-ed")); return; }
+    if ((t = el.closest("[data-edrmlink]"))) { ev.preventDefault(); if (window.GMA) { GMA.ED.links.splice(+t.getAttribute("data-edrmlink"), 1); GMA.edPaint(); } return; }
+    if ((t = el.closest("[data-edrmimg]"))) { ev.preventDefault(); if (window.GMA) { GMA.ED.gallery.splice(+t.getAttribute("data-edrmimg"), 1); GMA.render($("#adminwrap")); } return; }
     if ((t = el.closest("[data-openroom]"))) {
       ev.preventDefault();
       var _rid = t.getAttribute("data-openroom");
@@ -1285,6 +1319,12 @@
       return;
     }
     if (el.id === "mq") { S.q = el.value; var mg = $("#modGrid"); if (mg) mg.innerHTML = modsGrid(); return; }
+    if (window.GMA) {
+      if (el.id === "edtitle") { GMA.ED.title = el.value; return; }
+      if (el.id === "edbody") { GMA.ED.bodyHtml = el.innerHTML; GMA.edCount(); return; }
+      if (el.id === "edsec") { GMA.ED.sec = el.value; return; }
+      if (el.id === "edkind") { GMA.ED.kind = el.value; return; }
+    }
     if (el.id === "gq") { S.q = el.value; var pg = $("#progGrid"); if (pg) pg.innerHTML = progsGrid(); return; }
     if (el.id === "ggq") { S.q = el.value; var gg = $("#gamesGrid"), gc2 = $("#gcount"); if (gg) gg.innerHTML = gamesGridHTML(); if (gc2) gc2.innerHTML = ar(gamesCount()); return; }
   });
@@ -1322,6 +1362,23 @@
       if (ev.key === "Enter" && ev.target && ev.target.id === "chatin") { ev.preventDefault(); var b = $('[data-chat="send"]'); if (b) b.click(); }
     });
     document.addEventListener("change", function (ev) {
+      if (ev.target && ev.target.id === "edfile" && ev.target.files && ev.target.files.length && window.GMA) {
+        var mode = ev.target.getAttribute("data-for") || "gal";
+        var fl = Array.prototype.slice.call(ev.target.files);
+        ev.target.value = "";
+        var i = 0;
+        (function next() {
+          if (i >= fl.length) { GMA.edPaint(); GMA.render($("#adminwrap")); return; }
+          var f = fl[i++];
+          GMA.edImg(f).then(function (r) {
+            if (r.err) { GMA.edStatus(r.err, true); next(); return; }
+            if (mode === "cover") GMA.ED.cover = r.data;
+            else { if ((GMA.ED.gallery || []).length >= 9) { GMA.edStatus("٩ صور معرض كحد أقصى", true); next(); return; } GMA.ED.gallery.push(r.data); }
+            next();
+          });
+        })();
+        return;
+      }
       if (ev.target && ev.target.id === "chatifile" && ev.target.files && ev.target.files[0]) {
         var f = ev.target.files[0];
         ev.target.value = "";
