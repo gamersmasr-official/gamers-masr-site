@@ -38,18 +38,22 @@
     var key = kind === "mods" ? "mods" : "posts";
     var staticList = S[key] || [];
     var dead = {}; ovDocs.forEach(function (d) { if (d.deleted) dead[d.id] = 1; });
-    var out = [], seen = {};
+    var out = [], seen = {}, overrides = {};
+    staticList.forEach(function (x) { if (!dead[x.id]) out.push(x); seen[x.id] = 1; });
     ovDocs.forEach(function (d) {
-      if (d.deleted) return;
+      if (d.deleted || !d.title) return;
       var o = kind === "mods" ? modFromDoc(d) : {
         id: d.id, title: d.title || "", tag: d.tag || "أخبار", body: d.body || "",
         createdAt: d.createdAt || new Date().toISOString(), pinned: !!d.pinned, hidden: !!d.hidden, _ov: true
       };
       if (kind === "mods" && d.cover && GM.S.mcovers) GM.S.mcovers[o.id] = d.cover;
       if (kind === "posts" && d.cover && GM.S.photos) GM.S.photos[o.id] = d.cover;
-      out.push(o); seen[o.id] = 1;
+      if (seen[o.id]) {
+        for (var i = 0; i < out.length; i++) {
+          if (out[i].id === o.id) { out[i] = Object.assign({}, out[i], o); break; }
+        }
+      } else { out.push(o); seen[o.id] = 1; }
     });
-    staticList.forEach(function (x) { if (!seen[x.id] && !dead[x.id]) out.push(x); });
     S[key] = out;
   }
   function refresh() {
@@ -82,8 +86,21 @@
     return fs("PATCH", "/" + coll + "/" + encodeURIComponent(id), { fields: f });
   }
   function setFlag(coll, id, flag, val) {
-    var patch = {}; patch[flag] = !!val;
-    return saveDoc(coll, id, patch);
+    var kind = coll === "mods_ov" ? "mods" : "posts";
+    var it = findItem(kind, id) || {};
+    var doc = { title: it.title || "", createdAt: it.createdAt || new Date().toISOString() };
+    if (kind === "mods") {
+      doc.game = it.game || ""; doc.tu = it.tu || ""; doc.desc = it.desc || "";
+      doc.link = it.link || ""; doc.license = it.license || ""; doc.cover = it.cover || "";
+      if (it.alts) { try { doc.alts = JSON.stringify(it.alts); } catch (e) { } }
+      if (it.linkNotes) { try { doc.linkNotes = JSON.stringify(it.linkNotes); } catch (e) { } }
+      doc.pinned = !!it.pinned; doc.hidden = !!it.hidden; doc.deleted = !!it.deleted;
+    } else {
+      doc.tag = it.tag || "أخبار"; doc.body = it.body || "";
+      doc.pinned = !!it.pinned; doc.hidden = !!it.hidden; doc.deleted = !!it.deleted;
+    }
+    doc[flag] = !!val;
+    return saveDoc(coll, id, doc);
   }
 
   function coll(kind) { return kind === "mods" ? "mods_ov" : "posts_ov"; }
