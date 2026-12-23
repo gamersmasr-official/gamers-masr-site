@@ -1202,3 +1202,15 @@ body.ny .nyband{display:flex}
   .chatwrap:has(.chatback) .chatform{position:static;flex:0 0 auto;padding-bottom:2px}
   .chatwrap:has(.chatback) .cmimg{max-width:min(72vw,320px);max-height:min(52vh,420px)}
 }
+
+/* ⋯ خيارات الأدمن على الكروت */
+.card,.mcard{position:relative}
+.kebab{position:absolute;top:6px;inset-inline-start:6px;z-index:5;width:30px;height:30px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(7,8,13,.72);color:#e6b95c;font-size:16px;line-height:1;cursor:pointer;backdrop-filter:blur(4px)}
+.kebab:active{transform:scale(.96)}
+.kebabmenu{position:fixed;inset-inline:10px;bottom:12px;z-index:200;background:#0b1220;border:1px solid #23304d;border-radius:16px;padding:10px;box-shadow:0 18px 50px rgba(0,0,0,.6);max-width:520px;margin-inline:auto}
+.kebabmenu .kbh{font-size:12px;opacity:.75;padding:2px 6px 8px;border-bottom:1px solid #1b2440;margin-bottom:6px}
+.kbi{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;color:#e8eefc;font:inherit;font-size:14px;padding:11px 8px;border-radius:10px;cursor:pointer;text-align:start}
+.kbi:hover{background:#131c30}
+.kbi.bad{color:#ff8b8b}
+.kbi.x{justify-content:center;color:#9aa6bd;margin-top:4px;border-top:1px solid #1b2440}
+.kbn{font-size:10.5px;color:#7d8aa5;border:1px solid #2a3550;border-radius:6px;padding:1px 6px}
