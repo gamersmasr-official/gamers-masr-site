@@ -440,7 +440,7 @@
       (_rm ? '<button class="btn" data-openroom="' + E(_rm.id) + '">الغرفة</button>' : '') +
       (g && g.url ? '<a class="btn ghost" href="' + E(g.url) + '" target="_blank" rel="noopener">فتح في المتجر</a>' : '') +
       '</div>' +
-      '<header class="sech" style="margin-top:16px"><h2>مودات اللعبة (' + ar(mods.length) + ')</h2><span class="line"></span></header>' +
+      '<header class="sech" style="margin-top:16px"><h2>مودات اللعبة (' + ar(shown.length) + ')</h2><span class="line"></span></header>' +
       (mods.length ? '<div class="chips" data-xscroll style="padding-inline:0">' +
         '<button data-gtu="" class="' + (sel ? "" : "on") + '">الكل</button>' +
         tus.map(function (t) { return '<button data-gtu="' + E(t) + '" class="' + (sel === t ? "on" : "") + '">' + (t ? E(t) : "بدون إصدار") + '</button>'; }).join("") +
