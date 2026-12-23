@@ -524,3 +524,10 @@ footer{max-width:100%;padding-inline:14px;overflow-wrap:anywhere}
 #ts{bottom:calc(env(safe-area-inset-bottom) + 126px)!important;z-index:9100!important}
 #gmnavf{bottom:calc(env(safe-area-inset-bottom) + 76px)!important;left:12px!important;z-index:9050!important;gap:8px}
 @media(max-width:700px){#gmTop{display:none!important}}
+
+/* ---------------- حواجز ضد أي نص بيوسّع الصفحة ---------------- */
+.gm-ph .gm-pht{font-size:clamp(14px,1.6vw,20px);line-height:1.5;overflow-wrap:anywhere;word-break:break-word}
+.g6-card,.g6-railcard,.g6-pcard,.g6-cover,.g6-railth,.g6-grid>*,.g6-rail>*{min-width:0;overflow:hidden}
+.g6-cover,.g6-railth{max-width:100%}
+img,svg,video{max-width:100%}
+h1,h2,h3,h4,p,span,b,strong{overflow-wrap:anywhere}
