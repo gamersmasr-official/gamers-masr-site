@@ -1004,6 +1004,7 @@
     }
     if (a === "edcoverdel") { GMA.ED.cover = ""; GMA.render(box); return; }
     if (a === "eddraft") { GMA.edSave("draft"); return; }
+    if (a === "edsched") { GMA.edSave("scheduled"); return; }
     if (a === "edpublish") { GMA.edSave("published"); return; }
     if (a === "edpreview") {
       var pay = GMA.edPayload("published");
@@ -1324,6 +1325,7 @@
       if (el.id === "edbody") { GMA.ED.bodyHtml = el.innerHTML; GMA.edCount(); return; }
       if (el.id === "edsec") { GMA.ED.sec = el.value; return; }
       if (el.id === "edkind") { GMA.ED.kind = el.value; return; }
+      if (el.id === "edwhen") { GMA.ED.publishAt = el.value; return; }
     }
     if (el.id === "gq") { S.q = el.value; var pg = $("#progGrid"); if (pg) pg.innerHTML = progsGrid(); return; }
     if (el.id === "ggq") { S.q = el.value; var gg = $("#gamesGrid"), gc2 = $("#gcount"); if (gg) gg.innerHTML = gamesGridHTML(); if (gc2) gc2.innerHTML = ar(gamesCount()); return; }

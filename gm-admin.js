@@ -176,7 +176,7 @@
       }).join("") : '<div class="empty">مفيش بلاغات مفتوحة.</div>');
   }
   /* ---------------- محرر النشر ---------------- */
-  var ED = { open: false, title: "", sec: "أخبار", kind: "post", links: [], cover: "", gallery: [], busy: false, msg: "", editing: "", bodyHtml: "" };
+  var ED = { open: false, title: "", sec: "أخبار", kind: "post", links: [], cover: "", gallery: [], busy: false, msg: "", editing: "", bodyHtml: "", publishAt: "" };
   var SECTIONS = ["أخبار", "رياضة", "ترفيه", "ألعاب", "برامج", "مودات"];
   var MAXTEXT = 200000;
 
@@ -265,6 +265,8 @@
       '<label class="edlbl">صور المعرض (لحد ٩)</label>' +
       '<div class="mgrow"><button class="btn sm" data-adm="edgal">إضافة صور</button></div>' +
       '<div id="edgalshow" class="edgal"></div>' +
+      '<label class="edlbl">جدولة النشر (اختياري)</label>' +
+      '<div class="mgrow"><input id="edwhen" class="mgin" type="datetime-local" value="' + edEsc(ED.publishAt) + '"><button class="btn ghost sm" data-adm="edsched">جدولة</button></div>' +
       '<div class="mgrow" style="margin-top:14px"><button class="btn" data-adm="edpreview">معاينة</button><button class="btn ghost" data-adm="eddraft">حفظ مسودة</button><button class="btn" data-adm="edpublish">نشر</button></div>' +
       '<input type="file" id="edfile" accept="image/*" multiple style="display:none">' +
       '</div>';
@@ -331,6 +333,13 @@
     var pay = edPayload(status);
     if (pay.err) { edStatus(pay.err, true); return Promise.resolve(false); }
     var doc = { title: GML.sv(pay.title), body: GML.sv(pay.body), tag: GML.sv(pay.tag), kind: GML.sv(pay.kind), status: GML.sv(pay.status) };
+    if (pay.status === "scheduled") {
+      if (!ED.publishAt) { edStatus("اختار تاريخ ووقت النشر", true); return Promise.resolve(false); }
+      var d0 = new Date(ED.publishAt);
+      if (isNaN(d0.getTime())) { edStatus("التاريخ مش مفهوم", true); return Promise.resolve(false); }
+      if (d0.getTime() < Date.now() - 60000) { edStatus("الوقت اللي اخترته عدّى — اختار وقت جاي", true); return Promise.resolve(false); }
+      doc.publishAt = GML.sv(d0.toISOString());
+    }
     if (ED.cover) doc.img = GML.sv(ED.cover);
     var id = ED.editing || (Math.random().toString(36).slice(2, 10) + Date.now().toString(36));
     ED.busy = true;
@@ -348,9 +357,11 @@
       ED.busy = false;
       if (!r || r.ok === false) { edStatus("تعذر الحفظ (رمز " + ((r && r.status) || "?") + ")", true); return false; }
       ED.editing = id;
-      edStatus(status === "published"
-        ? "اتحفظ في قاعدة البيانات — بينزل على الموقع خلال ٣٠ دقيقة (السينك)"
-        : "اتحفظت مسودة");
+      if (status === "published") edStatus("اتحفظ في قاعدة البيانات — بينزل على الموقع خلال ٣٠ دقيقة (السينك)");
+      else if (status === "scheduled") {
+        var dd = new Date(ED.publishAt);
+        edStatus("اتجدول — هينشر " + ar(dd.getDate()) + " " + ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"][dd.getMonth()] + " " + ar((dd.getHours() % 12) || 12) + ":" + ar(dd.getMinutes() < 10 ? "0" + dd.getMinutes() : dd.getMinutes()) + (dd.getHours() < 12 ? " ص" : " م"));
+      } else edStatus("اتحفظت مسودة");
       ED.title = ""; ED.cover = ""; ED.gallery = []; ED.links = [];
       var b = document.getElementById("adminwrap");
       if (b && window.GMA) GMA.render(b);
