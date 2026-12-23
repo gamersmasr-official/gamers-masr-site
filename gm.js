@@ -394,28 +394,39 @@
       '<span class="pmeta">' + E([g.store, GTYPE_AR[g.type]].filter(Boolean).join(" · ")) + '</span></span></a></article>';
   }
   function gamePageHTML(nm) {
-    var g = catGames().filter(function (x) { return String(x.name || "") === nm; })[0];
-    if (!g) return '<section class="b"><div class="empty">اللعبة مش موجودة في الكتالوج.</div></section>';
+    var g = catGames().filter(function (x) { return String(x.name || "") === nm; })[0] || null;
     var mods = (S.mods || []).filter(function (m) { return String(m.game || "") === nm; });
+    if (!g && !mods.length) return '<section class="b"><div class="empty">اللعبة مش موجودة في الكتالوج.</div></section>';
     var _rm = roomForGame(nm);
+    var tus = [];
+    mods.forEach(function (m) { var t = String(m.tu || "").trim(); if (tus.indexOf(t) < 0) tus.push(t); });
+    tus.sort(function (a, b) { return a < b ? 1 : -1; });
+    var sel = S.gtu || "";
+    var shown = sel ? mods.filter(function (m) { return String(m.tu || "").trim() === sel; }) : mods;
     var h = '<section class="b">' +
       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">' +
       '<button class="chatback" data-go="#/games" aria-label="رجوع">›</button><b>لعبة</b></div>' +
       '<header class="sech"><h2>' + E(nm) + '</h2><span class="line"></span></header>' +
-      '<div class="pmeta">' + E([g.store, GTYPE_AR[g.type]].filter(Boolean).join(" · ")) + '</div>' +
-      (g.desc ? '<p style="line-height:1.9;color:#c9d2e3">' + E(g.desc) + '</p>' : '') +
+      (g ? '<div class="pmeta">' + E([g.store, GTYPE_AR[g.type]].filter(Boolean).join(" · ")) + '</div>' : '') +
+      (g && g.desc ? '<p style="line-height:1.9;color:#c9d2e3">' + E(g.desc) + '</p>' : '') +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">' +
       (_rm ? '<button class="btn" data-openroom="' + E(_rm.id) + '">الغرفة</button>' : '') +
-      (g.url ? '<a class="btn ghost" href="' + E(g.url) + '" target="_blank" rel="noopener">فتح في المتجر</a>' : '') +
+      (g && g.url ? '<a class="btn ghost" href="' + E(g.url) + '" target="_blank" rel="noopener">فتح في المتجر</a>' : '') +
       '</div>' +
       '<header class="sech" style="margin-top:16px"><h2>مودات اللعبة (' + ar(mods.length) + ')</h2><span class="line"></span></header>' +
-      (mods.length ? '<div class="grid">' + mods.map(modCard).join("") + '</div>' : '<div class="empty">مفيش مودات للعبة دي.</div>') +
+      (mods.length ? '<div class="chips" data-xscroll style="padding-inline:0">' +
+        '<button data-gtu="" class="' + (sel ? "" : "on") + '">الكل</button>' +
+        tus.map(function (t) { return '<button data-gtu="' + E(t) + '" class="' + (sel === t ? "on" : "") + '">' + (t ? E(t) : "بدون إصدار") + '</button>'; }).join("") +
+        '</div><div class="grid">' + shown.map(modCard).join("") + '</div>'
+        : '<div class="empty">مفيش مودات للعبة دي.</div>') +
       '</section>';
     return h;
   }
   function openGame(nm) {
     var m = $("#main");
     if (!m) return;
+    S.gname = nm;
+    S.gtu = "";
     m.innerHTML = gamePageHTML(nm);
     renderTabs(); window.scrollTo(0, 0); syncChrome();
   }
@@ -1297,9 +1308,16 @@
       }
       return;
     }
+    if ((t = el.closest("[data-gtu]"))) {
+      ev.preventDefault();
+      S.gtu = t.getAttribute("data-gtu") || "";
+      var _gm = $("#main");
+      if (_gm && S.gname) _gm.innerHTML = gamePageHTML(S.gname);
+      return;
+    }
     if ((t = el.closest("[data-game]"))) {
       ev.preventDefault();
-      nav("#/mods/c/" + encodeURIComponent(t.getAttribute("data-game") || ""));
+      var _mg = t.getAttribute("data-game") || ""; nav(_mg ? "#/mods/c/" + encodeURIComponent(_mg) : "#/mods");
       return;
       $$(".chips [data-game]").forEach(function (b) { b.classList.toggle("on", b === t); });
       var mg = $("#modGrid");
@@ -1308,7 +1326,7 @@
     }
     if ((t = el.closest("[data-pcat]"))) {
       ev.preventDefault();
-      nav("#/progs/c/" + encodeURIComponent(t.getAttribute("data-pcat") || ""));
+      var _pc = t.getAttribute("data-pcat") || ""; nav(_pc ? "#/progs/c/" + encodeURIComponent(_pc) : "#/progs");
       return;
       $$(".chips [data-pcat]").forEach(function (b) { b.classList.toggle("on", b === t); });
       var pg = $("#progGrid");
