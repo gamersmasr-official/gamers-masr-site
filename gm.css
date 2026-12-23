@@ -1041,3 +1041,7 @@ body.ny .nyband{display:flex}
 .profnm b{display:block;font-size:16px}
 .profnm span{font-size:12px;color:var(--mut)}
 .profbtns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+
+/* صفوف الصلاحيات */
+.permrow{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid #1b2338;font-size:13px;cursor:pointer}
+.permrow input{width:18px;height:18px;accent-color:#e6b95c;flex:0 0 auto}

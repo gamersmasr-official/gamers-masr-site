@@ -13,7 +13,7 @@
     covers: {}, mcovers: {}, thumbs: {}, ex: {}, photos: {}, theme: {},
     cat: "", q: "", screen: "home", backTo: "#/home",
     ny: false, saved: [], ready: false, loading: null, depth: 0, photos2: {}, games: {},
-    gtype: "", catalogGames: [],
+    gtype: "", catalogGames: [], roleUid: "",
     auth: { user: null, err: "", busy: false, mode: "in", ready: false, mem: null, memBusy: false },
     shown: { home: 18, mods: 40, progs: 40, games: 40 }
   };
@@ -422,6 +422,54 @@
     h += '<section class="b sec"><div class="grid" id="gamesGrid">' + gamesGridHTML() + '</div></section>';
     return h;
   }
+  var PERM_GROUPS = [
+    ["الطلبات", [["approve", "قبول ورفض طلبات الانضمام"]]],
+    ["الشات", [["mute", "كتم الأعضاء في الشات"], ["delmsg", "حذف رسائل الآخرين"]]],
+    ["العضوية", [["suspend", "إيقاف العضوية وتفعيلها"]]],
+    ["الغرف", [["roomedit", "تعديل الغرف"], ["roompin", "تثبيت في الغرف"], ["roomclose", "قفل الغرف"], ["roommembers", "إدارة أعضاء الغرف"], ["roomdel", "حذف الغرف"]]],
+    ["المحتوى", [["reports", "البلاغات والمحتوى"]]]
+  ];
+  function roleEditHTML() {
+    var uid = S.roleUid;
+    var r = (window.GMA && GMA.A && GMA.A.roles && GMA.A.roles[uid]) || null;
+    var cur = (r && r.perms) || [];
+    var nm = "";
+    if (window.GMA && GMA.A && GMA.A.mem) {
+      var m = GMA.A.mem.filter(function (x) { return x.id === uid; })[0];
+      if (m) nm = m.name || "";
+    }
+    var h = '<section class="b"><header class="sech"><span class="num">٠٧</span><h2>صلاحيات المشرف</h2><span class="line"></span></header>';
+    h += '<div style="font-size:13px;color:var(--mut);margin-bottom:10px">' + E(nm || "العضو") + '</div>';
+    h += '<label style="display:block;font-size:12px;color:var(--mut);margin-bottom:6px">اسم الرتبة</label>' +
+      '<input id="rltitle" type="text" maxlength="30" value="' + E((r && r.title) || "مشرف") + '" aria-label="اسم الرتبة" style="width:100%;padding:12px;border-radius:12px;border:1px solid #26304a;background:#0d1324;color:#e8edf7;font:inherit">';
+    PERM_GROUPS.forEach(function (g) {
+      h += '<header class="sech" style="margin-top:14px"><h2>' + g[0] + '</h2><span class="line"></span></header>';
+      h += g[1].map(function (p) {
+        var on = cur.indexOf(p[0]) >= 0;
+        return '<label class="permrow"><input type="checkbox" data-perm="' + p[0] + '"' + (on ? " checked" : "") + '><span>' + p[1] + '</span></label>';
+      }).join("");
+    });
+    h += '<button class="btn wide" id="saveRole" style="margin-top:14px">حفظ الصلاحيات</button>';
+    if (r) h += '<button class="btn ghost wide" id="delRoleBtn" style="margin-top:8px">إزالة الرتبة</button>';
+    h += '<button class="btn ghost wide" data-go="#/admin" style="margin-top:8px">رجوع</button></section>' + footHTML();
+    return h;
+  }
+  function saveRoleNow() {
+    var uid = S.roleUid; if (!uid || !window.GMA) return;
+    var perms = $$("[data-perm]").filter(function (c) { return c.checked; }).map(function (c) { return c.getAttribute("data-perm"); });
+    var title = (($("#rltitle") || {}).value || "مشرف").trim().slice(0, 30) || "مشرف";
+    GMA.setRole(uid, perms, title).then(function (r) {
+      if (r && r.ok === false) { toast("تعذر الحفظ (رمز " + (r.status || "?") + ")"); return; }
+      toast("اتحفظت الصلاحيات");
+      setScreen("admin");
+    }, function () { toast("مش قادر أوصل للسيرفر"); });
+  }
+  function delRoleNow() {
+    var uid = S.roleUid; if (!uid || !window.GMA) return;
+    if (!window.confirm("إزالة الرتبة؟ العضو هيرجع عضو عادي.")) return;
+    GMA.delRole(uid).then(function () { toast("اتشالت الرتبة"); setScreen("admin"); }, function () { toast("مش قادر أوصل للسيرفر"); });
+  }
+
   function adminWho() {
     if (!(S.auth && S.auth.user) || !window.GMA || !GMA.loadWho) return;
     if (GMA.A.whoTried) return;
@@ -834,6 +882,7 @@
     else if (r === "saved") m.innerHTML = savedHTML();
     else if (r === "me") { m.innerHTML = meHTML(); adminWho(); }
     else if (r === "editprof") { m.innerHTML = editProfHTML(); }
+    else if (r === "roleedit") { m.innerHTML = roleEditHTML(); }
     else if (r === "saved") { m.innerHTML = savedHTML(); }
     else if (r === "chat") { m.innerHTML = '<section class="b" id="chatwrap"></section>'; chatMount(); }
     else if (r === "admin") { m.innerHTML = '<section class="b" id="adminwrap"></section>'; adminMount(); }
@@ -892,10 +941,7 @@
       var m2 = GMA.A.mem.filter(function (x) { return x.id === id; })[0];
       return GMA.setMember(id, { suspended: !(m2 && m2.susp) }).then(function (r) { toast(r && r.ok === false ? "تعذر (رمز " + r.status + ")" : "تم"); done(); });
     }
-    if (a === "role") {
-      var perms = ["approve", "mute", "suspend", "delmsg", "reports", "roomedit", "roompin", "roomclose", "roommembers", "roomdel"];
-      return GMA.setRole(id, perms, "مشرف").then(function (r) { toast(r && r.ok === false ? "تعذر (رمز " + r.status + ")" : "اتعمل مشرف"); done(); });
-    }
+    if (a === "role") { S.roleUid = id; setScreen("roleedit"); return; }
     if (a === "newroom") {
       var nm = ($("#admrname") || {}).value || "", op = !!($("#admropen") || {}).checked;
       if (String(nm).trim().length < 2) { toast("اسم الغرفة قصير"); return; }
@@ -949,7 +995,10 @@
     if (a === "addf") { GMC.addFriend(id).then(function () { GMC.render(box); }); return; }
     if (a === "prof") { GMC.openProfile(id).then(function () { GMC.render(box); }); return; }
     if (a === "rel") { GMC.actRel(id); return; }
-    if (a === "adm") { GMC.adminActOn(GMC.S.viewUid, id); return; }
+    if (a === "adm") {
+      if (id === "role") { S.roleUid = GMC.S.viewUid; setScreen("roleedit"); return; }
+      GMC.adminActOn(GMC.S.viewUid, id); return;
+    }
     if (a === "send") {
       var inp = $("#chatin");
       var txt = inp ? inp.value : "";
@@ -1122,6 +1171,8 @@
     }
     if ((t = el.closest("[data-editprof]"))) { ev.preventDefault(); setScreen("editprof"); return; }
     if ((t = el.closest("#saveProf"))) { ev.preventDefault(); saveProfile(); return; }
+    if (el.id === "saveRole" || el.closest("#saveRole")) { ev.preventDefault(); saveRoleNow(); return; }
+    if (el.id === "delRoleBtn" || el.closest("#delRoleBtn")) { ev.preventDefault(); delRoleNow(); return; }
     if ((t = el.closest("[data-av]"))) {
       ev.preventDefault();
       var avk = t.getAttribute("data-av");
