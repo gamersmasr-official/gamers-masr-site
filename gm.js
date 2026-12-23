@@ -1010,7 +1010,8 @@
         if (!ex.length) return m.link ? '<div class="btnrow" style="margin-top:16px"><a class="btn" href="' + E(m.link) + '" target="_blank" rel="noopener">صفحة المود والتحميل ↗</a></div>' : '';
         var host1 = "";
         try { host1 = new URL(m.link).hostname.toLowerCase().replace(/^www\./, ""); } catch (e2) { host1 = ""; }
-        var all = [{ u: m.link, note: host1 }].concat(ex);
+        var LN = m.linkNotes || {};
+        var all = [{ u: m.link, note: LN[m.link] || host1 }].concat(ex.map(function (x) { return { u: x.u, note: LN[x.u] || x.note }; }));
         return '<div style="margin-top:16px">' + all.map(function (x, i) {
           return '<a href="' + E(x.u) + '" target="_blank" rel="noopener" style="display:block;margin-top:8px;padding:11px 13px;border:1px solid rgba(240,199,94,.35);border-radius:12px;background:rgba(240,199,94,.06);text-decoration:none">' +
             '<div style="font-weight:800;color:var(--gold);font-size:13px">جزء ' + ar(i + 1) + ' ↗</div>' +
