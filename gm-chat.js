@@ -67,19 +67,25 @@
     });
   }
   var NAME = {};
-  try { var _nc = JSON.parse(localStorage.getItem("gmnm") || "{}"); for (var _nk in _nc) if (_nc[_nk] && Date.now() - (_nc[_nk].t || 0) < 43200000) NAME[_nk] = _nc[_nk].n; } catch (e) { }
+  try {
+    var _nc = JSON.parse(localStorage.getItem("gmnm2") || "{}");
+    for (var _nk in _nc) {
+      var _e = _nc[_nk];
+      if (!_e || Date.now() - (_e.t || 0) >= 43200000) continue;
+      var _v = String(_e.n == null ? "" : _e.n).trim();
+      if (!_v || _v.indexOf("@") >= 0 || _v === "عضو") continue;
+      NAME[_nk] = _v;
+    }
+  } catch (e) { }
   function saveNames() {
     var o = {};
     for (var k in NAME) o[k] = { n: NAME[k], t: Date.now() };
-    try { localStorage.setItem("gmnm", JSON.stringify(o)); } catch (e) { }
+    try { localStorage.setItem("gmnm2", JSON.stringify(o)); } catch (e) { }
   }
   function nameOf(uid) {
     if (!uid) return "عضو";
-    if (NAME[uid]) return NAME[uid];
-    var d = S.dir.filter(function (x) { return x.id === uid; })[0];
-    if (d && d.name) { NAME[uid] = d.name; return d.name; }
-    var m = S.members.filter(function (x) { return x.id === uid; })[0];
-    if (m && m.name) { NAME[uid] = m.name; return m.name; }
+    var v = NAME[uid];
+    if (v && String(v).indexOf("@") < 0) return v;
     return "عضو";
   }
   function ensureNames(uids) {
@@ -127,7 +133,7 @@
     S.busy = true;
     var id = newId(), p = convoPath();
     var docPath = p ? p + "/messages/" + id : "messages/" + id;
-    var nm = (u.displayName || u.email || "عضو").slice(0, 40);
+    var nm = String(nameOf(u.uid) || "عضو").slice(0, 40); if (!nm || nm.indexOf("@") >= 0) nm = "عضو";
     var writes = [{
       update: { name: GML.dn(docPath), fields: { uid: GML.sv(u.uid), name: GML.sv(nm), text: GML.sv(text) } },
       updateTransforms: [{ fieldPath: "ts", setToServerValue: "REQUEST_TIME" }],
@@ -248,6 +254,16 @@
   function listHTML() {
     var u = GML.current();
     if (S.viewUid) return profileHTML();
+    if (u) {
+      var _need = [];
+      (S.dms || []).forEach(function (d) { (d.users || []).forEach(function (x) { if (x !== u.uid) _need.push(x); }); });
+      (S.friends || []).forEach(function (f) { _need.push(f.from === u.uid ? f.to : f.from); });
+      if (_need.length) {
+        ensureNames(_need).then(function (ch) {
+          if (ch) { var _b = document.getElementById("chatwrap"); if (_b && !S.viewUid) render(_b); }
+        });
+      }
+    }
     if (!u) return '<div class="empty">سجّل دخولك من «حسابي» الأول عشان تدخل الشات.</div>';
     var h = "";
     if (S.err) h += '<div class="autherr">' + esc(S.err) + '</div>';
@@ -298,7 +314,7 @@
     S.msgs.forEach(function (m) {
       var me = u && m.uid === u.uid;
       h += '<div class="cm' + (me ? " me" : "") + '">' +
-        (me ? "" : '<span class="cmn">' + esc(nameOf(m.uid) || m.name || "") + '</span>') +
+        (me ? "" : '<span class="cmn">' + esc(nameOf(m.uid)) + '</span>') +
         '<div class="cmb">' + esc(m.text || "") + '</div>' +
         '<span class="cmt">' + fmt(m.ts) + '</span></div>';
     });
