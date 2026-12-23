@@ -847,7 +847,7 @@
       var _v = S.viewUid; S.viewUid = "";
       var _left = listHTML();
       S.viewUid = _v;
-      mount.innerHTML = '<section class="b chatwrap"><div class="chat2col"><div class="chatcol">' + _left + '</div>' +
+      mount.innerHTML = '<section class="b chatwrap"><div class="chat2col"><div class="chatcol"><header class="chatcolh">المحادثات</header>' + _left + '</div>' +
         '<div class="chatcol2">' + (S.passRoom ? passHTML() : (S.viewUid ? profileHTML() : convoHTML())) + '</div></div></section>';
     } else {
       mount.innerHTML = '<section class="b chatwrap">' + (S.passRoom ? passHTML() : (S.viewUid ? profileHTML() : (S.room || S.dm ? convoHTML() : listHTML()))) + '</section>';
