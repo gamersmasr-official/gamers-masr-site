@@ -69,13 +69,15 @@
         if (MOD_LINK_BLOCK.test(host)) continue;
         if (seen[u]) continue;
         seen[u] = 1;
+        var lead = line.slice(0, mm.index);
+        var kind = /خيار|بديل|mirror|alternat/i.test(lead) ? "alt" : "part";
         var note = line.slice(mm.index + mm[0].length)
           .replace(/https?:\/\/\S+/g, " ")
           .replace(/[\s.,،;:|\-–]+$/, "").replace(/^[\s.,،;:|\-–]+/, "").trim();
         var size = (line.match(/\d+(?:[.,]\d+)?\s?(?:MB|GB|KB)/i) || [])[0];
         if (!note) note = host;
         if (size && note.toLowerCase().indexOf(size.toLowerCase()) < 0) note += " · " + size;
-        out.push({ u: u, note: note });
+        out.push({ u: u, note: note, kind: kind });
       }
     });
     return out;
@@ -86,6 +88,7 @@
       .replace(/[0-9٠-٩]+\)\s*https?:\/\/\S+/g, " ");
     return cleanDesc(s)
       .replace(/(?:روابط تحميل إضافية|رابط التحميل|روابط التحميل):?/g, " ")
+      .replace(/(^|\s)خيار\s*[0-9٠-٩]+\s*:\s*/g, " ")
       .replace(/\s+/g, " ").trim();
   }
   var ALIAS = {
@@ -1086,9 +1089,15 @@
         var alts = (m.alts && m.alts.length) ? m.alts : [];
         function hostOf(u) { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ""); } catch (e2) { return ""; } }
         var rows = [];
-        if (ex.length) {
+        var parts = ex.filter(function (x) { return x.kind !== "alt"; });
+        var mirr = ex.filter(function (x) { return x.kind === "alt"; });
+        if (parts.length) {
           rows.push({ label: "جزء " + ar(1), u: m.link, note: LN[m.link] || hostOf(m.link) });
-          ex.forEach(function (x, i) { rows.push({ label: "جزء " + ar(i + 2), u: x.u, note: LN[x.u] || x.note }); });
+          parts.forEach(function (x, i) { rows.push({ label: "جزء " + ar(i + 2), u: x.u, note: LN[x.u] || x.note }); });
+          mirr.forEach(function (x, i) { rows.push({ label: "لينك بديل " + ar(i + 1), u: x.u, note: LN[x.u] || x.note }); });
+        } else if (mirr.length) {
+          rows.push({ label: "التحميل الأساسي", u: m.link, note: LN[m.link] || hostOf(m.link) });
+          mirr.forEach(function (x, i) { rows.push({ label: "لينك بديل " + ar(i + 1), u: x.u, note: LN[x.u] || x.note }); });
         } else if (alts.length) {
           rows.push({ label: "التحميل الأساسي", u: m.link, note: LN[m.link] || hostOf(m.link) });
           alts.forEach(function (a, i) { rows.push({ label: "لينك بديل " + ar(i + 1), u: a.u, note: (LN[a.u] || a.note || hostOf(a.u)) }); });
