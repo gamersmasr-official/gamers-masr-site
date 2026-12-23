@@ -603,7 +603,7 @@
     if (v.length > 40) return bad("الاسم أطول من ٤٠ حرف.");
     if (err) { err.style.display = "none"; }
     var uid = S.auth.user.uid;
-    GML.commit([{ update: { name: GML.dn("users/" + uid), fields: { name: GML.sv(v) } }, updateMask: { fieldPaths: ["name"] } }]).then(function (r) {
+    GML.fs("PATCH", "/users/" + uid + "?updateMask.fieldPaths=name", { fields: { name: GML.sv(v) } }).then(function (r) {
       if (!r.ok) return bad("تعذر الحفظ (رمز " + r.status + ") — جرّب تاني.");
       if (!S.auth.mem) S.auth.mem = {};
       if (!S.auth.mem.profile) S.auth.mem.profile = {};
