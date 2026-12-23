@@ -10,7 +10,7 @@
   /* ---------------- state ---------------- */
   var S = {
     posts: [], mods: [], progs: [],
-    covers: {}, mcovers: {}, thumbs: {}, ex: {}, photos: {}, theme: {},
+    covers: {}, mcovers: {}, thumbs: {}, ex: {}, photos: {}, theme: {}, mtu: null,
     cat: "", q: "", screen: "home", backTo: "#/home",
     ny: false, saved: [], ready: false, loading: null, depth: 0, photos2: {}, games: {},
     gtype: "", catalogGames: [], roleUid: "",
@@ -238,7 +238,10 @@
     return '<article class="mcard">' +
       '<a class="cardlink" href="#/m/' + encodeURIComponent(m.id) + '">' +
       (src ? '<div class="mcov"><img src="' + E(src) + '" alt="' + E(m.title) + '" loading="lazy" decoding="async"></div>' : '') +
-      '<div class="mbody"><span class="mtag">' + E(m.game || "مود") + '</span>' +
+      '<div class="mbody"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">' +
+      '<span class="mtag" style="margin-bottom:0">' + E(m.game || "مود") + '</span>' +
+      (String(m.tu || "").trim() ? '<span class="mtag" style="margin-bottom:0;color:var(--gold);border-color:rgba(240,199,94,.42);background:rgba(240,199,94,.10)">TU ' + E(String(m.tu).trim()) + '</span>' : '') +
+      '</div>' +
       '<h3>' + E(m.title) + '</h3>' +
       (cleanDesc(m.desc) ? '<p class="mdesc">' + E(dek(cleanDesc(m.desc), 110)) + '</p>' : '') +
       '</div></a></article>';
@@ -582,13 +585,36 @@
       '<input id="mq" type="search" placeholder="دوّر على مود أو لعبة…" value="' + E(S.q) + '" aria-label="بحث في المودات"></div>';
     h += '<div class="chips" data-xscroll style="padding-inline:0"><button data-game="" class="' + (S.cat ? "" : "on") + '">الكل</button>';
     gl.forEach(function (g) { h += '<button data-game="' + E(g) + '" class="' + (S.cat === g ? "on" : "") + '">' + E(g) + '</button>'; });
-    h += '</div></section><section class="b sec"><div class="grid" id="modGrid">' + modsGrid() + '</div></section>';
+    h += '</div>';
+    var _mlist = S.mods.filter(function (m) { return !S.cat || (m.game || "مود") === S.cat; });
+    h += tuChipsHTML(_mlist, S.mtu, "data-mtu");
+    h += '</section><section class="b sec"><div class="grid" id="modGrid">' + modsGrid() + '</div></section>';
     return h;
+  }
+  function tuValues(list) {
+    var tus = [];
+    list.forEach(function (m) { var t = String(m.tu || "").trim(); if (tus.indexOf(t) < 0) tus.push(t); });
+    tus.sort(function (a, b) { return a < b ? 1 : -1; });
+    return tus;
+  }
+  function tuChipsHTML(list, sel, attr) {
+    var tus = tuValues(list);
+    var cnt = function (t) { return list.filter(function (m) { return String(m.tu || "").trim() === t; }).length; };
+    var a = attr || "data-mtu";
+    var h = '<div class="chips" data-xscroll style="padding-inline:0">' +
+      '<button ' + a + '="__all" class="' + (sel == null ? "on" : "") + '">الكل (' + ar(list.length) + ')</button>';
+    tus.forEach(function (t) {
+      var key = t ? t : "__none";
+      h += '<button ' + a + '="' + E(key) + '" class="' + (sel === t && sel != null ? "on" : "") + '">' +
+        (t ? "TU " + E(t) : "بدون إصدار") + ' (' + ar(cnt(t)) + ')</button>';
+    });
+    return h + '</div>';
   }
   function modsGrid() {
     var q = nz(S.q);
     var list = S.mods.filter(function (m) {
       if (S.cat && (m.game || "مود") !== S.cat) return false;
+      if (S.mtu != null && String(m.tu || "").trim() !== S.mtu) return false;
       if (!q) return true;
       return nz(m.title + " " + m.game + " " + m.desc).indexOf(q) >= 0;
     });
@@ -1397,6 +1423,14 @@
         g.outerHTML = '<div class="grid" id="latestGrid">' + ps.slice(0, n0).map(cardHTML).join("") +
           moreBtn("home", ps.length - n0) + '</div>';
       }
+      return;
+    }
+    if ((t = el.closest("[data-mtu]"))) {
+      ev.preventDefault();
+      var _mv = t.getAttribute("data-mtu") || "__all";
+      S.mtu = (_mv === "__all") ? null : (_mv === "__none" ? "" : _mv);
+      var _mm = $("#main");
+      if (_mm) { _mm.innerHTML = modsHTML(); renderTabs(); syncChrome(); }
       return;
     }
     if ((t = el.closest("[data-gtu]"))) {
