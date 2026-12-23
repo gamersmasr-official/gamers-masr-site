@@ -1187,3 +1187,9 @@ body.ny .nyband{display:flex}
 @keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}
 #rectime{font-variant-numeric:tabular-nums;color:#e6b95c;font-size:13px;min-width:40px;text-align:center}
 .cmaudio{max-width:100%;height:34px;margin-top:6px;display:block}
+
+/* تنبيه الاسم الناقص */
+.namebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#1a1530;border:1px solid #4a3a6a;border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.namebar b{color:#e6b95c;font-size:13px}
+.namebar span{font-size:12px;color:#b9c6e0;flex:1 1 140px}
+.admchips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}

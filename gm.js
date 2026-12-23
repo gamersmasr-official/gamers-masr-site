@@ -767,6 +767,15 @@
     return "عضو منذ " + mons[d.getMonth()] + " " + ar(d.getFullYear());
   }
 
+  function needName() {
+    var a = S.auth; if (!a || !a.user) return false;
+    var pf = (a.mem && a.mem.profile) || {};
+    var nm = String(pf.name || "").trim();
+    if (nm.length >= 2) return false;
+    var dn = String(a.user.displayName || "").trim();
+    if (dn.length >= 2 && dn.indexOf("@") < 0) return false;
+    return true;
+  }
   function authHTML() {
     var a = S.auth || {}, u = a.user;
     if (u) {
@@ -779,6 +788,7 @@
         '<div style="display:flex;gap:8px;margin:-2px 0 12px">' +
         '<button class="btn ghost" data-editprof="1">تعديل الملف الشخصي</button>' +
         '</div>' +
+        (needName() ? '<div class="namebar"><b>كمّل اسمك</b><span>الاسم بيظهر للأعضاء في الشات والمنشورات.</span><button class="btn sm" data-editprof="1">كمّل اسمك</button></div>' : '') +
         (a.err ? '<div class="autherr">' + E(a.err) + '</div>' : '') +
       memHTML() +
         '<button class="btn ghost wide" data-auth="out" style="margin-top:10px">تسجيل خروج</button>';
@@ -1107,6 +1117,7 @@
     }
     if (a === "roomdel") return GMA.delRoom(id).then(function () { toast("اتمسحت"); done(); });
     if (a === "closerpt") return GMA.closeReport(id).then(function () { toast("اتقفل البلاغ"); done(); });
+    if (a === "noname") { GMA.A.noname = !GMA.A.noname; return done(); }
     if (a === "post") {
       if (window.GMA && GMA.sec) { GMA.sec(2); var _b = $("#adminwrap"); if (_b) GMA.render(_b); }
       return;
@@ -1241,6 +1252,12 @@
     GML.membership().then(function (m) {
       S.auth.mem = m || { state: "error" };
       S.auth.memBusy = false;
+      if (needName() && !S.nameAsked) {
+        S.nameAsked = true;
+        toast("كمّل اسمك الأول — بيظهر للأعضاء");
+        setScreen("editprof");
+        return;
+      }
       if (S.screen === "me") setScreen("me");
     });
   }

@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   if (window.GMA) return;
-  var A = { adm: false, role: null, mem: [], reqs: [], rooms: [], roles: {}, rpts: [], dir: [], sec: 0, ready: false, err: "" };
+  var A = { adm: false, role: null, mem: [], reqs: [], rooms: [], roles: {}, rpts: [], dir: [], sec: 0, ready: false, err: "", noname: false };
   var esc = function (s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   };
@@ -136,11 +136,16 @@
         }).join("")
         : '<div class="empty">مفيش طلبات.</div>';
     }
+    var noNm = A.mem.filter(function (m) { return !String(m.name || "").trim(); });
     h += '<header class="sech" style="margin-top:16px"><h2>الأعضاء (' + ar(A.mem.length) + ')</h2><span class="line"></span></header>';
-    h += A.mem.map(function (m) {
+    h += '<div class="admchips"><button class="btn ' + (A.noname ? "ghost " : "") + 'sm" data-adm="noname">' + (A.noname ? "كل الأعضاء" : "مفيش اسم (" + ar(noNm.length) + ")") + '</button></div>';
+    var list = A.noname ? noNm : A.mem;
+    if (!list.length) h += '<div class="empty">' + (A.noname ? "كل الأعضاء عندهم اسم." : "مفيش أعضاء.") + '</div>';
+    h += list.map(function (m) {
       var st = m.susp ? "موقوف" : (m.chat ? "نشط" : "مكتوم");
       var role = A.roles[m.id] ? (A.roles[m.id].title || "مشرف") : "";
-      return '<div class="admcard"><div class="admline"><b>' + esc(m.name) + '</b><span class="pill' + (m.susp ? " bad" : (m.chat ? "" : " warn")) + '">' + st + '</span>' +
+      var nm = String(m.name || "").trim();
+      return '<div class="admcard"><div class="admline"><b>' + esc(nm || "بدون اسم") + '</b>' + (nm ? "" : '<span class="pill bad">بدون اسم</span>') + '<span class="pill' + (m.susp ? " bad" : (m.chat ? "" : " warn")) + '">' + st + '</span>' +
         (role ? '<span class="pill">' + esc(role) + '</span>' : '') + '</div>' +
         '<div class="admbtns">' +
         (PM("mute") ? '<button class="btn ghost sm" data-adm="mute" data-id="' + esc(m.id) + '">' + (m.chat ? "كتم" : "فتح الكتابة") + '</button>' : '') +
