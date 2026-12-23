@@ -171,14 +171,12 @@
     };
   }
 
-  window.GMMODA.menuAction = menuAction;
-  window.GMMODA.openForm = openForm;
-  window.GMMODA.closeSheet = closeSheet;
 
   window.GMMODA = {
     owner: owner, load: load, saveDoc: saveDoc, setFlag: setFlag, refresh: refresh,
     addOrEdit: function (kind, mod) { return saveDoc(kind === "mods" ? "mods_ov" : "posts_ov", mod.id, mod); },
-    coll: coll
+    coll: coll,
+    menuAction: menuAction, openForm: openForm, closeSheet: closeSheet
   };
   setTimeout(function () { try { load(); } catch (e) { } }, 1200);
 })();
