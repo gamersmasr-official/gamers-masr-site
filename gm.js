@@ -14,7 +14,7 @@
     cat: "", q: "", screen: "home", backTo: "#/home",
     ny: false, saved: [], ready: false, loading: null, depth: 0, photos2: {}, games: {},
     auth: { user: null, err: "", busy: false, mode: "in", ready: false, mem: null, memBusy: false },
-    shown: { home: 18, mods: 40, progs: 40 }
+    shown: { home: 18, mods: 40, progs: 40, games: 40 }
   };
   try { S.saved = JSON.parse(localStorage.getItem("gm_saved") || "[]") || []; } catch (e) { S.saved = []; }
 
@@ -369,6 +369,30 @@
   }
 
   /* ---------------- mods / progs / saved / me / search ---------------- */
+  function gamesList() {
+    return orderFeed(allPosts().filter(function (p) { return catOf(p) === "ألعاب"; }));
+  }
+  function gamesGridHTML() {
+    var ps = gamesList(), n = S.shown.games || 40;
+    if (!ps.length) return '<div class="empty">مفيش أخبار ألعاب دلوقتي.</div>';
+    return ps.slice(0, n).map(cardHTML).join("") + moreBtn("games", ps.length - n);
+  }
+  function gamesScreenHTML() {
+    var ps = gamesList();
+    return '<section class="b sec"><header class="sech"><span class="num">٠٢</span><h2>ألعاب</h2><span class="line"></span>' +
+      '<span class="pill">' + ar(ps.length) + ' خبر</span></header>' +
+      '<div class="grid" id="gamesGrid">' + gamesGridHTML() + '</div></section>';
+  }
+  function adminWho() {
+    if (!(S.auth && S.auth.user) || !window.GMA || !GMA.loadWho) return;
+    if (GMA.A.whoTried) return;
+    GMA.A.whoTried = true;
+    var p = GMA.loadWho();
+    if (p && p.then) p.then(function () {
+      if (S.screen === "me") { var mm = $("#main"); if (mm) mm.innerHTML = meHTML(); renderTabs(); syncChrome(); }
+    }, function () {});
+  }
+
   function modsHTML() {
     var games = {};
     S.mods.forEach(function (m) { var g = m.game || "مود"; games[g] = 1; });
@@ -633,15 +657,20 @@
   function setScreen(r) {
     S.screen = r;
     S.cat = "";
-    S.shown = { home: 18, mods: 40, progs: 40 };
+    S.shown = { home: 18, mods: 40, progs: 40, games: 40 };
     S.q = "";
     var m = $("#main");
-    if (r === "games") { S.cat = "ألعاب"; S.screen = "home"; r = "home"; }
+    if (r === "games") {
+      S.screen = "games"; S.cat = "ألعاب";
+      m.innerHTML = gamesScreenHTML();
+      renderTabs(); window.scrollTo(0, 0); syncChrome();
+      return;
+    }
     if (r === "home") m.innerHTML = homeHTML();
     else if (r === "mods") m.innerHTML = modsHTML();
     else if (r === "progs") m.innerHTML = progsHTML();
     else if (r === "saved") m.innerHTML = savedHTML();
-    else if (r === "me") m.innerHTML = meHTML();
+    else if (r === "me") { m.innerHTML = meHTML(); adminWho(); }
     else if (r === "chat") { m.innerHTML = '<section class="b" id="chatwrap"></section>'; chatMount(); }
     else if (r === "admin") { m.innerHTML = '<section class="b" id="adminwrap"></section>'; adminMount(); }
     else if (r === "search") m.innerHTML = searchHTML();
@@ -909,6 +938,7 @@
       if (k === "home") { var lg = $("#latestGrid"); if (lg) lg.outerHTML = latestGridHTML(); }
       if (k === "mods") { var mg2 = $("#modGrid"); if (mg2) mg2.innerHTML = modsGrid(); }
       if (k === "progs") { var pg2 = $("#progGrid"); if (pg2) pg2.innerHTML = progsGrid(); }
+      if (k === "games") { var gg2 = $("#gamesGrid"); if (gg2) gg2.innerHTML = gamesGridHTML(); }
       syncChrome();
       return;
     }
