@@ -335,7 +335,7 @@
       '<b>جيمرز مصر — المجلة</b>' +
       '<div>مجلة عربية للجيمنج: أخبار، رياضة، مراجعات، مودات جاهزة، وبرامج وأدوات مختارة.</div>' +
       '<div class="fl"><a data-go="#/me">حسابي</a><a data-go="#/saved">محفوظاتي</a><a data-go="#/search">بحث</a>' +
-      '<a href="index.html">النسخة الكاملة</a></div>' +
+      '<a href="old.html">النسخة الكاملة</a></div>' +
       '<div class="fl soc">' +
       '<a href="https://youtube.com/@GamersMasrOfficial" target="_blank" rel="noopener">يوتيوب</a>' +
       '<a href="https://t.me/GamersMasrOfficial" target="_blank" rel="noopener">تيليجرام</a>' +
@@ -487,7 +487,7 @@
       '<button class="rowlink" data-go="#/saved"><span>محفوظاتي</span><span class="rv">' + ar(savedN) + ' ‹</span></button>' +
       '<button class="rowlink" id="nyRow"><span>مود ' + E((S.theme && S.theme.label) || "راس السنة") + '</span><span class="rv">' + (S.ny ? "مفتوح" : "مقفول") + ' ‹</span></button>' +
       '<button class="rowlink" id="btnReload"><span>تحديث بيانات المجلة</span><span class="rv">↻</span></button>' +
-      '<a class="rowlink" href="index.html"><span>النسخة الكاملة (الدخول، الشات، التحميلات)</span><span class="rv">↗</span></a>' +
+      '<a class="rowlink" href="old.html"><span>النسخة الكاملة (الدخول، الشات، التحميلات)</span><span class="rv">↗</span></a>' +
       '</section>' + footHTML();
   }
 
@@ -690,7 +690,7 @@
     var u = S.auth && S.auth.user;
     if (!u) { box.innerHTML = '<div class="empty">سجّل دخولك من «حسابي» الأول عشان تدخل الشات.</div>'; return; }
     box.innerHTML = '<div class="empty">بنحمّل الشات…</div>';
-    Promise.all([GMC.loadRooms(), GMC.loadDms(), GMC.loadMembers(), GMC.loadFriends()]).then(function () {
+    Promise.all([GMC.loadRooms(), GMC.loadDms(), GMC.loadFriends()]).then(function () {
       GMC.render(box);
       GMC.startPoll(function () {
         if (!GMC.inConvo()) return;
