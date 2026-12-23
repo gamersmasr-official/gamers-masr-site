@@ -975,7 +975,7 @@
         (function () {
           var list = (m.imgs && m.imgs.length) ? m.imgs : (m.img ? [m.img] : []);
           if (!list.length) return '';
-          if (list.length === 1) return '<img class="cmimg" src="' + String(list[0]).replace(/"/g, "&quot;") + '" data-full="' + String(list[0]).replace(/"/g, "&quot;") + '" alt="صورة">';
+          if (list.length === 1) return '<img class="cmimg" src="' + String(list[0]).replace(/"/g, "&quot;") + '" data-full="' + String(list[0]).replace(/"/g, "&quot;") + '" alt="صورة" onerror="this.style.display=\'none\';if(this.nextElementSibling)this.nextElementSibling.style.display=\'inline-block\'"><a class="chatnote" href="' + String(list[0]).replace(/"/g, "&quot;") + '" target="_blank" rel="noopener" style="display:none">فتح الصورة ↗</a>';
           return '<div class="cmgrid">' + list.map(function (u2) {
             return '<img class="cmimg g" src="' + String(u2).replace(/"/g, "&quot;") + '" data-full="' + String(u2).replace(/"/g, "&quot;") + '" alt="صورة">';
           }).join("") + '</div>';
@@ -1344,19 +1344,20 @@
       if (D.passRemove) { patch.passHash = ""; patch.prot = false; n += 2; }
       function finish(passHash) {
         if (passHash) { patch.passHash = passHash; patch.prot = true; n += 2; }
-        if (!n) { note("مفيش تغييرات"); dirty = false; return Promise.resolve(true); }
+        if (!n) { note("مفيش تغييرات"); if (window.GM && GM.toast) GM.toast("مفيش تغييرات"); dirty = false; return Promise.resolve(true); }
         return roomPatch(rid, patch).then(function (x) {
-          if (!x || x.ok === false) { note("تعذر الحفظ (رمز " + ((x && x.status) || "?") + ") — الشاشة مفتوحة، جرّب تاني", true); return false; }
+          if (!x || x.ok === false) { note("تعذر الحفظ (رمز " + ((x && x.status) || "?") + ") — الشاشة مفتوحة، جرّب تاني", true); if (window.GM && GM.toast) GM.toast("تعذر الحفظ — جرّب تاني"); return false; }
           dirty = false;
           D.passNew = ""; D.passRemove = false;
           return loadRooms().then(function () {
             r0 = roomById(rid) || r0;
-            note("تم الحفظ");
+            note("تم الحفظ ✓");
+            if (window.GM && GM.toast) GM.toast("اتحفظ ✓");
             paint();
             if (S.room === rid) { var b = document.getElementById("chatwrap"); if (b) { var ct = b.querySelector("#chatmsgs"); var st = ct ? ct.scrollTop : 0; render(b); var c2 = b.querySelector("#chatmsgs"); if (c2) c2.scrollTop = st; } }
             return true;
           });
-        }).catch(function () { note("تعذر الحفظ — جرّب تاني", true); return false; });
+        }).catch(function () { note("تعذر الحفظ — جرّب تاني", true); if (window.GM && GM.toast) GM.toast("تعذر الحفظ — جرّب تاني"); return false; });
       }
       if (D.passNew) {
         if (D.passNew.length < 4) { note("الباسورد ٤ حروف على الأقل", true); return Promise.resolve(false); }
