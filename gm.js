@@ -65,7 +65,7 @@
     return out;
   }
   function cleanDescMod(t) {
-    var s = String(t || "")
+    var s = String(t || "").split("روابطنا الرسمية")[0]
       .replace(/(^|\n)\s*[0-9٠-٩]+\)\s*https?:\/\/\S+/g, "")
       .replace(/[0-9٠-٩]+\)\s*https?:\/\/\S+/g, " ");
     return cleanDesc(s)
