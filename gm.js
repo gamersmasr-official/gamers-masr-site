@@ -376,11 +376,15 @@
   }
   var GTYPES = [["", "الكل"], ["free", "مجاني"], ["paid", "مدفوع"], ["store", "متاجر"], ["subscription", "اشتراكات"], ["news", "أخبار الألعاب"]];
   function catGames() { return (S.catalogGames || []); }
+  var GTYPE_AR = { free: "مجاني", paid: "مدفوع", store: "متجر", subscription: "اشتراك" };
   function catGameCard(g) {
-    return '<a class="mzmc gcard" href="' + E(g.url || "#") + '" target="_blank" rel="noopener" style="display:block;text-decoration:none">' +
-      '<div class="mzmb"><h4>' + E(g.name || "") + '</h4>' +
-      (g.store ? '<div style="font-size:11px;color:var(--acc);margin-bottom:4px">' + E(g.store) + '</div>' : '') +
-      '<p style="font-size:12px;color:var(--mut);line-height:1.7;margin:0">' + E((g.desc || "").slice(0, 150)) + '</p></div></a>';
+    var nm = g.name || "";
+    return '<article class="pcard">' +
+      '<a class="cardlink" href="' + E(g.url || "#") + '" target="_blank" rel="noopener" style="display:flex;gap:11px;min-width:0;width:100%">' +
+      '<span class="pico">' + E(String(nm).slice(0, 2)) + '</span>' +
+      '<span class="pbody"><h3>' + E(nm) + '</h3>' +
+      (g.desc ? '<span class="pdesc" style="display:-webkit-box">' + E(dek(g.desc, 110)) + '</span>' : '') +
+      '<span class="pmeta">' + E([g.store, GTYPE_AR[g.type]].filter(Boolean).join(" · ")) + '</span></span></a></article>';
   }
   function gamesGridHTML() {
     if (S.gtype === "news") {

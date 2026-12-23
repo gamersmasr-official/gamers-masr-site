@@ -366,9 +366,10 @@ main{display:block;padding-top:14px;padding-bottom:18px}
 /* شرائح الأقسام */
 .chips{
   display:flex;
+  flex-wrap:wrap;
   gap:7px;
   padding:0 var(--pad) 2px;
-  overflow-x:auto;
+  overflow-x:visible;
   overscroll-behavior-x:contain;
   scrollbar-width:none;
   -webkit-overflow-scrolling:touch;
