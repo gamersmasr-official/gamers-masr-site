@@ -810,7 +810,7 @@
     h += '</div>';
     var me = u ? u.uid : "";
     var roomObj = S.room ? (S.rooms.filter(function (r) { return r.id === S.room; })[0] || {}) : null;
-    var inRoom = !roomObj || (roomObj.members || []).indexOf(me) >= 0 || roomMgr();
+    var inRoom = !roomObj || roomObj.open === true || (roomObj.members || []).indexOf(me) >= 0 || canManage(roomObj);
     var locked = !!(roomObj && roomObj.locked);
     if (!u) {
       h += '<div class="chatnote">سجّل دخولك عشان تكتب.</div>';
