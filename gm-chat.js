@@ -40,10 +40,11 @@
 
   function loadRooms() {
     var u = GML.current(); if (!u) return Promise.resolve();
-    return q("rooms", { ac: ["members", u.uid], lim: 50, order: "createdAt", dir: "ASCENDING" }).then(function (a) {
-      return q("rooms", { eqb: ["open", true], lim: 50, order: "createdAt", dir: "ASCENDING" }).then(function (b) {
+    return q("rooms", { ac: ["members", u.uid], lim: 50 }).then(function (a) {
+      return q("rooms", { eqb: ["open", true], lim: 50 }).then(function (b) {
         var seen = {}, out = [];
         (a.rows || []).concat(b.rows || []).forEach(function (r) { if (!seen[r.id]) { seen[r.id] = 1; out.push(r); } });
+        out.sort(function (x, y) { return String(x.createdAt || "") < String(y.createdAt || "") ? -1 : 1; });
         S.rooms = out; S.err = a.ok || b.ok ? "" : "تعذر تحميل الغرف (" + (a.status || b.status) + ")";
       });
     });
@@ -74,11 +75,17 @@
   function addFriend(to) {
     var u = GML.current(); if (!u || !to) return Promise.resolve(false);
     var id = u.uid + "_" + to;
-    return GML.fs("PATCH", "/friends/" + id, { fields: { from: GML.sv(u.uid), to: GML.sv(to), status: GML.sv("pending"), ts: { timestampValue: new Date().toISOString() } } })
-      .then(function (r) { return r.ok ? loadFriends().then(function () { return true; }) : false; });
+    return GML.commit([{
+      update: { name: GML.dn("friends/" + id), fields: { from: GML.sv(u.uid), to: GML.sv(to), status: GML.sv("pending") } },
+      currentDocument: { exists: false }
+    }]).then(function (r) {
+      if (!r.ok) { S.err = "تعذر إرسال طلب الصداقة (" + r.status + ")"; return false; }
+      return loadFriends().then(function () { return true; });
+    });
   }
   function loadMembers() {
-    return q("members", { lim: 60 }).then(function (r) { S.members = r.rows || []; });
+    return q("members", { lim: 60 }).then(function (r) { S.members = r.rows || []; })
+      .catch(function () { S.members = []; });
   }
   function loadMsgs() {
     var p = convoPath();
@@ -88,18 +95,32 @@
       S.err = "";
     });
   }
+  function newId() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
   function send(text) {
     var u = GML.current(); if (!u || S.busy) return Promise.resolve(false);
     text = String(text || "").trim().slice(0, 500);
     if (!text) return Promise.resolve(false);
     S.busy = true;
-    var p = convoPath();
-    var doc = { fields: { uid: GML.sv(u.uid), name: GML.sv((u.displayName || u.email || "عضو").slice(0, 40)), text: GML.sv(text), ts: { timestampValue: new Date().toISOString() } } };
-    return GML.fs("POST", "/" + p + "/messages", doc).then(function (r) {
+    var id = newId(), p = convoPath();
+    var docPath = p ? p + "/messages/" + id : "messages/" + id;
+    var nm = (u.displayName || u.email || "عضو").slice(0, 40);
+    var writes = [{
+      update: { name: GML.dn(docPath), fields: { uid: GML.sv(u.uid), name: GML.sv(nm), text: GML.sv(text) } },
+      updateTransforms: [{ fieldPath: "ts", setToServerValue: "REQUEST_TIME" }],
+      currentDocument: { exists: false }
+    }];
+    if (S.dm) {
+      var us = (S.dm.split("_") || []).slice(0, 2);
+      writes.push({
+        update: { name: GML.dn("dms/" + S.dm), fields: { users: { arrayValue: { values: us.map(function (x) { return GML.sv(x); }) } } } },
+        updateTransforms: [{ fieldPath: "upd", setToServerValue: "REQUEST_TIME" }]
+      });
+    }
+    return GML.commit(writes).then(function (r) {
       S.busy = false;
-      if (!r.ok) { S.err = "تعذر إرسال الرسالة (" + r.status + ")"; return false; }
+      if (!r.ok) { S.err = "تعذر إرسال الرسالة (رمز " + r.status + ")"; return false; }
       return loadMsgs().then(function () { return true; });
-    });
+    }).catch(function () { S.busy = false; S.err = "تعذر الإرسال"; return false; });
   }
   function startPoll(fn) {
     stopPoll();
@@ -172,8 +193,17 @@
         '<span class="cmt">' + fmt(m.ts) + '</span></div>';
     });
     h += '</div>';
-    h += '<div class="chatform"><input id="chatin" type="text" maxlength="500" placeholder="اكتب رسالة…" aria-label="رسالة">' +
-      '<button class="chatsend" data-chat="send"' + (S.busy ? " disabled" : "") + '>إرسال</button></div>';
+    var me = u ? u.uid : "";
+    var roomObj = S.room ? (S.rooms.filter(function (r) { return r.id === S.room; })[0] || {}) : null;
+    var inRoom = !roomObj || (roomObj.members || []).indexOf(me) >= 0;
+    if (!u) {
+      h += '<div class="chatnote">سجّل دخولك عشان تكتب.</div>';
+    } else if (!inRoom) {
+      h += '<div class="chatnote">الكتابة في الغرفة دي للأعضاء بس — اطلب الانضمام من الإدارة.</div>';
+    } else {
+      h += '<div class="chatform"><input id="chatin" type="text" maxlength="500" placeholder="اكتب رسالة…" aria-label="رسالة">' +
+        '<button class="chatsend" data-chat="send"' + (S.busy ? " disabled" : "") + '>إرسال</button></div>';
+    }
     return h;
   }
 
@@ -188,8 +218,7 @@
     var u = GML.current(); if (!u || !uid) return Promise.resolve();
     var id = [u.uid, uid].sort().join("_");
     S.dm = id; S.room = ""; S.msgs = []; S.err = "";
-    return GML.fs("PATCH", "/dms/" + id, { fields: { users: { arrayValue: { values: [GML.sv(u.uid), GML.sv(uid)] } }, upd: { timestampValue: new Date().toISOString() } } })
-      .then(function () { return loadMsgs(); });
+    return loadMsgs();
   }
 
   function openRoom(id) { S.room = id || ""; S.dm = ""; S.msgs = []; S.err = ""; return loadMsgs(); }
