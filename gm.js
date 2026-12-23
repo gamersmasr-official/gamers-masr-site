@@ -53,12 +53,17 @@
       return !/^\s*#/.test(l) && !/^\s*(🔗|https?:)/i.test(l);
     }).join(" ").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
   }
+  var MOD_LINK_BLOCK = /(^|\.)(gamersmasrofficial\.blogspot\.com|youtube\.com|youtu\.be|instagram\.com|t\.me|telegram\.me|facebook\.com|fb\.com|discord\.gg|discord\.com|twitter\.com|x\.com)$/i;
   function modExtraLinks(desc, main) {
-    var out = [], seen = {}, mm, s = String(desc || "");
+    var out = [], seen = {}, mm;
+    var s = String(desc || "").split("روابطنا الرسمية")[0];
     var re = /https?:\/\/[^\s<>"'()\]]+/g;
     while ((mm = re.exec(s))) {
       var u = mm[0].replace(/[.,،;:]+$/, "");
       if (main && u === main) continue;
+      var host = "";
+      try { host = new URL(u).hostname.toLowerCase(); } catch (e) { continue; }
+      if (MOD_LINK_BLOCK.test(host)) continue;
       if (seen[u]) continue;
       seen[u] = 1; out.push(u);
     }
