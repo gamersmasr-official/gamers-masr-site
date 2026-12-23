@@ -135,10 +135,10 @@
   function loadRooms() {
     var u = GML.current(); if (!u) return Promise.resolve();
     return q("rooms", { ac: ["members", u.uid], lim: 50 }).then(function (a) {
-      return Promise.all([q("rooms", { eqb: ["open", true], lim: 50 }), q("rooms", { eqb: ["prot", true], lim: 50 })]).then(function (arr) {
-        var b = arr[0], c = arr[1];
+      // الغرفة الخاصة تفضل مخفية عن غير المضافين (حتى لو عليها باسورد) — الباسورد طبقة زيادة على أي نوع
+      return q("rooms", { eqb: ["open", true], lim: 50 }).then(function (b) {
         var seen = {}, out = [];
-        (a.rows || []).concat(b.rows || []).concat(c.rows || []).forEach(function (r) { if (!seen[r.id]) { seen[r.id] = 1; out.push(r); } });
+        (a.rows || []).concat(b.rows || []).forEach(function (r) { if (!seen[r.id]) { seen[r.id] = 1; out.push(r); } });
         out.sort(function (x, y) { return String(x.createdAt || "") < String(y.createdAt || "") ? -1 : 1; });
         S.rooms = out; S.err = a.ok || b.ok ? "" : "تعذر تحميل الغرف (" + (a.status || b.status) + ")";
       });
