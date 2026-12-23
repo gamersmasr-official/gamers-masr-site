@@ -464,12 +464,97 @@
     return '';
   }
 
+  /* ---------------- avatars + real name ---------------- */
+  var AV = {}, AVT = {}, AVQ = {};
+  try {
+    var _avc = JSON.parse(localStorage.getItem("gmav") || "{}");
+    for (var _k in _avc) if (Date.now() - _avc[_k][0] < 86400000) { AV[_k] = _avc[_k][1]; AVT[_k] = _avc[_k][0]; }
+  } catch (e) { }
+  function saveAv() { var o = {}; for (var k in AV) o[k] = [AVT[k] || Date.now(), AV[k]]; try { localStorage.setItem("gmav", JSON.stringify(o)); } catch (e) { } }
+  function avHTML(uid, nm, sz) {
+    var d = uid ? AV[uid] : "";
+    var ini = E(String(nm || "?").trim().charAt(0).toUpperCase());
+    return '<span class="av"' + (sz ? ' style="width:' + sz + 'px;height:' + sz + 'px"' : '') + '>' +
+      (d ? '<img alt="" src="' + d + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">' : ini) + '</span>';
+  }
+  function loadAv(uids) {
+    if (!window.GML) return;
+    var need = [];
+    (uids || []).forEach(function (u) { if (u && AV[u] === undefined && !AVQ[u] && need.indexOf(u) < 0) need.push(u); });
+    if (!need.length) return;
+    need.forEach(function (u) { AVQ[u] = 1; });
+    var ch = false;
+    Promise.all(need.map(function (u) {
+      return GML.fs("GET", "/avatars/" + u).then(function (r) {
+        if (r.ok && r.j && r.j.fields && r.j.fields.data) { AV[u] = r.j.fields.data.stringValue; ch = true; }
+        else if (r.status === 404) { AV[u] = ""; }
+        else { delete AVQ[u]; return; }
+        AVT[u] = Date.now();
+      }).catch(function () { delete AVQ[u]; });
+    })).then(function () { saveAv(); if (ch && S.screen === "me") setScreen("me"); });
+  }
+  function procImg(file, max, q, sq) {
+    return new Promise(function (res, rej) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var w = im.naturalWidth, h = im.naturalHeight, sx = 0, sy = 0, sw = w, sh = h, tw, th;
+        if (sq) { var m = Math.min(w, h); sx = (w - m) / 2; sy = (h - m) / 2; sw = sh = m; tw = th = max; }
+        else { var k = Math.min(1, max / Math.max(w, h)); tw = Math.max(1, Math.round(w * k)); th = Math.max(1, Math.round(h * k)); }
+        var c = document.createElement("canvas"); c.width = tw; c.height = th;
+        var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, tw, th); x.drawImage(im, sx, sy, sw, sh, 0, 0, tw, th);
+        URL.revokeObjectURL(u); res(c.toDataURL("image/jpeg", q));
+      };
+      im.onerror = function () { URL.revokeObjectURL(u); rej(); };
+      im.src = u;
+    });
+  }
+  function setAvatar(d) {
+    if (!window.GML || !S.auth.user) return Promise.resolve();
+    var uid = S.auth.user.uid;
+    return GML.commit([{ update: { name: GML.dn("avatars/" + uid), fields: { data: GML.sv(d) } } }]).then(function (r) {
+      if (r.ok) { AV[uid] = d; AVT[uid] = Date.now(); saveAv(); toast("تم تحديث صورتك"); if (S.screen === "me") setScreen("me"); }
+      else toast("تعذر رفع الصورة (رمز " + r.status + ")");
+    });
+  }
+  function delAvatar() {
+    if (!window.GML || !S.auth.user) return Promise.resolve();
+    var uid = S.auth.user.uid;
+    return GML.fs("DELETE", "/avatars/" + uid).then(function (r) {
+      if (r.ok) { AV[uid] = ""; AVT[uid] = Date.now(); saveAv(); toast("تم حذف الصورة"); if (S.screen === "me") setScreen("me"); }
+      else toast("تعذر الحذف (رمز " + r.status + ")");
+    });
+  }
+  function avFile() {
+    var f = document.getElementById("avFile");
+    if (!f || !f.files || !f.files[0]) return;
+    var file = f.files[0]; f.value = "";
+    procImg(file, 192, 0.8, true).then(function (d) {
+      if (d.length > 30000) return procImg(file, 160, 0.6, true).then(function (d2) { return setAvatar(d2); });
+      return setAvatar(d);
+    }).catch(function () { toast("تعذر قراءة الصورة"); });
+  }
+  function sinceTxt(iso) {
+    var d = null;
+    try { d = iso ? new Date(iso) : null; } catch (e) { }
+    if (!d || isNaN(d.getTime())) return "";
+    var mons = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+    return "عضو منذ " + mons[d.getMonth()] + " " + ar(d.getFullYear());
+  }
+
   function authHTML() {
     var a = S.auth || {}, u = a.user;
     if (u) {
-      var nm = (u.displayName || "").trim() || (u.email || "").split("@")[0] || "عضو";
-      return '<div class="mehead"><div class="av">' + E(nm.slice(0, 2).toUpperCase()) + '</div>' +
-        '<div class="meb"><b>' + E(nm) + '</b><span>' + E(u.email || u.phoneNumber || "") + '</span></div></div>' +
+      var mm = a.mem || {}, pf = mm.profile || {};
+      var nm = String(pf.name || mm.name || u.displayName || "").trim() || (u.email || "").split("@")[0] || "عضو";
+      var since = sinceTxt(pf.createdAt || "");
+      loadAv([u.uid]);
+      return '<div class="mehead">' + avHTML(u.uid, nm) +
+        '<div class="meb"><b>' + E(nm) + '</b><span>' + E(since || u.email || u.phoneNumber || "") + '</span></div></div>' +
+        '<div style="display:flex;gap:8px;margin:-2px 0 12px">' +
+        '<button class="btn ghost" data-av="pick">تغيير الصورة</button>' +
+        '<button class="btn ghost" data-av="del">حذف الصورة</button>' +
+        '<input type="file" id="avFile" accept="image/*" style="display:none" aria-label="اختر صورة">' +
+        '</div>' +
         (a.err ? '<div class="autherr">' + E(a.err) + '</div>' : '') +
       memHTML() +
         '<button class="btn ghost wide" data-auth="out" style="margin-top:10px">تسجيل خروج</button>';
@@ -943,6 +1028,13 @@
       return;
     }
     if ((t = el.closest("#notifRow"))) { ev.preventDefault(); notifGo(); return; }
+    if ((t = el.closest("[data-av]"))) {
+      ev.preventDefault();
+      var avk = t.getAttribute("data-av");
+      if (avk === "pick") { var fi = document.getElementById("avFile"); if (fi) fi.click(); }
+      else if (avk === "del") { delAvatar(); }
+      return;
+    }
     if ((t = el.closest("[data-admsec]"))) { ev.preventDefault(); GMA.sec(+t.getAttribute("data-admsec")); GMA.render($("#adminwrap")); return; }
     if ((t = el.closest("[data-adm]"))) { ev.preventDefault(); adminAct(t); return; }
     if ((t = el.closest("[data-chat]"))) { ev.preventDefault(); chatAct(t); return; }
@@ -950,6 +1042,10 @@
     if ((t = el.closest("[data-save]"))) { onSave(t.getAttribute("data-save")); return; }
     if ((t = el.closest("[data-share]"))) { share(t.getAttribute("data-share"), t.getAttribute("data-url"), t.getAttribute("data-t")); return; }
     if ((t = el.closest("[data-copy]"))) { copyLink(t.getAttribute("data-copy")); return; }
+  });
+
+  document.addEventListener("change", function (ev) {
+    if (ev.target && ev.target.id === "avFile") { ev.preventDefault(); avFile(); }
   });
 
   document.addEventListener("input", function (ev) {
