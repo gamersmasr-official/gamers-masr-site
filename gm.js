@@ -356,10 +356,13 @@
       '<div class="fl"><a data-go="#/me">حسابي</a><a data-go="#/saved">محفوظاتي</a><a data-go="#/search">بحث</a>' +
       '</div>' +
       '<div class="fl soc">' +
+      '<a href="https://gamersmasr-official.github.io/gamers-masr-site/" target="_blank" rel="noopener">الموقع</a>' +
+      '<a href="https://github.com/gamersmasr-official/gamers-masr-app/releases/latest/download/GamersMasr.apk" target="_blank" rel="noopener">التطبيق (APK)</a>' +
       '<a href="https://youtube.com/@GamersMasrOfficial" target="_blank" rel="noopener">يوتيوب</a>' +
       '<a href="https://t.me/GamersMasrOfficial" target="_blank" rel="noopener">تيليجرام</a>' +
-      '<a href="http://instagram.com/gamersmasrofficial" target="_blank" rel="noopener">إنستجرام</a>' +
       '<a href="https://discord.gg/X32AvdFE3J" target="_blank" rel="noopener">ديسكورد</a>' +
+      '<a href="https://instagram.com/gamersmasrofficial" target="_blank" rel="noopener">إنستجرام</a>' +
+      '<a href="https://facebook.com/gamersmasrofficial" target="_blank" rel="noopener">فيسبوك</a>' +
       '<a href="https://gamersmasrofficial.blogspot.com" target="_blank" rel="noopener">المدونة</a>' +
       '</div>' +
       '<div style="margin-top:10px;opacity:.7">© جيمرز مصر · بناء جديد ٢٠٢٦</div>' +
