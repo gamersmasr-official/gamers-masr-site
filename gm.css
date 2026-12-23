@@ -1002,3 +1002,27 @@ body.ny .nyband{display:flex}
 .chatform input{flex:1;height:42px;border-radius:11px;border:1px solid #242a3a;background:#0a0c12;color:#fff;font:inherit;font-size:13.5px;padding:0 12px}
 .chatsend{height:42px;padding:0 15px;border-radius:11px;border:0;background:var(--gold,#e6b95c);color:#141008;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
 .chatnote{font-size:12px;color:#8b93a8;background:#11141c;border:1px solid #232838;border-radius:10px;padding:9px 11px;margin-top:8px;text-align:center}
+
+/* ---- لوحة الإدارة ---- */
+.admcard{border:1px solid #232838;background:#0f121a;border-radius:12px;padding:11px 12px;margin-bottom:9px}
+.admcard b{font-size:13.5px}
+.admline{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:6px}
+.admbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.btn.sm{height:34px;padding:0 12px;font-size:12px}
+.btn.ghost.sm{background:#141822}
+.btn.danger{color:#ffb3b8;border-color:#5a2028}
+.pill{font-size:10.5px;border:1px solid #2a3145;border-radius:999px;padding:1px 8px;color:#9aa4bb}
+.pill.warn{color:#ffd88a;border-color:#4a3a12}
+.pill.bad{color:#ffb3b8;border-color:#5a2028}
+.admp{font-size:11.5px;color:#8b93a8;margin:6px 0}
+.admcard input[type=text],.admcard textarea{width:100%;border-radius:10px;border:1px solid #242a3a;background:#0a0c12;color:#fff;font:inherit;font-size:13.5px;padding:9px 11px;margin-top:7px}
+.admchk{display:flex;align-items:center;gap:7px;font-size:12px;color:#9aa4bb;margin:8px 0}
+.admchk input{width:auto}
+
+/* شريط التابات: ٦ تابات على ٣٦٠ من غير قص */
+.tabs{gap:4px}
+.tabs button{padding:6px 8px;font-size:11px}
+@media (max-width:380px){
+  .tabs{gap:3px;padding-inline:10px}
+  .tabs button{padding:5px 6px;font-size:10.2px;letter-spacing:-.2px}
+}

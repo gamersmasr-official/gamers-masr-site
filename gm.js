@@ -14,12 +14,12 @@
     cat: "", q: "", screen: "home", backTo: "#/home",
     ny: false, saved: [], ready: false, loading: null, depth: 0, photos2: {}, games: {},
     auth: { user: null, err: "", busy: false, mode: "in", ready: false, mem: null, memBusy: false },
-    shown: { home: 18, mods: 24, progs: 24 }
+    shown: { home: 18, mods: 40, progs: 40 }
   };
   try { S.saved = JSON.parse(localStorage.getItem("gm_saved") || "[]") || []; } catch (e) { S.saved = []; }
 
   var CLEAN = { botpmwvhh7ik: 1, botpmwvhmztc: 1, botpmwvhn1nf: 1, botpmwvhn2x6: 1, botpmwzovs3e33: 1 };
-  var SCREENS = [["home", "الرئيسية"], ["mods", "المودات"], ["progs", "البرامج"], ["saved", "محفوظاتي"], ["me", "حسابي"]];
+  var SCREENS = [["home", "الرئيسية"], ["games", "ألعاب"], ["mods", "المودات"], ["progs", "البرامج"], ["saved", "محفوظاتي"], ["me", "حسابي"]];
 
   /* ---------------- helpers ---------------- */
   function $(s, r) { return (r || document).querySelector(s); }
@@ -103,8 +103,7 @@
     ]).then(function (r) {
       var rev = (r[4] && Array.isArray(r[4].posts)) ? r[4].posts : null;
       var ok = {}; if (rev) rev.forEach(function (id) { ok[id] = 1; });
-      var modsOk = (r[4] && Array.isArray(r[4].mods)) ? r[4].mods : null;
-      var mok = {}; if (modsOk) modsOk.forEach(function (id) { mok[id] = 1; });
+      /* المودات منقّاة في data/mods.json نفسه — مفيش بوابة ledger عليها */
 
       var posts = (Array.isArray(r[0]) ? r[0] : []).filter(function (p) {
         return p && p.id && p.title && p.tag !== "تحديث التطبيق" && (!rev || ok[p.id]);
@@ -112,7 +111,7 @@
       posts.sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); });
 
       var mods = (Array.isArray(r[6]) ? r[6] : []).filter(function (m) {
-        return m && m.id && m.title && (!modsOk || mok[m.id]);
+        return m && m.id && m.title;
       });
       mods.sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); });
 
@@ -487,7 +486,9 @@
       '<button class="rowlink" data-go="#/saved"><span>محفوظاتي</span><span class="rv">' + ar(savedN) + ' ‹</span></button>' +
       '<button class="rowlink" id="nyRow"><span>مود ' + E((S.theme && S.theme.label) || "راس السنة") + '</span><span class="rv">' + (S.ny ? "مفتوح" : "مقفول") + ' ‹</span></button>' +
       '<button class="rowlink" id="btnReload"><span>تحديث بيانات المجلة</span><span class="rv">↻</span></button>' +
-      '<a class="rowlink" href="old.html"><span>النسخة الكاملة (الدخول، الشات، التحميلات)</span><span class="rv">↗</span></a>' +
+      (S.auth.user && window.GMA && GMA.A && (GMA.A.adm || GMA.A.role)
+        ? '<button class="rowlink" data-go="#/admin"><span>لوحة الإدارة</span><span class="rv">‹</span></button>'
+        : '') +
       '</section>' + footHTML();
   }
 
@@ -633,15 +634,17 @@
   function setScreen(r) {
     S.screen = r;
     S.cat = "";
-    S.shown = { home: 18, mods: 24, progs: 24 };
+    S.shown = { home: 18, mods: 40, progs: 40 };
     S.q = "";
     var m = $("#main");
+    if (r === "games") { S.cat = "ألعاب"; S.screen = "home"; r = "home"; }
     if (r === "home") m.innerHTML = homeHTML();
     else if (r === "mods") m.innerHTML = modsHTML();
     else if (r === "progs") m.innerHTML = progsHTML();
     else if (r === "saved") m.innerHTML = savedHTML();
     else if (r === "me") m.innerHTML = meHTML();
     else if (r === "chat") { m.innerHTML = '<section class="b" id="chatwrap"></section>'; chatMount(); }
+    else if (r === "admin") { m.innerHTML = '<section class="b" id="adminwrap"></section>'; adminMount(); }
     else if (r === "search") m.innerHTML = searchHTML();
     else { S.screen = "home"; m.innerHTML = homeHTML(); }
     renderTabs();
@@ -668,8 +671,52 @@
     closeReader(true);
     var r = h.replace(/^#\//, "").replace(/\/$/, "");
     if (r.indexOf("search") === 0) { S.q = decodeURIComponent((r.split("/")[1] || "").replace(/\+/g, " ")); setScreen("search"); return; }
-    if (["home", "mods", "progs", "saved", "me", "chat"].indexOf(r) < 0) r = "home";
+    if (["home", "games", "mods", "progs", "saved", "me", "chat", "admin"].indexOf(r) < 0) r = "home";
     setScreen(r);
+  }
+
+  /* ---------------- admin ---------------- */
+  function adminMount() {
+    var box = $("#adminwrap");
+    if (!box || !window.GMA) return;
+    if (!S.auth.user) { box.innerHTML = '<div class="empty">سجّل دخولك الأول.</div>'; return; }
+    box.innerHTML = '<div class="empty">بنحمّل لوحة الإدارة…</div>';
+    GMA.loadWho().then(function () {
+      if (!GMA.isStaff()) { box.innerHTML = '<div class="empty">مفيش صلاحية إدارة للحساب ده.</div>'; return; }
+      return GMA.loadAll().then(function () { GMA.render(box); });
+    });
+  }
+  function adminAct(el) {
+    var a = el.getAttribute("data-adm"), id = el.getAttribute("data-id") || "";
+    var box = $("#adminwrap"); if (!box || !window.GMA) return;
+    var done = function () { GMA.render(box); };
+    if (a === "approve") return GMA.approve(id).then(done);
+    if (a === "reject") return GMA.reject(id).then(done);
+    if (a === "mute") {
+      var m = GMA.A.mem.filter(function (x) { return x.id === id; })[0];
+      return GMA.setMember(id, { chat: !(m && m.chat) }).then(function (r) { toast(r && r.ok === false ? "تعذر (رمز " + r.status + ")" : "تم"); done(); });
+    }
+    if (a === "susp") {
+      var m2 = GMA.A.mem.filter(function (x) { return x.id === id; })[0];
+      return GMA.setMember(id, { suspended: !(m2 && m2.susp) }).then(function (r) { toast(r && r.ok === false ? "تعذر (رمز " + r.status + ")" : "تم"); done(); });
+    }
+    if (a === "role") {
+      var perms = ["approve", "mute", "suspend", "delmsg", "reports", "roomedit", "roompin", "roomclose", "roommembers", "roomdel"];
+      return GMA.setRole(id, perms, "مشرف").then(function (r) { toast(r && r.ok === false ? "تعذر (رمز " + r.status + ")" : "اتعمل مشرف"); done(); });
+    }
+    if (a === "newroom") {
+      var nm = ($("#admrname") || {}).value || "", op = !!($("#admropen") || {}).checked;
+      if (String(nm).trim().length < 2) { toast("اسم الغرفة قصير"); return; }
+      return GMA.createRoom(String(nm).trim(), op).then(function (r) { toast(r && r.ok === false ? "تعذر (رمز " + r.status + ")" : "اتعملت الغرفة"); done(); });
+    }
+    if (a === "roomopen" || a === "roompin") {
+      var rm = GMA.A.rooms.filter(function (x) { return x.id === id; })[0] || {};
+      var patch = a === "roomopen" ? { open: !rm.open } : { pinned: !rm.pinned };
+      return GMA.roomSet(id, patch, true).then(function (r) { toast(r && r.ok === false ? "تعذر (رمز " + r.status + ")" : "تم"); done(); });
+    }
+    if (a === "roomdel") return GMA.delRoom(id).then(function () { toast("اتمسحت"); done(); });
+    if (a === "closerpt") return GMA.closeReport(id).then(function () { toast("اتقفل البلاغ"); done(); });
+    if (a === "post") { toast("النشر من اللوحة مش متاح في النسخة الجديدة"); return; }
   }
 
   /* ---------------- notifications ---------------- */
@@ -867,6 +914,8 @@
       return;
     }
     if ((t = el.closest("#notifRow"))) { ev.preventDefault(); notifGo(); return; }
+    if ((t = el.closest("[data-admsec]"))) { ev.preventDefault(); GMA.sec(+t.getAttribute("data-admsec")); GMA.render($("#adminwrap")); return; }
+    if ((t = el.closest("[data-adm]"))) { ev.preventDefault(); adminAct(t); return; }
     if ((t = el.closest("[data-chat]"))) { ev.preventDefault(); chatAct(t); return; }
     if ((t = el.closest("[data-auth]"))) { ev.preventDefault(); authGo(t.getAttribute("data-auth")); return; }
     if ((t = el.closest("[data-save]"))) { onSave(t.getAttribute("data-save")); return; }
