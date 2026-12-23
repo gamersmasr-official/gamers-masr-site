@@ -66,11 +66,33 @@
       S.dir = r[2].rows || [];
     });
   }
+  var NAME = {};
+  try { var _nc = JSON.parse(localStorage.getItem("gmnm") || "{}"); for (var _nk in _nc) if (_nc[_nk] && Date.now() - (_nc[_nk].t || 0) < 43200000) NAME[_nk] = _nc[_nk].n; } catch (e) { }
+  function saveNames() {
+    var o = {};
+    for (var k in NAME) o[k] = { n: NAME[k], t: Date.now() };
+    try { localStorage.setItem("gmnm", JSON.stringify(o)); } catch (e) { }
+  }
   function nameOf(uid) {
+    if (!uid) return "عضو";
+    if (NAME[uid]) return NAME[uid];
     var d = S.dir.filter(function (x) { return x.id === uid; })[0];
-    if (d && d.name) return d.name;
+    if (d && d.name) { NAME[uid] = d.name; return d.name; }
     var m = S.members.filter(function (x) { return x.id === uid; })[0];
-    return (m && m.name) || String(uid).slice(0, 6);
+    if (m && m.name) { NAME[uid] = m.name; return m.name; }
+    return "عضو";
+  }
+  function ensureNames(uids) {
+    var need = [];
+    (uids || []).forEach(function (u) { if (u && !NAME[u] && need.indexOf(u) < 0) need.push(u); });
+    if (!need.length || !window.GML) return Promise.resolve(false);
+    return Promise.all(need.map(function (u) {
+      return GML.fs("GET", "/users/" + u).then(function (r) {
+        var f = (r.ok && r.j && r.j.fields) || null;
+        var nm = f ? (f.name && f.name.stringValue) : "";
+        NAME[u] = (nm && String(nm).trim()) ? String(nm).trim() : "عضو";
+      }).catch(function () { NAME[u] = "عضو"; });
+    })).then(function () { saveNames(); return true; });
   }
   function addFriend(to) {
     var u = GML.current(); if (!u || !to) return Promise.resolve(false);
@@ -92,6 +114,8 @@
     return q("messages", { order: "ts", lim: 30 }, p).then(function (r) {
       if (!r.ok) { S.err = "تعذر تحميل الرسائل (" + r.status + ")"; S.msgs = []; return; }
       S.msgs = (r.rows || []).slice().sort(function (a, b) { return String(a.ts || "") < String(b.ts || "") ? -1 : 1; });
+      var _u = []; S.msgs.forEach(function (m) { if (m.uid) _u.push(m.uid); });
+      ensureNames(_u).then(function (ch) { if (ch && window.GMC && S.msgs.length) { var bx = document.getElementById("chatwrap"); if (bx) render(bx); } });
       S.err = "";
     });
   }
@@ -188,7 +212,7 @@
     S.msgs.forEach(function (m) {
       var me = u && m.uid === u.uid;
       h += '<div class="cm' + (me ? " me" : "") + '">' +
-        (me ? "" : '<span class="cmn">' + esc(m.name || "") + '</span>') +
+        (me ? "" : '<span class="cmn">' + esc(nameOf(m.uid) || m.name || "") + '</span>') +
         '<div class="cmb">' + esc(m.text || "") + '</div>' +
         '<span class="cmt">' + fmt(m.ts) + '</span></div>';
     });
@@ -229,6 +253,7 @@
     S: S, render: render, loadRooms: loadRooms, loadDms: loadDms, loadMsgs: loadMsgs, send: send,
     openRoom: openRoom, openDm: openDm, openDmWith: openDmWith, back: back, startPoll: startPoll, stopPoll: stopPoll,
     loadFriends: loadFriends, addFriend: addFriend, loadMembers: loadMembers,
+    nameOf: nameOf, ensureNames: ensureNames, uids: function () { var a = []; S.msgs.forEach(function (m) { a.push(m.uid); }); S.dms.forEach(function (d) { a.push(d.other || d.uid); }); S.members.forEach(function (m) { a.push(m.id); }); return a.filter(Boolean); },
     inConvo: function () { return !!(S.room || S.dm); }
   };
 })();
