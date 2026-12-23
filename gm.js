@@ -359,6 +359,7 @@
       '<a href="https://youtube.com/@GamersMasrOfficial" target="_blank" rel="noopener">يوتيوب</a>' +
       '<a href="https://t.me/GamersMasrOfficial" target="_blank" rel="noopener">تيليجرام</a>' +
       '<a href="http://instagram.com/gamersmasrofficial" target="_blank" rel="noopener">إنستجرام</a>' +
+      '<a href="https://discord.gg/X32AvdFE3J" target="_blank" rel="noopener">ديسكورد</a>' +
       '<a href="https://gamersmasrofficial.blogspot.com" target="_blank" rel="noopener">المدونة</a>' +
       '</div>' +
       '<div style="margin-top:10px;opacity:.7">© جيمرز مصر · بناء جديد ٢٠٢٦</div>' +
