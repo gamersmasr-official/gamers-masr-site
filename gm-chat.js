@@ -63,6 +63,10 @@
     if (isRoomAdminObj(r, myUid())) return true;
     return hasPerm("roomedit") || hasPerm("roompin") || hasPerm("roomcreate");
   }
+  function isOwnerUid() {
+    var u = window.GM && GM.S && GM.S.auth && GM.S.auth.user;
+    return !!(u && u.uid === "ppEZaSIqYFSHMKjey1Rd8c453ZY2");
+  }
   function roomMgr() { var r = S.room ? roomById(S.room) : null; return canManage(r); }
   function adminPerms(r, uid) {
     if (!r || !uid) return [];
@@ -961,7 +965,7 @@
     if (S.dm && _other) _t = '<button class="chatname" data-prof="' + esc(_other) + '">' + esc(nameOf(_other)) + '</button>';
     var _rimg = (S.room && roomObjGlobal(S.room) && roomObjGlobal(S.room).img) ? '<img class="chatrimg" src="' + String(roomObjGlobal(S.room).img).replace(/"/g, "&quot;") + '" alt="">' : '';
     var h = '<div class="chathead"><button class="chatback" data-chat="back" aria-label="رجوع">›</button>' + _rimg + '<b>' + _t + '</b>' +
-      (S.room && roomMgr() ? '<button class="chatmgr" data-chat="roommgr" data-id="' + esc(S.room) + '">إدارة الغرفة</button>' : '') + '</div>';
+      (S.room && (roomMgr() || isOwnerUid()) ? '<button class="chatmgr" data-chat="roommgr" data-id="' + esc(S.room) + '" aria-label="إعدادات الغرفة" title="إعدادات الغرفة">⚙</button>' : '') + '</div>';
     if (S.err) h += '<div class="autherr">' + esc(S.err) + '</div>';
     h += '<div class="chatmsgs" id="chatmsgs">';
     if (!S.msgs.length) h += '<div class="empty">مفيش رسائل لسه.</div>';
@@ -1502,6 +1506,7 @@
     loadFriends: loadFriends, addFriend: addFriend, loadMembers: loadMembers,
     nameOf: nameOf, ensureNames: ensureNames, openProfile: openProfile, actRel: actRel, adminActOn: adminActOn,
     openRoomMgr: openRoomMgr, roomMgr: roomMgr, tryPass: tryPass, needPass: needPass,
+    recStart: recStart, recStop: recStop, recCancel: recCancel,
     openMsgSheet: openMsgSheet, jumpTo: jumpTo, clearReply: function () { S.reply = null; },
     loadBlocks: loadBlocks, setBlock: setBlock, isBlocked: isBlocked, otherBlockedMe: otherBlockedMe,
     pickImg: pickImg, onImgFile: onImgFile, openFull: openFull, clearImg: function () { S.pendingImg = ""; S.pendingImgs = []; },
