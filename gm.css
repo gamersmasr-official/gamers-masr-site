@@ -1117,3 +1117,7 @@ body.ny .nyband{display:flex}
   .chatmsgs .cm{margin-inline-end:auto}
   .chatmsgs .cm.me{margin-inline-start:auto}
 }
+
+/* زرار الغرفة على كارت اللعبة */
+.pcard{position:relative}
+.groombtn{position:absolute;top:8px;left:8px;z-index:3;background:#1a2440;border:1px solid #2b3a5e;color:#e6b95c;border-radius:10px;padding:4px 9px;font:inherit;font-size:11px;cursor:pointer}

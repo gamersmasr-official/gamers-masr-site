@@ -377,9 +377,16 @@
   var GTYPES = [["", "الكل"], ["free", "مجاني"], ["paid", "مدفوع"], ["store", "متاجر"], ["subscription", "اشتراكات"], ["news", "أخبار الألعاب"]];
   function catGames() { return (S.catalogGames || []); }
   var GTYPE_AR = { free: "مجاني", paid: "مدفوع", store: "متجر", subscription: "اشتراك" };
+  function roomForGame(nm) {
+    if (!window.GMC || !GMC.S || !GMC.S.rooms) return null;
+    var m = GMC.S.rooms.filter(function (r) { return r.game && r.game === nm; })[0];
+    return m || null;
+  }
   function catGameCard(g) {
     var nm = g.name || "";
-    return '<article class="pcard">' +
+    var _rm = roomForGame(nm);
+    var _rbtn = _rm ? '<button class="groombtn" data-openroom="' + E(_rm.id) + '">' + ((_rm.locked || _rm.passHash) ? "🔒 " : "") + 'الغرفة</button>' : '';
+    return '<article class="pcard">' + _rbtn +
       '<a class="cardlink" href="' + E(g.url || "#") + '" target="_blank" rel="noopener" style="display:flex;gap:11px;min-width:0;width:100%">' +
       '<span class="pico">' + E(String(nm).slice(0, 2)) + '</span>' +
       '<span class="pbody"><h3>' + E(nm) + '</h3>' +
@@ -877,6 +884,9 @@
       S.screen = "games"; S.cat = "ألعاب"; S.gtype = S.gtype || "";
       m.innerHTML = gamesScreenHTML();
       renderTabs(); window.scrollTo(0, 0); syncChrome();
+      if (window.GMC && GMC.loadRooms && !(GMC.S.rooms || []).length && S.auth && S.auth.user) {
+        GMC.loadRooms().then(function () { var gg = $("#gamesGrid"); if (gg) gg.innerHTML = gamesGridHTML(); });
+      }
       return;
     }
     if (r === "home") m.innerHTML = homeHTML();
@@ -1230,6 +1240,19 @@
     if ((t = el.closest("[data-imgx]"))) { ev.preventDefault(); if (window.GMC) { GMC.dropImg(+t.getAttribute("data-imgx")); GMC.render($("#chatwrap")); } return; }
     if ((t = el.closest("[data-full]"))) { ev.preventDefault(); if (window.GMC) GMC.openFull(t.getAttribute("data-full")); return; }
     if ((t = el.closest("[data-jump]"))) { ev.preventDefault(); if (window.GMC) GMC.jumpTo(t.getAttribute("data-jump")); return; }
+    if ((t = el.closest("[data-openroom]"))) {
+      ev.preventDefault();
+      var _rid = t.getAttribute("data-openroom");
+      if (!S.auth || !S.auth.user) { toast("سجّل دخولك الأول"); return; }
+      setScreen("chat");
+      setTimeout(function () {
+        GMC.openRoom(_rid).then(function () {
+          var b = $("#chatwrap"); if (b) GMC.render(b);
+          if (GMC.S.passRoom) nav("#/chat/r/" + encodeURIComponent(_rid));
+        });
+      }, 80);
+      return;
+    }
     if ((t = el.closest("[data-prof]"))) {
       ev.preventDefault();
       var pu = t.getAttribute("data-prof");
@@ -1336,5 +1359,5 @@
     });
   }
 
-  window.GM = { S: S, toast: toast, nav: nav };
+  window.GM = { S: S, toast: toast, nav: nav, catalogGames: catGames };
 })();

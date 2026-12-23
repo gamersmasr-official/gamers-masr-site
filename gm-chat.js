@@ -983,6 +983,10 @@
   }
 
   // ---------- شيت إدارة الغرفة ----------
+  function gameList() {
+    var arr = (window.GM && GM.catalogGames) ? GM.catalogGames() : [];
+    return arr.map(function (g) { return g && g.name ? g.name : ""; }).filter(Boolean);
+  }
   var RPERMS = [["edit", "تعديل الاسم والصور"], ["msg", "حذف/تعديل رسائل الآخرين"], ["members", "إضافة وإزالة أعضاء"], ["lock", "قفل الكتابة/الصور/الصوت"], ["pin", "تثبيت رسالة"]];
   function openRoomMgr(rid) {
     var r0 = roomById(rid);
@@ -998,6 +1002,7 @@
       allowText: r0.allowText !== false,
       allowImages: r0.allowImages !== false,
       allowVoice: r0.allowVoice !== false,
+      game: r0.game || "",
       passNew: "",
       passRemove: false,
       members: (r0.members || []).slice(),
@@ -1022,6 +1027,9 @@
       '<div class="mgrow" id="imgrow"></div>' +
       '<div class="mgsec">اسم الغرفة</div>' +
       '<div class="mgrow"><input id="rmname" class="mgin" type="text" maxlength="40" aria-label="اسم الغرفة"></div>' +
+      '<div class="mgsec">اللعبة</div>' +
+      '<div class="mgrow"><input id="rmgame" class="mgin" type="text" placeholder="اسم اللعبة (من كتالوج الألعاب)" aria-label="اللعبة"></div>' +
+      '<div id="gameres"></div>' +
       '<div class="mgsec">الباسورد</div>' +
       '<div class="mgrow"><input id="rmpass" class="mgin" type="password" maxlength="60" placeholder="باسورد جديد (سيبها فاضية لو مش عايز تغيّر)" aria-label="باسورد الغرفة"></div>' +
       '<div id="passstate"></div>' +
@@ -1050,6 +1058,15 @@
         '<button class="btn sm" data-mg="pickimg">' + (D.img ? "تغيير" : "اختيار") + '</button>' +
         (D.img ? '<button class="rowprof" data-mg="delimg">حذف</button>' : '');
       d.querySelector("#rmname").value = D.name;
+      var gi = d.querySelector("#rmgame"); if (gi) gi.value = D.game || "";
+      var gr = d.querySelector("#gameres");
+      if (gr) {
+        var gq = String(D.game || "").trim();
+        var gl = gameList().filter(function (g) { return !gq || String(g).indexOf(gq) >= 0; }).slice(0, 6);
+        gr.innerHTML = gl.map(function (g) {
+          return '<button class="rowlink" data-pickgame="' + esc(g) + '"><span>' + esc(g) + '</span><span class="rv">‹</span></button>';
+        }).join("");
+      }
       d.querySelector("#rmpass").value = D.passNew;
       d.querySelector("#passstate").innerHTML = D.passRemove
         ? '<div class="chatnote" id="roomnote2">الباسورد هيتشال لما تحفظ</div>'
@@ -1095,6 +1112,7 @@
       var patch = {}, n = 0;
       function put(k, v, changed) { if (changed) { patch[k] = v; n++; } }
       put("name", D.name, D.name !== roomName(r));
+      put("game", D.game || "", (D.game || "") !== (r.game || ""));
       put("img", D.img, (D.img || "") !== (r.img || ""));
       put("open", D.open, D.open !== !!r.open);
       put("locked", D.locked, D.locked !== !!r.locked);
@@ -1157,6 +1175,7 @@
     d.addEventListener("input", function (ev) {
       var el = ev.target; if (!el) return;
       if (el.id === "rmname") { D.name = String(el.value || ""); mark(); return; }
+      if (el.id === "rmgame") { D.game = String(el.value || ""); mark(); keep(paint); return; }
       if (el.id === "rmpass") { D.passNew = String(el.value || ""); if (D.passNew) D.passRemove = false; mark(); return; }
       if (el.id === "rmsearch") {
         var t = String(el.value || "").trim();
@@ -1202,6 +1221,8 @@
         }
         return;
       }
+      var pg = ev.target.closest("[data-pickgame]");
+      if (pg) { D.game = pg.getAttribute("data-pickgame"); mark(); keep(paint); note("اللعبة اتظبطت — دوس حفظ"); return; }
       var ra = ev.target.closest("[data-radm]");
       if (ra) {
         if (!gAdm()) { note("تعيين أدمن الغرفة للأدمن العام بس", true); return; }
