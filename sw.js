@@ -1,5 +1,5 @@
 /* Gamers Masr — service worker (offline + fast repeat visits) */
-const VER = "gm20-2026-12-24-threefix";
+const VER = "gm21-2026-12-24-cleanhero";
 const SHELL = VER + "-shell";
 const MEDIA = VER + "-media";
 

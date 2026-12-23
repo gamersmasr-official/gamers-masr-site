@@ -54,6 +54,18 @@
     if (t.length > (max || 150)) t = t.slice(0, max || 150).replace(/[\s،,.]+$/, "") + "…";
     return t;
   }
+  /* حاوية التوست تختفي وهي فاضية */
+  function watchToast() {
+    var t = document.getElementById("ts");
+    if (!t || t.__gmw) return;
+    t.__gmw = 1;
+    var sync = function () {
+      var has = String(t.textContent || "").trim().length > 0;
+      t.style.display = has ? "" : "none";
+    };
+    sync();
+    try { new MutationObserver(sync).observe(t, { childList: true, characterData: true, subtree: true }); } catch (e) { }
+  }
   function isGuest() { return !(window.S && window.S.user); }
 
   /* ---------------- data ---------------- */
@@ -218,11 +230,17 @@
       inner + inner.replace(/onclick="[^"]*"/g, "") + '</div></div></div>';
   }
 
+  /* صور نضيفة: مفيش عنوان ولا لوجو محروق جواها */
+  var CLEAN_COVER = {
+    "botpmwvhh7ik": 1, "botpmwvhmztc": 1, "botpmwvhn1nf": 1,
+    "botpmwvhn2x6": 1, "botpmwzovs3e33": 1
+  };
   function heroPick(ps) {
-    /* القصة الرئيسية تفضل صورة حقيقية، مش فن فيه العنوان محروق */
+    /* القصة الرئيسية تفضل صورة حقيقية نضيفة، مش فن فيه العنوان محروق */
+    var clean = ps.filter(function (p) { return CLEAN_COVER[p.id]; });
     var withPhoto = ps.filter(function (p) { return G6.photos && G6.photos[p.id]; });
     var withCov = ps.filter(function (p) { return cov(p); });
-    var lead = withPhoto[0] || withCov[0] || ps[0];
+    var lead = clean[0] || withPhoto[0] || withCov[0] || ps[0];
     var sides = ps.filter(function (p) { return p.id !== lead.id; }).slice(0, 3);
     return { lead: lead, sides: sides };
   }
@@ -797,6 +815,7 @@
   }
 
   /* boot */
+  watchToast();
   loadData().then(function () { afterRender(); });
   if (document.readyState !== "loading") afterRender();
 })();
