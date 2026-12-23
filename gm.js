@@ -1005,13 +1005,19 @@
       '<div class="meta"><span>' + E(fdate(m.createdAt)) + '</span>' + (m.license ? '<i></i><span>' + E(m.license) + '</span>' : '') + '</div>' +
       (src ? '<img class="rcov" src="' + E(src) + '" alt="' + E(m.title) + '" style="margin-top:14px" loading="lazy" decoding="async">' : '') +
       '<div class="rdesc">' + E(cleanDescMod(m.desc) || "") + '</div>' +
-      (m.link ? '<div class="btnrow" style="margin-top:16px"><a class="btn" href="' + E(m.link) + '" target="_blank" rel="noopener">صفحة المود والتحميل ↗</a></div>' : '') +
-      (modExtraLinks(m.desc, m.link).length ? '<div style="margin-top:12px">' + modExtraLinks(m.desc, m.link).map(function (x, i) {
-        return '<a href="' + E(x.u) + '" target="_blank" rel="noopener" style="display:block;margin-top:8px;padding:10px 12px;border:1px solid rgba(255,255,255,.10);border-radius:12px;background:rgba(255,255,255,.03);text-decoration:none">' +
-          '<div style="font-weight:800;color:var(--gold);font-size:13px">جزء ' + ar(i + 2) + ' ↗</div>' +
-          '<div style="font-size:11.5px;opacity:.78;margin-top:3px;word-break:break-all">' + E(x.note) + '</div>' +
-          '</a>';
-      }).join("") + '</div>' : '') +
+      (function () {
+        var ex = modExtraLinks(m.desc, m.link);
+        if (!ex.length) return m.link ? '<div class="btnrow" style="margin-top:16px"><a class="btn" href="' + E(m.link) + '" target="_blank" rel="noopener">صفحة المود والتحميل ↗</a></div>' : '';
+        var host1 = "";
+        try { host1 = new URL(m.link).hostname.toLowerCase().replace(/^www\./, ""); } catch (e2) { host1 = ""; }
+        var all = [{ u: m.link, note: host1 }].concat(ex);
+        return '<div style="margin-top:16px">' + all.map(function (x, i) {
+          return '<a href="' + E(x.u) + '" target="_blank" rel="noopener" style="display:block;margin-top:8px;padding:11px 13px;border:1px solid rgba(240,199,94,.35);border-radius:12px;background:rgba(240,199,94,.06);text-decoration:none">' +
+            '<div style="font-weight:800;color:var(--gold);font-size:13px">جزء ' + ar(i + 1) + ' ↗</div>' +
+            '<div style="font-size:11.5px;opacity:.78;margin-top:3px;word-break:break-all">' + E(x.note || "") + '</div>' +
+            '</a>';
+        }).join("") + '</div>';
+      })() +
       '<div class="rnote">روابط التحميل الرسمية للمود بتتحدّث من فريق جيمرز مصر.</div>';
     openReader(h, "مود · " + (m.game || ""));
   }
