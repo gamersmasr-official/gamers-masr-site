@@ -603,8 +603,16 @@
     gl.forEach(function (g) { h += '<button data-game="' + E(g) + '" class="' + (S.cat === g ? "on" : "") + '">' + E(g) + '</button>'; });
     h += '</div>';
     var _mlist = S.mods.filter(function (m) { return !S.cat || (m.game || "مود") === S.cat; });
-    h += tuChipsHTML(_mlist, S.mtu, "data-mtu");
-    h += '</section><section class="b sec"><div class="grid" id="modGrid">' + modsGrid() + '</div></section>';
+    if (S.cat) h += tuChipsHTML(_mlist, S.mtu, "data-mtu");
+    h += '</section>';
+    if (!S.cat && !nz(S.q)) {
+      h += '<section class="b sec"><div class="empty" style="padding:26px 16px;line-height:2">' +
+        '<div style="font-weight:800;color:var(--gold);margin-bottom:6px">اختار اللعبة الأول</div>' +
+        '<div style="font-size:12.5px;opacity:.8">اختار لعبة من فوق (وبعدها رقم التحديث لو عايز) عشان تظهرلك المودات.</div>' +
+        '</div></section>';
+      return h;
+    }
+    h += '<section class="b sec"><div class="grid" id="modGrid">' + modsGrid() + '</div></section>';
     return h;
   }
   function tuValues(list) {
@@ -628,6 +636,7 @@
   }
   function modsGrid() {
     var q = nz(S.q);
+    if (!S.cat && !q) return '<div class="empty">اختار اللعبة الأول عشان تظهرلك المودات.</div>';
     var list = S.mods.filter(function (m) {
       if (S.cat && (m.game || "مود") !== S.cat) return false;
       if (S.mtu != null && String(m.tu || "").trim() !== S.mtu) return false;
@@ -1007,14 +1016,21 @@
       '<div class="rdesc">' + E(cleanDescMod(m.desc) || "") + '</div>' +
       (function () {
         var ex = modExtraLinks(m.desc, m.link);
-        if (!ex.length) return m.link ? '<div class="btnrow" style="margin-top:16px"><a class="btn" href="' + E(m.link) + '" target="_blank" rel="noopener">صفحة المود والتحميل ↗</a></div>' : '';
-        var host1 = "";
-        try { host1 = new URL(m.link).hostname.toLowerCase().replace(/^www\./, ""); } catch (e2) { host1 = ""; }
         var LN = m.linkNotes || {};
-        var all = [{ u: m.link, note: LN[m.link] || host1 }].concat(ex.map(function (x) { return { u: x.u, note: LN[x.u] || x.note }; }));
-        return '<div style="margin-top:16px">' + all.map(function (x, i) {
+        var alts = (m.alts && m.alts.length) ? m.alts : [];
+        function hostOf(u) { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ""); } catch (e2) { return ""; } }
+        var rows = [];
+        if (ex.length) {
+          rows.push({ label: "جزء " + ar(1), u: m.link, note: LN[m.link] || hostOf(m.link) });
+          ex.forEach(function (x, i) { rows.push({ label: "جزء " + ar(i + 2), u: x.u, note: LN[x.u] || x.note }); });
+        } else if (alts.length) {
+          rows.push({ label: "التحميل الأساسي", u: m.link, note: LN[m.link] || hostOf(m.link) });
+          alts.forEach(function (a, i) { rows.push({ label: "لينك بديل " + ar(i + 1), u: a.u, note: (LN[a.u] || a.note || hostOf(a.u)) }); });
+        }
+        if (!rows.length) return m.link ? '<div class="btnrow" style="margin-top:16px"><a class="btn" href="' + E(m.link) + '" target="_blank" rel="noopener">صفحة المود والتحميل ↗</a></div>' : '';
+        return '<div style="margin-top:16px">' + rows.map(function (x) {
           return '<a href="' + E(x.u) + '" target="_blank" rel="noopener" style="display:block;margin-top:8px;padding:11px 13px;border:1px solid rgba(240,199,94,.35);border-radius:12px;background:rgba(240,199,94,.06);text-decoration:none">' +
-            '<div style="font-weight:800;color:var(--gold);font-size:13px">جزء ' + ar(i + 1) + ' ↗</div>' +
+            '<div style="font-weight:800;color:var(--gold);font-size:13px">' + E(x.label) + ' ↗</div>' +
             '<div style="font-size:11.5px;opacity:.78;margin-top:3px;word-break:break-all">' + E(x.note || "") + '</div>' +
             '</a>';
         }).join("") + '</div>';
@@ -1077,7 +1093,10 @@
       return;
     }
     if (r === "home") m.innerHTML = homeHTML();
-    else if (r === "mods") m.innerHTML = modsHTML();
+    else if (r === "mods") {
+      if (!S.cat) { try { var _lc = localStorage.getItem("gm_mcat"); if (_lc) S.cat = _lc; } catch (e) {} }
+      m.innerHTML = modsHTML();
+    }
     else if (r === "progs") m.innerHTML = progsHTML();
     else if (r === "saved") m.innerHTML = savedHTML();
     else if (r === "me") { m.innerHTML = meHTML(); adminWho(); }
@@ -1468,7 +1487,9 @@
     }
     if ((t = el.closest("[data-game]"))) {
       ev.preventDefault();
-      var _mg = t.getAttribute("data-game") || ""; nav(_mg ? "#/mods/c/" + encodeURIComponent(_mg) : "#/mods");
+      var _mg = t.getAttribute("data-game") || "";
+      try { if (_mg) localStorage.setItem("gm_mcat", _mg); else localStorage.removeItem("gm_mcat"); } catch (e) {}
+      nav(_mg ? "#/mods/c/" + encodeURIComponent(_mg) : "#/mods");
       return;
       $$(".chips [data-game]").forEach(function (b) { b.classList.toggle("on", b === t); });
       var mg = $("#modGrid");
