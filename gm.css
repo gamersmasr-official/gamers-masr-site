@@ -1129,6 +1129,16 @@ body.ny .nyband{display:flex}
 .profcard .av{width:56px;height:56px;font-size:18px;margin:0}
 .rowlink .av{width:26px;height:26px}
 
+
+/* صورة العضو جنب الرسالة بدل الاسم فوقها */
+.cm{flex-direction:row;align-items:flex-end;gap:6px;max-width:88%}
+.cm.me{flex-direction:row-reverse}
+.cmav{background:none;border:0;padding:0;margin:0;flex:0 0 auto;line-height:0}
+.cmav .av{margin:0;width:30px;height:30px;font-size:12px}
+.cmav-adm .av{box-shadow:0 0 0 2px #e6b95c}
+.cmcol{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;max-width:100%}
+.cm.me .cmcol{align-items:flex-end}
+
 /* منيو الرسالة: زرار ⋯ + منع تحديد النص على اللمس المطول */
 .cm{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .cm .cmb,.cm .cmn{-webkit-user-select:text;user-select:text}

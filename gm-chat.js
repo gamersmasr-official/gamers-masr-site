@@ -652,7 +652,8 @@
       h += _roomsShown.map(function (r) {
         var lk = ((r.locked || r.passHash) ? "🔒 " : "") + (r.pinned ? "📌 " : "");
         var th = r.img ? '<img class="roomth" src="' + String(r.img).replace(/"/g, "&quot;") + '" alt="">' : '';
-        return '<button class="rowlink" data-long="r_' + esc(r.id) + '" data-longtitle="' + esc(roomName(r)) + '" data-chat="open-r" data-id="' + esc(r.id) + '">' + th + '<span>' + lk + esc(roomName(r)) + '</span><span class="rv">‹</span></button>';
+        return '<div class="row2"><button class="rowlink rowmain" data-long="r_' + esc(r.id) + '" data-longtitle="' + esc(roomName(r)) + '" data-chat="open-r" data-id="' + esc(r.id) + '">' + th + '<span>' + lk + esc(roomName(r)) + '</span></button>' +
+          '<button class="rowprof" data-msgmenu2="r_' + esc(r.id) + '" aria-label="خيارات">⋯</button></div>';
       }).join("");
     }
     var hidden = lsGet(hideKey(u.uid), []);
@@ -666,7 +667,8 @@
       h += dms.map(function (d) {
         var other = (d.users || []).filter(function (x) { return x !== u.uid; })[0] || "";
         var pin = (isPinned(u.uid, d.id) ? "📌 " : "") + (isMuted(u.uid, d.id) ? "🔕 " : "");
-        return '<button class="rowlink" data-long="' + esc(d.id) + '" data-longtitle="' + esc(nameOf(other)) + '" data-chat="open-d" data-id="' + esc(d.id) + '"><span>' + pin + esc(nameOf(other)) + '</span><span class="rv">‹</span></button>';
+        return '<div class="row2"><button class="rowlink rowmain" data-long="' + esc(d.id) + '" data-longtitle="' + esc(nameOf(other)) + '" data-chat="open-d" data-id="' + esc(d.id) + '"><span>' + pin + esc(nameOf(other)) + '</span></button>' +
+          '<button class="rowprof" data-msgmenu2="' + esc(d.id) + '" aria-label="خيارات">⋯</button></div>';
       }).join("");
     }
     var fr = S.friends || [];
@@ -923,7 +925,8 @@
       var me = u && m.uid === u.uid;
       var rp = replyOf(m);
       h += '<div class="cm' + (me ? " me" : "") + '" data-msg="' + esc(m.id) + '" data-long-msg="1" data-muid="' + esc(m.uid) + '" data-mtext="' + esc(m.text || "") + '">' +
-        (me ? "" : '<button class="cmn' + (isMsgAdmin(m) ? " cmn-adm" : "") + '" data-prof="' + esc(m.uid) + '">' + esc(nameOf(m.uid)) + (isMsgAdmin(m) ? ' <span class="cmbadge">إدارة</span>' : '') + '</button>') +
+        '<button class="cmav' + (isMsgAdmin(m) ? " cmav-adm" : "") + '" data-prof="' + esc(m.uid) + '" aria-label="' + esc(nameOf(m.uid)) + '">' + avOf(m.uid, 30) + '</button>' +
+        '<div class="cmcol">' +
         (rp ? '<button class="cmq" data-jump="' + esc(rp.id) + '"><b>' + esc(rp.name || "عضو") + '</b><span>' + esc(rp.text || "") + '</span></button>' : '') +
         (function () {
           var list = (m.imgs && m.imgs.length) ? m.imgs : (m.img ? [m.img] : []);
@@ -935,7 +938,7 @@
         })() +
         '<div class="cmb">' + renderText(m) + '</div>' +
         '<span class="cmt">' + fmt(m.ts) + (m.editedAt ? " · اتعدّلت" : "") + '</span>' +
-        '<button class="cmmore" data-msgmenu="' + esc(m.id) + '" aria-label="خيارات الرسالة">⋯</button></div>';
+        '<button class="cmmore" data-msgmenu="' + esc(m.id) + '" aria-label="خيارات الرسالة">⋯</button></div></div>';
     });
     h += '</div>';
     var me = u ? u.uid : "";
@@ -986,6 +989,7 @@
     if (box) box.scrollTop = box.scrollHeight;
     wireLongPress();
     wireMsgPress();
+    wireMenus();
     wireMentions();
     wireAv(mount);
   }
@@ -1096,6 +1100,18 @@
     setTimeout(function () { el.classList.remove("cmhl"); }, 1600);
     return true;
   }
+  function wireMenus() {
+    var root = document.querySelector("#chatwrap");
+    if (!root || root.__mn2) return;
+    root.__mn2 = 1;
+    root.addEventListener("click", function (ev) {
+      var m1 = ev.target.closest("[data-msgmenu]");
+      if (m1) { ev.preventDefault(); ev.stopPropagation(); openMsgSheet(m1.getAttribute("data-msgmenu")); return; }
+      var m2 = ev.target.closest("[data-msgmenu2]");
+      if (m2) { ev.preventDefault(); ev.stopPropagation(); openSheet(m2.getAttribute("data-msgmenu2"), ""); return; }
+    }, true);
+  }
+
   function wireMsgPress() {
     var root = document.querySelector("#chatmsgs");
     if (!root || root.__mp) return;
