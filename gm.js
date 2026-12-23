@@ -545,7 +545,7 @@
     var a = S.auth || {}, u = a.user;
     if (u) {
       var mm = a.mem || {}, pf = mm.profile || {};
-      var nm = String(pf.name || mm.name || u.displayName || "").trim() || (u.email || "").split("@")[0] || "عضو";
+      var nm = String(mm.name || pf.name || u.displayName || "").trim() || (u.email || "").split("@")[0] || "عضو";
       var since = sinceTxt(pf.createdAt || "");
       loadAv([u.uid]);
       return '<div class="mehead">' + avHTML(u.uid, nm) +
