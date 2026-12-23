@@ -913,6 +913,28 @@
     if ((m = h.match(/^#\/m\/(.+)$/))) { S.backTo = "#/" + (S.screen || "home"); openMod(decodeURIComponent(m[1])); return; }
     if ((m = h.match(/^#\/g\/(.+)$/))) { S.backTo = "#/" + (S.screen || "home"); openProg(decodeURIComponent(m[1])); return; }
     closeReader(true);
+    var _cu = h.match(/^#\/chat\/u\/(.+)$/);
+    if (_cu) {
+      setScreen("chat");
+      var _uid2 = decodeURIComponent(_cu[1]);
+      setTimeout(function () {
+        if (!window.GMC || !GMC.openProfile) return;
+        GMC.openProfile(_uid2).then(function () { var b = document.getElementById("chatwrap"); if (b) GMC.render(b); });
+      }, 60);
+      return;
+    }
+    var _ch = h.match(/^#\/chat\/(r|d)\/(.+)$/);
+    if (_ch) {
+      setScreen("chat");
+      var _id = decodeURIComponent(_ch[2]);
+      setTimeout(function () {
+        if (!window.GMC) return;
+        var _p = _ch[1] === "r" ? GMC.openRoom(_id) : GMC.openDm(_id);
+        _p.then(function () { var b = document.getElementById("chatwrap"); if (b) GMC.render(b); });
+      }, 60);
+      return;
+    }
+    if (h === "#/admin/role") { setScreen("roleedit"); return; }
     var r = h.replace(/^#\//, "").replace(/\/$/, "");
     if (r.indexOf("search") === 0) { S.q = decodeURIComponent((r.split("/")[1] || "").replace(/\+/g, " ")); setScreen("search"); return; }
     if (["home", "games", "mods", "progs", "saved", "me", "chat", "admin"].indexOf(r) < 0) r = "home";
@@ -944,7 +966,7 @@
       var m2 = GMA.A.mem.filter(function (x) { return x.id === id; })[0];
       return GMA.setMember(id, { suspended: !(m2 && m2.susp) }).then(function (r) { toast(r && r.ok === false ? "تعذر (رمز " + r.status + ")" : "تم"); done(); });
     }
-    if (a === "role") { S.roleUid = id; setScreen("roleedit"); return; }
+    if (a === "role") { S.roleUid = id; setScreen("roleedit"); nav("#/admin/role"); return; }
     if (a === "newroom") {
       var nm = ($("#admrname") || {}).value || "", op = !!($("#admropen") || {}).checked;
       if (String(nm).trim().length < 2) { toast("اسم الغرفة قصير"); return; }
@@ -1006,16 +1028,20 @@
       GMC.tryPass(pv).then(function () { GMC.render(box); });
       return;
     }
-    if (a === "back") { if (GMC.S.viewUid) { GMC.backProfile(); GMC.render(box); return; } GMC.back().then(function () { GMC.render(box); }); return; }
+    if (a === "back") {
+      if (GMC.S.viewUid) { GMC.backProfile(); GMC.render(box); nav(GMC.S.room ? "#/chat/r/" + encodeURIComponent(GMC.S.room) : (GMC.S.dm ? "#/chat/d/" + encodeURIComponent(GMC.S.dm) : "#/chat")); return; }
+      if (GMC.S.room || GMC.S.dm) { GMC.back().then(function () { GMC.render(box); }); nav("#/chat"); return; }
+      nav("#/home"); return;
+    }
     if (a === "open-g") { GMC.openRoom("").then(function () { GMC.render(box); }); return; }
-    if (a === "open-r") { GMC.openRoom(id).then(function () { GMC.render(box); }); return; }
-    if (a === "open-d") { GMC.openDm(id).then(function () { GMC.render(box); }); return; }
-    if (a === "dm") { GMC.openDmWith(id).then(function () { GMC.render(box); }); return; }
+    if (a === "open-r") { GMC.openRoom(id).then(function () { GMC.render(box); }); nav("#/chat/r/" + encodeURIComponent(id)); return; }
+    if (a === "open-d") { GMC.openDm(id).then(function () { GMC.render(box); }); nav("#/chat/d/" + encodeURIComponent(id)); return; }
+    if (a === "dm") { GMC.openDmWith(id).then(function () { GMC.render(box); }); nav("#/chat/d/" + encodeURIComponent(GMC.S.dm || "")); return; }
     if (a === "addf") { GMC.addFriend(id).then(function () { GMC.render(box); }); return; }
     if (a === "prof") { GMC.openProfile(id).then(function () { GMC.render(box); }); return; }
     if (a === "rel") { GMC.actRel(id); return; }
     if (a === "adm") {
-      if (id === "role") { S.roleUid = GMC.S.viewUid; setScreen("roleedit"); return; }
+      if (id === "role") { S.roleUid = GMC.S.viewUid; setScreen("roleedit"); nav("#/admin/role"); return; }
       GMC.adminActOn(GMC.S.viewUid, id); return;
     }
     if (a === "send") {
@@ -1206,7 +1232,13 @@
     if ((t = el.closest("[data-prof]"))) {
       ev.preventDefault();
       var pu = t.getAttribute("data-prof");
-      if (window.GMC && GMC.openProfile) GMC.openProfile(pu).then(function () { var pb = $("#chatwrap"); if (pb) GMC.render(pb); });
+      if (window.GMC && GMC.openProfile) {
+        var _wasChat = (location.hash || "").indexOf("#/chat") === 0;
+        GMC.openProfile(pu).then(function () {
+          var pb = $("#chatwrap"); if (pb) GMC.render(pb);
+          if (_wasChat) nav("#/chat/u/" + encodeURIComponent(pu));
+        });
+      }
       return;
     }
     if ((t = el.closest("[data-chat]"))) { ev.preventDefault(); chatAct(t); return; }
