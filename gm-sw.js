@@ -33,7 +33,7 @@ self.addEventListener("notificationclick", function (e) {
     if (clients.openWindow) return clients.openWindow(u);
   }));
 });
-var V = "gmapp-2026-12-23-2330";
+var V = "gmapp-2026-12-23-2345";
 var SHELL = ["app.html", "gm.css", "gm.js", "gm-live.js", "gm-chat.js", "gm-admin.js", "fonts.css", "icon-192.png", "manifest.webmanifest"];
 
 self.addEventListener("install", function (e) {
@@ -67,6 +67,14 @@ self.addEventListener("fetch", function (e) {
       caches.open(V).then(function (c) { c.put(req, cp); });
       return r;
     }).catch(function () { return caches.match(req); }));
+    return;
+  }
+  if (url.origin === location.origin && /\.(js|css)$/i.test(url.pathname)) {
+    e.respondWith(fetch(new Request(req.url, { cache: "no-store" })).then(function (r) {
+      var cp = r.clone();
+      caches.open(V).then(function (c) { c.put(req, cp); });
+      return r;
+    }).catch(function () { return caches.match(req, { ignoreSearch: true }); }));
     return;
   }
   if (url.origin === location.origin) {
