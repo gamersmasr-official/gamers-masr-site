@@ -72,6 +72,13 @@
       .replace(/\s+/g, " ").trim();
   }
   function isURL(t) { return /^https?:\/\//i.test(String(t || "").trim()); }
+  /* البوست اللي جسمه مجرد لينك بلوج (أو سطر قصير بيبدأ بلينك بلوج) بيتعامل كـ"اقرأ على المدونة".
+     مش أي نص فيه كلمة blogspot — بوست الإطلاق فيه لينك المدونة وسط نص طويل. (٢٣ ديسمبر) */
+  function isBlogStub(t) {
+    var b = String(t || "").trim();
+    if (isURL(b)) return true;
+    return b.length < 400 && /^https?:\/\/[^\s]*blogspot\.com/i.test(b);
+  }
   function ytId(u) {
     var m = String(u || "").match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([A-Za-z0-9_-]{11})/);
     return m ? m[1] : "";
@@ -896,10 +903,10 @@
       '<div class="meta"><span>' + E(fdate(p.createdAt)) + '</span><i></i><span>' + ar(rtime(p.title + " " + d)) + ' دقايق قراءة</span></div>' +
       (src ? '<img class="rcov" src="' + E(src) + '" alt="' + E(p.title) + '" style="margin-top:14px" loading="lazy" decoding="async">' : '') +
       (d ? '<div class="rdek">' + E(d) + '</div>' : '') +
-      (body && !isURL(body) && !/blogspot\.com/i.test(body) ? '<div class="rdesc">' + E(body) + '</div>' : '') +
-      (body && (isURL(body) || /blogspot\.com/i.test(body)) ? '<div class="rnote">المقال كامل على مدونة جيمرز مصر. اضغط الزرار تحت تكمّل القراءة هناك.</div>' : '') +
+      (body && !isBlogStub(body) ? '<div class="rdesc">' + E(body) + '</div>' : '') +
+      (body && isBlogStub(body) ? '<div class="rnote">المقال كامل على مدونة جيمرز مصر. اضغط الزرار تحت تكمّل القراءة هناك.</div>' : '') +
       '<div class="btnrow" style="margin-top:16px">' +
-      (body && (isURL(body) || /blogspot\.com/i.test(body)) ? '<a class="btn" href="' + E(body) + '" target="_blank" rel="noopener">اقرأ المقال كامل ↗</a>' : '') +
+      (body && isBlogStub(body) ? '<a class="btn" href="' + E(body) + '" target="_blank" rel="noopener">اقرأ المقال كامل ↗</a>' : '') +
       (p.yt ? '<a class="btn ghost" href="' + E(p.yt) + '" target="_blank" rel="noopener">شاهد الحلقة على يوتيوب ↗</a>' : '') +
       '<button class="btn ghost" data-save="' + E(p.id) + '">' + (saved ? "♥ متحفظ" : "♡ حفظ") + '</button>' +
       '</div>' +
