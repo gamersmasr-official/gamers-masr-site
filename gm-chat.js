@@ -230,11 +230,12 @@
     else if (rel.state === "friend") h += '<button class="btn ghost" data-chat="rel" data-id="unfriend"' + (S.viewBusy ? " disabled" : "") + '>حذف الصديق</button>';
     h += '<button class="btn ghost" data-chat="dm" data-id="' + esc(uid) + '">رسالة خاصة</button></div>';
     if (staff && u && uid !== u.uid) {
-      h += '<header class="sech" style="margin-top:14px"><h2>خيارات الإدارة</h2><span class="line"></span></header><div class="profbtns">' +
-        '<button class="btn ghost sm" data-chat="adm" data-id="mute">كتم/فك الكتم</button>' +
-        '<button class="btn ghost sm" data-chat="adm" data-id="susp">إيقاف/إعادة تفعيل</button>' +
-        '<button class="btn ghost sm" data-chat="adm" data-id="role">تعيين/إزالة مشرف</button>' +
-        '<button class="btn ghost sm" data-chat="adm" data-id="ban">حظر</button></div>';
+      var btns = "";
+      if (window.GMA && GMA.PM && GMA.PM("mute")) btns += '<button class="btn ghost sm" data-chat="adm" data-id="mute">كتم/فك الكتم</button>';
+      if (window.GMA && GMA.PM && GMA.PM("suspend")) btns += '<button class="btn ghost sm" data-chat="adm" data-id="susp">إيقاف/إعادة تفعيل</button>';
+      if (window.GMA && GMA.A && GMA.A.adm) btns += '<button class="btn ghost sm" data-chat="adm" data-id="role">صلاحيات المشرف</button>';
+      if (window.GMA && GMA.PM && GMA.PM("suspend")) btns += '<button class="btn ghost sm" data-chat="adm" data-id="ban">حظر</button>';
+      if (btns) h += '<header class="sech" style="margin-top:14px"><h2>خيارات الإدارة</h2><span class="line"></span></header><div class="profbtns">' + btns + '</div>';
     }
     return h;
   }
