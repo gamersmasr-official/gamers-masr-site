@@ -884,7 +884,10 @@
     if (!p) { closeReader(true); toast("المقال مش موجود"); return; }
     var src = covOf(p);
     var body = String(p.body || "").trim();
-    var d = excerptOf(p);
+    /* الديك لازم يبقى ملخص حقيقي من data/excerpts.json — لو مفيش، excerptOf بيرجّع نص البوست نفسه
+       وكان بيظهر مرتين (ديك + متن). بنشيله في الحالة دي. (٢٣ ديسمبر) */
+    var d = (S.ex && S.ex[p.id]) ? String(S.ex[p.id]).trim() : "";
+    if (d && body && (d === body || body.indexOf(d) === 0)) d = "";
     var saved = S.saved.indexOf(p.id) >= 0;
     var rel = allPosts().filter(function (x) { return x.id !== p.id && catOf(x) === catOf(p); }).slice(0, 4);
     var url = location.origin + location.pathname + "#/p/" + p.id;
