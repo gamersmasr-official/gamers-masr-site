@@ -1045,3 +1045,8 @@ body.ny .nyband{display:flex}
 /* صفوف الصلاحيات */
 .permrow{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid #1b2338;font-size:13px;cursor:pointer}
 .permrow input{width:18px;height:18px;accent-color:#e6b95c;flex:0 0 auto}
+
+/* صف مزدوج: شات + زرار ملف */
+.row2{display:flex;align-items:stretch;gap:6px}
+.row2 .rowmain{flex:1 1 auto;min-width:0}
+.rowprof{flex:0 0 auto;border:1px solid #26304a;background:#0d1324;color:#e6b95c;border-radius:12px;padding:0 12px;font:inherit;font-size:12px;cursor:pointer}

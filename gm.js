@@ -1185,6 +1185,12 @@
     }
     if ((t = el.closest("[data-admsec]"))) { ev.preventDefault(); GMA.sec(+t.getAttribute("data-admsec")); GMA.render($("#adminwrap")); return; }
     if ((t = el.closest("[data-adm]"))) { ev.preventDefault(); adminAct(t); return; }
+    if ((t = el.closest("[data-prof]"))) {
+      ev.preventDefault();
+      var pu = t.getAttribute("data-prof");
+      if (window.GMC && GMC.openProfile) GMC.openProfile(pu).then(function () { var pb = $("#chatwrap"); if (pb) GMC.render(pb); });
+      return;
+    }
     if ((t = el.closest("[data-chat]"))) { ev.preventDefault(); chatAct(t); return; }
     if ((t = el.closest("[data-auth]"))) { ev.preventDefault(); authGo(t.getAttribute("data-auth")); return; }
     if ((t = el.closest("[data-save]"))) { onSave(t.getAttribute("data-save")); return; }

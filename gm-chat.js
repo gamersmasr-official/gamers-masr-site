@@ -88,6 +88,17 @@
     if (v && String(v).indexOf("@") < 0) return v;
     return "عضو";
   }
+  function pickName(u, primary) {
+    var v = String(primary == null ? "" : primary).trim();
+    if (v && v.indexOf("@") < 0) return v;
+    var d = (S.dir || []).filter(function (x) { return x.id === u; })[0];
+    var dv = String((d && d.name) || "").trim();
+    if (dv && dv.indexOf("@") < 0) return dv;
+    var m = (S.members || []).filter(function (x) { return x.id === u; })[0];
+    var mv = String((m && m.name) || "").trim();
+    if (mv && mv.indexOf("@") < 0) return mv;
+    return "عضو";
+  }
   function ensureNames(uids) {
     var need = [];
     (uids || []).forEach(function (u) { if (u && !NAME[u] && need.indexOf(u) < 0) need.push(u); });
@@ -96,8 +107,8 @@
       return GML.fs("GET", "/users/" + u).then(function (r) {
         var f = (r.ok && r.j && r.j.fields) || null;
         var nm = f ? (f.name && f.name.stringValue) : "";
-        NAME[u] = (nm && String(nm).trim()) ? String(nm).trim() : "عضو";
-      }).catch(function () { NAME[u] = "عضو"; });
+        NAME[u] = pickName(u, nm);
+      }).catch(function () { NAME[u] = pickName(u, ""); });
     })).then(function () { saveNames(); return true; });
   }
   function addFriend(to) {
@@ -273,7 +284,7 @@
     d.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:flex-end";
     d.innerHTML = '<div style="width:100%;background:#0d1324;border-radius:18px 18px 0 0;padding:14px">' +
       '<div style="font-size:12px;color:#98a2b8;margin-bottom:10px">' + esc(title || "") + '</div>' +
-      '<button class="btn wide" data-sheet="pin">' + (pinned ? "إلغاء التثبيت" : "ثبّت فوق") + '</button>' +
+      (String(id).indexOf("f_") === 0 ? '<button class="btn wide" data-sheet="profile">الملف الشخصي</button>' : '<button class="btn wide" data-sheet="pin">' + (pinned ? "إلغاء التثبيت" : "ثبّت فوق") + '</button>') +
       '<button class="btn ghost wide" data-sheet="del" style="margin-top:8px">امسح المحادثة</button>' +
       '<button class="btn ghost wide" data-sheet="cancel" style="margin-top:8px">إلغاء</button></div>';
     d.addEventListener("click", function (ev) {
@@ -281,6 +292,7 @@
       if (!b) { if (ev.target === d) closeSheet(); return; }
       var act = b.getAttribute("data-sheet");
       if (act === "cancel") { closeSheet(); return; }
+      if (act === "profile") { closeSheet(); openProfile(id).then(function () { var bb = document.getElementById("chatwrap"); if (bb) render(bb); }); return; }
       if (act === "pin") { togglePin(u, id); closeSheet(); var bx = document.getElementById("chatwrap"); if (bx) render(bx); return; }
       if (act === "del") {
         closeSheet();
@@ -354,8 +366,8 @@
       h += fr.map(function (f) {
         var other = f.from === u.uid ? f.to : f.from;
         var st = f.status === "accepted" ? "" : (f.status === "pending" ? " · طلب معلّق" : "");
-        return '<button class="rowlink" data-chat="dm" data-id="' + esc(other) + '"><span>' + esc(nameOf(other)) + st + '</span><span class="rv">‹</span></button>' +
-          '<button class="rowlink" data-chat="prof" data-id="' + esc(other) + '"><span>ملف ' + esc(nameOf(other)) + '</span><span class="rv">‹</span></button>';
+        return '<div class="row2"><button class="rowlink rowmain" data-long="f_' + esc(other) + '" data-longtitle="' + esc(nameOf(other)) + '" data-chat="dm" data-id="' + esc(other) + '"><span>' + esc(nameOf(other)) + st + '</span><span class="rv">‹</span></button>' +
+          '<button class="rowprof" data-prof="' + esc(other) + '" aria-label="الملف الشخصي">ملف</button></div>';
       }).join("");
     }
     var dir = (S.dir || []).filter(function (d) {
@@ -364,7 +376,7 @@
     if (dir.length) {
       h += '<header class="sech" style="margin-top:14px"><h2>أعضاء</h2><span class="line"></span></header>';
       h += dir.map(function (d) {
-        return '<button class="rowlink" data-chat="prof" data-id="' + esc(d.id) + '"><span>' + esc(nameOf(d.id)) + '</span><span class="rv">‹</span></button>';
+        return '<button class="rowlink" data-prof="' + esc(d.id) + '"><span>' + esc(nameOf(d.id)) + '</span><span class="rv">‹</span></button>';
       }).join("");
     }
     if (!S.rooms.length && !S.dms.length && !fr.length) h += '<div class="empty">مفيش غرف ظاهرة للحساب ده. لو لسه عضو جديد، استنى تفعيل الشات من الإدارة.</div>';
