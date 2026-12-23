@@ -1269,7 +1269,10 @@
       if (ev.target && ev.target.id === "chatifile" && ev.target.files && ev.target.files[0]) {
         var f = ev.target.files[0];
         ev.target.value = "";
-        if (window.GMC) GMC.onImgFile(f);
+        if (window.GMC) {
+          if (ev.target.getAttribute("data-for") === "room") GMC.onRoomImgFile(f);
+          else GMC.onImgFile(f);
+        }
       }
     });
     initAuth();

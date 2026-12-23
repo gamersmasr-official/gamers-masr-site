@@ -59,10 +59,31 @@
   function canManage(r) {
     if (!r) return false;
     if (gAdm()) return true;
-    if (isRoomAdmin(r)) return true;
+    if (isRoomAdminObj(r, myUid())) return true;
     return hasPerm("roomedit") || hasPerm("roompin") || hasPerm("roomcreate");
   }
   function roomMgr() { var r = S.room ? roomById(S.room) : null; return canManage(r); }
+  function adminPerms(r, uid) {
+    if (!r || !uid) return [];
+    var a = r.admins;
+    if (!a) return [];
+    if (Object.prototype.toString.call(a) === "[object Array]") return a.indexOf(uid) >= 0 ? ["edit", "msg", "members", "lock", "pin"] : [];
+    var v = a[uid];
+    if (!v) return [];
+    if (Object.prototype.toString.call(v) === "[object Array]") return v;
+    if (v && v.arrayValue) return (v.arrayValue.values || []).map(function (x) { return x.stringValue; }).filter(Boolean);
+    return [];
+  }
+  function isRoomAdminObj(r, uid) { return adminPerms(r, uid).length > 0; }
+  function roomCan(r, perm) {
+    if (!r) return false;
+    if (gAdm()) return true;
+    return adminPerms(r, myUid()).indexOf(perm) >= 0;
+  }
+  function roomImgHTML(r, cls) {
+    if (!r || !r.img) return '';
+    return '<img class="' + cls + '" src="' + String(r.img).replace(/"/g, "&quot;") + '" alt="">';
+  }
   function canDelete(r) { return gAdm() || hasPerm("roomdel"); }
   function hexOf(buf) {
     var b = new Uint8Array(buf), o = "";
@@ -89,6 +110,11 @@
       var v = patch[k];
       if (typeof v === "boolean") f[k] = GML.bv(v);
       else if (v && v.__arr) f[k] = { arrayValue: { values: v.a.map(function (x) { return GML.sv(x); }) } };
+      else if (v && v.__map) {
+        var mf = {};
+        Object.keys(v.m).forEach(function (uid) { mf[uid] = { arrayValue: { values: (v.m[uid] || []).map(function (x) { return GML.sv(x); }) } }; });
+        f[k] = { mapValue: { fields: mf } };
+      }
       else f[k] = GML.sv(v);
       m.push(k);
     });
@@ -109,9 +135,10 @@
   function loadRooms() {
     var u = GML.current(); if (!u) return Promise.resolve();
     return q("rooms", { ac: ["members", u.uid], lim: 50 }).then(function (a) {
-      return q("rooms", { eqb: ["open", true], lim: 50 }).then(function (b) {
+      return Promise.all([q("rooms", { eqb: ["open", true], lim: 50 }), q("rooms", { eqb: ["prot", true], lim: 50 })]).then(function (arr) {
+        var b = arr[0], c = arr[1];
         var seen = {}, out = [];
-        (a.rows || []).concat(b.rows || []).forEach(function (r) { if (!seen[r.id]) { seen[r.id] = 1; out.push(r); } });
+        (a.rows || []).concat(b.rows || []).concat(c.rows || []).forEach(function (r) { if (!seen[r.id]) { seen[r.id] = 1; out.push(r); } });
         out.sort(function (x, y) { return String(x.createdAt || "") < String(y.createdAt || "") ? -1 : 1; });
         S.rooms = out; S.err = a.ok || b.ok ? "" : "تعذر تحميل الغرف (" + (a.status || b.status) + ")";
       });
@@ -227,6 +254,8 @@
     if (S.room) {
       var _r = roomById(S.room);
       if (_r && _r.locked && !roomMgr()) { S.err = "الكتابة مقفولة دلوقتي"; return Promise.resolve(false); }
+      if (_r && _r.allowText === false && !roomMgr()) { S.err = "الكتابة مقفولة دلوقتي"; return Promise.resolve(false); }
+      if (_r && _r.allowImages === false && !roomMgr() && S.pendingImg) { S.err = "الصور مقفولة في الغرفة دي"; return Promise.resolve(false); }
     }
     S.busy = true;
     var id = newId(), p = convoPath();
@@ -514,7 +543,8 @@
       h += '<header class="sech" style="margin-top:14px"><h2>الغرف (' + ar(S.rooms.length) + ')</h2><span class="line"></span></header>';
       h += S.rooms.map(function (r) {
         var lk = ((r.locked || r.passHash) ? "🔒 " : "") + (r.pinned ? "📌 " : "");
-        return '<button class="rowlink" data-chat="open-r" data-id="' + esc(r.id) + '"><span>' + lk + esc(roomName(r)) + '</span><span class="rv">‹</span></button>';
+        var th = r.img ? '<img class="roomth" src="' + String(r.img).replace(/"/g, "&quot;") + '" alt="">' : '';
+        return '<button class="rowlink" data-chat="open-r" data-id="' + esc(r.id) + '">' + th + '<span>' + lk + esc(roomName(r)) + '</span><span class="rv">‹</span></button>';
       }).join("");
     }
     var hidden = lsGet(hideKey(u.uid), []);
@@ -587,6 +617,38 @@
       fr.readAsDataURL(file);
     });
   }
+  function procRoomImg(file) {
+    return new Promise(function (res) {
+      if (!file || !/^image\//.test(file.type)) return res({ err: "اختار صورة" });
+      var fr = new FileReader();
+      fr.onload = function () {
+        var im = new Image();
+        im.onload = function () {
+          var side = Math.min(im.width, im.height);
+          var sx = (im.width - side) / 2, sy = (im.height - side) / 2;
+          var c = document.createElement("canvas");
+          c.width = 256; c.height = 256;
+          c.getContext("2d").drawImage(im, sx, sy, side, side, 0, 0, 256, 256);
+          var q = 0.8, out = c.toDataURL("image/jpeg", q), t = 0;
+          while (out.length > 30000 && t < 5) { q -= 0.12; t++; out = c.toDataURL("image/jpeg", q); }
+          if (out.length > 30000) return res({ err: "الصورة كبيرة — جرّب صورة تانية" });
+          res({ data: out });
+        };
+        im.onerror = function () { res({ err: "مش قادر أقرا الصورة" }); };
+        im.src = fr.result;
+      };
+      fr.onerror = function () { res({ err: "مش قادر أقرا الملف" }); };
+      fr.readAsDataURL(file);
+    });
+  }
+  function onRoomImgFile(file) {
+    return procRoomImg(file).then(function (r) {
+      if (r.err) { if (window.GM) GM.toast(r.err); return false; }
+      if (window.__gmRoomImgHook) window.__gmRoomImgHook(r.data);
+      return true;
+    });
+  }
+
   function openFull(src) {
     var d = document.createElement("div");
     d.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:10000;display:flex;align-items:center;justify-content:center";
@@ -596,7 +658,7 @@
   }
   function pickImg() {
     var f = document.getElementById("chatifile");
-    if (f) f.click();
+    if (f) { f.removeAttribute("data-for"); f.click(); }
   }
   function onImgFile(file) {
     return procImg(file).then(function (r) {
@@ -684,6 +746,7 @@
     });
   }
 
+  function roomObjGlobal(id) { return (S.rooms || []).filter(function (x) { return x.id === id; })[0] || null; }
   function passHTML() {
     var r = roomById(S.passRoom) || {};
     return '<div class="chathead"><button class="chatback" data-chat="back" aria-label="رجوع">›</button><b>' + esc(roomName(r)) + '</b></div>' +
@@ -700,7 +763,8 @@
     if (S.dm) { _other = ((S.dm.split("_") || []).filter(function (x) { return x !== (u ? u.uid : ""); })[0]) || ""; }
     var _t = esc(title);
     if (S.dm && _other) _t = '<button class="chatname" data-prof="' + esc(_other) + '">' + esc(nameOf(_other)) + '</button>';
-    var h = '<div class="chathead"><button class="chatback" data-chat="back" aria-label="رجوع">›</button><b>' + _t + '</b>' +
+    var _rimg = (S.room && roomObjGlobal(S.room) && roomObjGlobal(S.room).img) ? '<img class="chatrimg" src="' + String(roomObjGlobal(S.room).img).replace(/"/g, "&quot;") + '" alt="">' : '';
+    var h = '<div class="chathead"><button class="chatback" data-chat="back" aria-label="رجوع">›</button>' + _rimg + '<b>' + _t + '</b>' +
       (S.room && roomMgr() ? '<button class="chatmgr" data-chat="roommgr" data-id="' + esc(S.room) + '">إدارة الغرفة</button>' : '') + '</div>';
     if (S.err) h += '<div class="autherr">' + esc(S.err) + '</div>';
     h += '<div class="chatmsgs" id="chatmsgs">';
@@ -724,7 +788,7 @@
       h += '<div class="chatnote">سجّل دخولك عشان تكتب.</div>';
     } else if (!inRoom) {
       h += '<div class="chatnote">الكتابة في الغرفة دي للأعضاء بس — اطلب الانضمام من الإدارة.</div>';
-    } else if (locked && !roomMgr()) {
+    } else if ((locked && !roomMgr()) || (roomObj && roomObj.allowText === false && !roomMgr())) {
       h += '<div class="chatnote" id="roomnote">الكتابة مقفولة دلوقتي.</div>';
     } else {
       if (S.reply) {
@@ -735,7 +799,8 @@
       if (S.pendingImg) {
         h += '<div class="cmimgprev"><img src="' + S.pendingImg.replace(/"/g, "&quot;") + '" alt=""><button class="cmrx" data-chat="imgx" aria-label="إلغاء الصورة">×</button></div>';
       }
-      h += '<div class="chatform"><button class="chatic" data-chat="pickimg" aria-label="صورة">🖼</button>' +
+      var imgOk = !(roomObj && roomObj.allowImages === false && !roomMgr());
+      h += '<div class="chatform">' + (imgOk ? '<button class="chatic" data-chat="pickimg" aria-label="صورة">🖼</button>' : '') +
         '<input id="chatin" type="text" maxlength="500" placeholder="اكتب رسالة… (@ للمنشن)" aria-label="رسالة">' +
         '<button class="chatsend" data-chat="send"' + (S.busy ? " disabled" : "") + '>إرسال</button></div>' +
         '<input type="file" id="chatifile" accept="image/*" style="display:none">';
@@ -877,31 +942,50 @@
   }
 
   // ---------- شيت إدارة الغرفة ----------
+  var RPERMS = [["edit", "تعديل الاسم والصور"], ["msg", "حذف/تعديل رسائل الآخرين"], ["members", "إضافة وإزالة أعضاء"], ["lock", "قفل الكتابة/الصور/الصوت"], ["pin", "تثبيت رسالة"]];
   function openRoomMgr(rid) {
     var r0 = roomById(rid);
     if (!r0 || !canManage(r0)) return;
     closeSheet();
     var me = myUid();
+    var D = {
+      name: roomName(r0),
+      img: r0.img || "",
+      open: !!r0.open,
+      locked: !!r0.locked,
+      pinned: !!r0.pinned,
+      allowText: r0.allowText !== false,
+      allowImages: r0.allowImages !== false,
+      allowVoice: r0.allowVoice !== false,
+      passNew: "",
+      passRemove: false,
+      members: (r0.members || []).slice(),
+      admins: (function () {
+        var a = r0.admins, o = {};
+        if (a && Object.prototype.toString.call(a) === "[object Array]") { a.forEach(function (u) { o[u] = ["edit", "msg", "members", "lock", "pin"]; }); return o; }
+        if (a && typeof a === "object") {
+          Object.keys(a).forEach(function (u) { var v = adminPerms(r0, u); if (v.length) o[u] = v.slice(); });
+        }
+        return o;
+      })()
+    };
+    var dirty = false;
     var selAdd = {}, selDel = {};
     var d = document.createElement("div");
     d.id = "chatsheet";
     d.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:flex-end";
-    d.innerHTML = '<div id="mgbody" style="width:100%;max-height:88vh;overflow:auto;background:#0d1324;border-radius:18px 18px 0 0;padding:14px">' +
+    d.innerHTML = '<div id="mgbody" style="width:100%;max-height:90vh;overflow:auto;background:#0d1324;border-radius:18px 18px 0 0;padding:14px">' +
       '<div style="font-size:13px;color:#e6b95c;margin-bottom:6px">إدارة الغرفة</div>' +
       '<div class="chatnote" id="roomnote"></div>' +
+      '<div class="mgsec">صورة الغرفة</div>' +
+      '<div class="mgrow" id="imgrow"></div>' +
       '<div class="mgsec">اسم الغرفة</div>' +
-      '<div class="mgrow"><input id="rmname" class="mgin" type="text" maxlength="40" aria-label="اسم الغرفة">' +
-      '<button class="btn sm" data-mg="rename">حفظ</button></div>' +
-      '<div class="mgsec">الكتابة</div>' +
-      '<button class="btn ghost wide" data-mg="lock"></button>' +
-      '<div class="mgsec">الظهور</div>' +
-      '<button class="btn ghost wide" data-mg="open"></button>' +
-      '<button class="btn ghost wide" data-mg="pin" style="margin-top:8px"></button>' +
-      '<div id="joinwrap"></div>' +
-      '<div class="mgsec">باسورد الغرفة</div>' +
-      '<div class="mgrow"><input id="rmpass" class="mgin" type="password" maxlength="60" aria-label="باسورد الغرفة">' +
-      '<button class="btn sm" data-mg="setpass"></button></div>' +
-      '<div id="delpasswrap"></div>' +
+      '<div class="mgrow"><input id="rmname" class="mgin" type="text" maxlength="40" aria-label="اسم الغرفة"></div>' +
+      '<div class="mgsec">الباسورد</div>' +
+      '<div class="mgrow"><input id="rmpass" class="mgin" type="password" maxlength="60" placeholder="باسورد جديد (سيبها فاضية لو مش عايز تغيّر)" aria-label="باسورد الغرفة"></div>' +
+      '<div id="passstate"></div>' +
+      '<div class="mgsec">الظهور والكتابة</div>' +
+      '<div id="togs"></div>' +
       '<div class="mgsec">الأعضاء (<span id="memcount">٠</span>)</div>' +
       '<div id="memlist"></div>' +
       '<button class="btn ghost wide" data-mg="delsel" style="margin-top:8px">إزالة المحددين</button>' +
@@ -909,54 +993,46 @@
       '<input id="rmsearch" class="mgin" type="text" placeholder="ابحث بالاسم…" aria-label="بحث">' +
       '<div id="candlist"></div>' +
       '<button class="btn wide" data-mg="addsel" style="margin-top:8px">إضافة المحددين</button>' +
-      '<div id="delwrap"></div>' +
+      '<button class="btn wide" data-mg="save" style="margin-top:14px">حفظ</button>' +
+      (canDelete(r0) ? '<button class="btn ghost wide" data-mg="del" style="margin-top:8px;color:#ff8a8a">حذف الغرفة</button>' : '') +
       '<button class="btn ghost wide" data-mg="cancel" style="margin-top:8px">إغلاق</button></div>';
     document.body.appendChild(d);
-
     var body = d.querySelector("#mgbody");
 
-    function room() { return roomById(rid) || r0; }
-    function mem() { return (room().members || []).slice(); }
-    function cands() {
-      var m = mem(), out = [], seen = {};
-      (S.dir || []).forEach(function (x) { if (x && x.id && !seen[x.id] && m.indexOf(x.id) < 0) { seen[x.id] = 1; out.push(x.id); } });
-      (S.members || []).forEach(function (x) { if (x && x.id && !seen[x.id] && m.indexOf(x.id) < 0) { seen[x.id] = 1; out.push(x.id); } });
-      return out.slice(0, 60);
-    }
-    function note(msg, bad) {
-      var el = d.querySelector("#roomnote");
-      if (!el) return;
-      el.textContent = msg;
-      el.className = "chatnote" + (bad ? " bad" : "");
-    }
+    function note(msg, bad) { var el = d.querySelector("#roomnote"); if (el) { el.textContent = msg; el.className = "chatnote" + (bad ? " bad" : ""); } }
+    function mark() { dirty = true; }
     function cnt(o) { return Object.keys(o).length; }
 
     function paint() {
-      var r = room();
-      d.querySelector("#rmname").value = roomName(r);
-      d.querySelector('[data-mg="lock"]').textContent = r.locked ? "فتح الكتابة" : "قفل الكتابة";
-      d.querySelector('[data-mg="open"]').textContent = r.open ? "تحويلها خاصة" : "تحويلها مفتوحة";
-      d.querySelector('[data-mg="pin"]').textContent = r.pinned ? "إلغاء التثبيت" : "تثبيت الغرفة";
-      d.querySelector('[data-mg="setpass"]').textContent = r.passHash ? "تغيير" : "تعيين";
-      d.querySelector("#rmpass").placeholder = r.passHash ? "باسورد جديد (اختياري)" : "اكتب باسورد";
-      d.querySelector("#joinwrap").innerHTML = (mem().indexOf(me) < 0)
-        ? '<button class="btn ghost wide" data-mg="join" style="margin-top:8px">أضف نفسي كعضو</button>' : '';
-      d.querySelector("#delpasswrap").innerHTML = r.passHash
-        ? '<button class="btn ghost wide" data-mg="delpass" style="margin-top:8px">إزالة الباسورد</button>' : '';
-      d.querySelector("#delwrap").innerHTML = canDelete(r)
-        ? '<button class="btn ghost wide" data-mg="del" style="margin-top:12px;color:#ff8a8a">حذف الغرفة</button>' : '';
-      d.querySelector("#memcount").textContent = ar(mem().length);
-
-      var ads = (r.admins || []);
-      var m = mem();
-      d.querySelector("#memlist").innerHTML = m.length ? m.map(function (id) {
-        var isAd = ads.indexOf(id) >= 0;
+      d.querySelector("#imgrow").innerHTML =
+        (D.img ? '<img class="mgimg" src="' + D.img.replace(/"/g, "&quot;") + '" alt="">' : '<span class="chatnote" style="margin:0">مفيش صورة</span>') +
+        '<button class="btn sm" data-mg="pickimg">' + (D.img ? "تغيير" : "اختيار") + '</button>' +
+        (D.img ? '<button class="rowprof" data-mg="delimg">حذف</button>' : '');
+      d.querySelector("#rmname").value = D.name;
+      d.querySelector("#rmpass").value = D.passNew;
+      d.querySelector("#passstate").innerHTML = D.passRemove
+        ? '<div class="chatnote" id="roomnote2">الباسورد هيتشال لما تحفظ</div>'
+        : (r0.passHash ? '<div class="chatnote" id="roomnote2">الغرفة عليها باسورد — <button class="rowprof" data-mg="rmpass" style="display:inline-block">إزالة</button></div>' : '');
+      var togs = [
+        ["open", D.open ? "الغرفة مفتوحة للكل" : "الغرفة خاصة (بالأعضاء)"],
+        ["locked", D.locked ? "الكتابة مقفولة" : "الكتابة مفتوحة"],
+        ["pinned", D.pinned ? "مثبتة في القايمة" : "مش مثبتة"],
+        ["allowText", D.allowText ? "النص مسموح" : "النص مقفول"],
+        ["allowImages", D.allowImages ? "الصور مسموحة" : "الصور مقفولة"],
+        ["allowVoice", D.allowVoice ? "الصوت مسموح" : "الصوت مقفول"]
+      ];
+      d.querySelector("#togs").innerHTML = togs.map(function (t) {
+        return '<label class="mgpick mgtog"><input type="checkbox" data-tog="' + t[0] + '"' + (D[t[0]] ? " checked" : "") + '><span>' + t[1] + '</span></label>';
+      }).join("");
+      d.querySelector("#memcount").textContent = ar(D.members.length);
+      d.querySelector("#memlist").innerHTML = D.members.length ? D.members.map(function (id) {
+        var ps = (D.admins[id] || []);
+        var isAd = ps.length > 0;
         return '<div class="row2"><label class="rowlink rowmain mgpick"><input type="checkbox" data-sel-del="' + esc(id) + '"' + (selDel[id] ? " checked" : "") + '>' +
           '<span>' + (isAd ? "★ " : "") + esc(nameOf(id)) + '</span></label>' +
-          (gAdm() ? '<button class="rowprof" data-radm="' + esc(id) + '">' + (isAd ? "شيله" : "أدمن الغرفة") + '</button>' : '') +
+          (gAdm() ? '<button class="rowprof" data-radm="' + esc(id) + '">' + (isAd ? "صلاحياته" : "أدمن الغرفة") + '</button>' : '') +
           '<button class="rowprof" data-rm1="' + esc(id) + '">إزالة</button></div>';
       }).join("") : '<div class="empty">مفيش أعضاء لسه.</div>';
-
       var t = String((d.querySelector("#rmsearch") || {}).value || "").trim();
       var list = cands().filter(function (id) { return !t || nameOf(id).indexOf(t) >= 0; });
       d.querySelector("#candlist").innerHTML = list.length ? list.map(function (id) {
@@ -965,94 +1041,120 @@
       d.querySelector('[data-mg="addsel"]').textContent = "إضافة المحددين" + (cnt(selAdd) ? " (" + ar(cnt(selAdd)) + ")" : "");
       d.querySelector('[data-mg="delsel"]').textContent = "إزالة المحددين" + (cnt(selDel) ? " (" + ar(cnt(selDel)) + ")" : "");
     }
+    function cands() {
+      var out = [], seen = {};
+      (S.dir || []).forEach(function (x) { if (x && x.id && !seen[x.id] && D.members.indexOf(x.id) < 0) { seen[x.id] = 1; out.push(x.id); } });
+      (S.members || []).forEach(function (x) { if (x && x.id && !seen[x.id] && D.members.indexOf(x.id) < 0) { seen[x.id] = 1; out.push(x.id); } });
+      return out.slice(0, 60);
+    }
+    function keep(fn) { var sc = body.scrollTop; fn(); body.scrollTop = sc; }
 
-    function apply(patch, okMsg) {
-      var sc = body.scrollTop, srch = (d.querySelector("#rmsearch") || {}).value || "";
-      return roomPatch(rid, patch).then(function (x) {
-        if (!x || x.ok === false) { note("تعذر الحفظ (رمز " + ((x && x.status) || "?") + ")", true); return false; }
-        return loadRooms().then(function () {
-          paint();
-          var s2 = d.querySelector("#rmsearch"); if (s2) s2.value = srch;
-          body.scrollTop = sc;
-          note(okMsg || "تم");
-          if (S.room === rid) { var b = document.getElementById("chatwrap"); if (b) { var ct = b.querySelector("#chatmsgs"); var st = ct ? ct.scrollTop : 0; render(b); var ct2 = b.querySelector("#chatmsgs"); if (ct2) ct2.scrollTop = st; } }
-          return true;
+    function save() {
+      var r = r0;
+      var patch = {}, n = 0;
+      function put(k, v, changed) { if (changed) { patch[k] = v; n++; } }
+      put("name", D.name, D.name !== roomName(r));
+      put("img", D.img, (D.img || "") !== (r.img || ""));
+      put("open", D.open, D.open !== !!r.open);
+      put("locked", D.locked, D.locked !== !!r.locked);
+      put("pinned", D.pinned, D.pinned !== !!r.pinned);
+      put("allowText", D.allowText, D.allowText !== (r.allowText !== false));
+      put("allowImages", D.allowImages, D.allowImages !== (r.allowImages !== false));
+      put("allowVoice", D.allowVoice, D.allowVoice !== (r.allowVoice !== false));
+      var memSame = D.members.length === (r.members || []).length && D.members.every(function (x) { return (r.members || []).indexOf(x) >= 0; });
+      put("members", { __arr: 1, a: D.members }, !memSame);
+      var admKeys = Object.keys(D.admins).filter(function (k) { return (D.admins[k] || []).length; });
+      var oldKeys = Object.keys(r.admins || {});
+      var admSame = admKeys.length === oldKeys.length && admKeys.every(function (k) {
+        var a1 = (D.admins[k] || []).slice().sort().join(","), a2 = adminPerms(r, k).slice().sort().join(",");
+        return a1 === a2;
+      });
+      put("admins", { __map: 1, m: D.admins }, !admSame);
+      if (D.passRemove) { patch.passHash = ""; patch.prot = false; n += 2; }
+      function finish(passHash) {
+        if (passHash) { patch.passHash = passHash; patch.prot = true; n += 2; }
+        if (!n) { note("مفيش تغييرات"); dirty = false; return Promise.resolve(true); }
+        return roomPatch(rid, patch).then(function (x) {
+          if (!x || x.ok === false) { note("تعذر الحفظ (رمز " + ((x && x.status) || "?") + ") — الشاشة مفتوحة، جرّب تاني", true); return false; }
+          dirty = false;
+          D.passNew = ""; D.passRemove = false;
+          return loadRooms().then(function () {
+            r0 = roomById(rid) || r0;
+            note("تم الحفظ");
+            paint();
+            if (S.room === rid) { var b = document.getElementById("chatwrap"); if (b) { var ct = b.querySelector("#chatmsgs"); var st = ct ? ct.scrollTop : 0; render(b); var c2 = b.querySelector("#chatmsgs"); if (c2) c2.scrollTop = st; } }
+            return true;
+          });
+        }).catch(function () { note("تعذر الحفظ — جرّب تاني", true); return false; });
+      }
+      if (D.passNew) {
+        if (D.passNew.length < 4) { note("الباسورد ٤ حروف على الأقل", true); return Promise.resolve(false); }
+        return sha256(D.passNew).then(function (h) {
+          if (!h) { note("المتصفح مش بيدعم التشفير هنا", true); return false; }
+          return finish(h);
         });
-      }).catch(function () { note("تعذر الحفظ", true); return false; });
+      }
+      return finish("");
+    }
+
+    function closeWithCheck() {
+      if (!dirty) { closeSheet(); return; }
+      if (window.confirm("فيه تغييرات مش محفوظة — تحفظ؟")) { save().then(function (ok) { if (ok) closeSheet(); }); }
+      else { closeSheet(); }
     }
 
     d.addEventListener("change", function (ev) {
       var el = ev.target;
-      if (!el || el.type !== "checkbox") return;
-      var a = el.getAttribute("data-sel-add"), rm = el.getAttribute("data-sel-del");
-      if (a) { if (el.checked) selAdd[a] = 1; else delete selAdd[a]; }
-      if (rm) { if (el.checked) selDel[rm] = 1; else delete selDel[rm]; }
-      var sa = d.querySelector('[data-mg="addsel"]'), sd = d.querySelector('[data-mg="delsel"]');
-      if (sa) sa.textContent = "إضافة المحددين" + (cnt(selAdd) ? " (" + ar(cnt(selAdd)) + ")" : "");
-      if (sd) sd.textContent = "إزالة المحددين" + (cnt(selDel) ? " (" + ar(cnt(selDel)) + ")" : "");
+      if (!el) return;
+      if (el.type === "checkbox" && el.getAttribute("data-tog")) {
+        D[el.getAttribute("data-tog")] = el.checked; mark();
+        keep(paint); return;
+      }
+      if (el.type === "checkbox" && el.getAttribute("data-sel-add")) { var a = el.getAttribute("data-sel-add"); if (el.checked) selAdd[a] = 1; else delete selAdd[a]; keep(paint); return; }
+      if (el.type === "checkbox" && el.getAttribute("data-sel-del")) { var rm = el.getAttribute("data-sel-del"); if (el.checked) selDel[rm] = 1; else delete selDel[rm]; keep(paint); return; }
     });
-
     d.addEventListener("input", function (ev) {
-      if (!ev.target || ev.target.id !== "rmsearch") return;
-      var sc = body.scrollTop;
-      var t = String(ev.target.value || "").trim();
-      var list = cands().filter(function (id) { return !t || nameOf(id).indexOf(t) >= 0; });
-      d.querySelector("#candlist").innerHTML = list.length ? list.map(function (id) {
-        return '<label class="rowlink mgpick"><input type="checkbox" data-sel-add="' + esc(id) + '"' + (selAdd[id] ? " checked" : "") + '><span>' + esc(nameOf(id)) + '</span></label>';
-      }).join("") : '<div class="empty">مفيش نتايج</div>';
-      body.scrollTop = sc;
+      var el = ev.target; if (!el) return;
+      if (el.id === "rmname") { D.name = String(el.value || ""); mark(); return; }
+      if (el.id === "rmpass") { D.passNew = String(el.value || ""); if (D.passNew) D.passRemove = false; mark(); return; }
+      if (el.id === "rmsearch") {
+        var t = String(el.value || "").trim();
+        var list = cands().filter(function (id) { return !t || nameOf(id).indexOf(t) >= 0; });
+        keep(function () {
+          d.querySelector("#candlist").innerHTML = list.length ? list.map(function (id) {
+            return '<label class="rowlink mgpick"><input type="checkbox" data-sel-add="' + esc(id) + '"' + (selAdd[id] ? " checked" : "") + '><span>' + esc(nameOf(id)) + '</span></label>';
+          }).join("") : '<div class="empty">مفيش نتايج</div>';
+        });
+        return;
+      }
     });
-
     d.addEventListener("click", function (ev) {
       var t = ev.target.closest("[data-mg]");
       if (t) {
         var a = t.getAttribute("data-mg");
-        var r = room();
-        if (a === "cancel") { closeSheet(); return; }
-        if (a === "rename") {
-          var v = String((d.querySelector("#rmname") || {}).value || "").trim();
-          if (v.length < 2 || v.length > 40) { note("الاسم لازم ٢–٤٠ حرف", true); return; }
-          apply({ name: v }, "تم تعديل الاسم");
-          return;
-        }
-        if (a === "lock") { apply({ locked: !r.locked }, r.locked ? "الكتابة اتفتحت" : "الكتابة اتقفلت"); return; }
-        if (a === "open") { apply({ open: !r.open }, r.open ? "بقت خاصة" : "بقت مفتوحة"); return; }
-        if (a === "pin") { apply({ pinned: !r.pinned }, r.pinned ? "اتشال التثبيت" : "اتثبتت"); return; }
-        if (a === "join") { if (mem().indexOf(me) >= 0) { note("أنت عضو بالفعل"); return; } apply({ members: { __arr: 1, a: mem().concat([me]) } }, "تمت الإضافة للغرفة"); return; }
-        if (a === "setpass") {
-          var pv = String((d.querySelector("#rmpass") || {}).value || "");
-          if (pv.length < 4) { note("الباسورد ٤ حروف على الأقل", true); return; }
-          sha256(pv).then(function (h) {
-            if (!h) { note("المتصفح مش بيدعم التشفير هنا", true); return; }
-            apply({ passHash: h }, "تم حفظ الباسورد");
-          });
-          return;
-        }
-        if (a === "delpass") { apply({ passHash: "" }, "اتشال الباسورد"); return; }
+        if (a === "cancel") { closeWithCheck(); return; }
+        if (a === "save") { save(); return; }
+        if (a === "pickimg") { var f = document.getElementById("chatifile"); if (f) { f.setAttribute("data-for", "room"); f.click(); } return; }
+        if (a === "delimg") { D.img = ""; mark(); keep(paint); return; }
+        if (a === "rmpass") { D.passRemove = true; D.passNew = ""; mark(); keep(paint); return; }
         if (a === "addsel") {
           var ids = Object.keys(selAdd);
           if (!ids.length) { note("حدد حد الأول", true); return; }
-          var next = mem().concat(ids);
-          apply({ members: { __arr: 1, a: next } }, ids.length === 1 ? "تمت إضافة عضو واحد" : "تمت إضافة " + ar(ids.length) + " أعضاء").then(function (ok) {
-            if (ok) { selAdd = {}; paint(); }
-          });
-          return;
+          ids.forEach(function (x) { if (D.members.indexOf(x) < 0) D.members.push(x); });
+          selAdd = {}; mark(); keep(paint); note("اتضافوا — دوس حفظ"); return;
         }
         if (a === "delsel") {
           var ids2 = Object.keys(selDel);
           if (!ids2.length) { note("حدد حد الأول", true); return; }
-          var left = mem().filter(function (x) { return ids2.indexOf(x) < 0; });
-          apply({ members: { __arr: 1, a: left } }, ids2.length === 1 ? "تمت إزالة عضو" : "تمت إزالة " + ar(ids2.length) + " أعضاء").then(function (ok) {
-            if (ok) { selDel = {}; paint(); }
-          });
-          return;
+          D.members = D.members.filter(function (x) { return ids2.indexOf(x) < 0; });
+          ids2.forEach(function (x) { delete D.admins[x]; });
+          selDel = {}; mark(); keep(paint); note("اتشالوا — دوس حفظ"); return;
         }
         if (a === "del") {
-          if (!window.confirm("هتتمسح الغرفة «" + roomName(r) + "» بكل رسائلها — متأكد؟")) return;
+          if (!window.confirm("هتتمسح الغرفة «" + roomName(r0) + "» بكل رسائلها — متأكد؟")) return;
           GML.fs("DELETE", "/rooms/" + rid).then(function (x) {
             if (!x || x.ok === false) { note("تعذر الحذف (رمز " + ((x && x.status) || "?") + ")", true); return; }
-            closeSheet();
-            S.room = ""; S.msgs = [];
+            dirty = false; closeSheet(); S.room = ""; S.msgs = [];
             return loadRooms().then(function () { var b = document.getElementById("chatwrap"); if (b) render(b); });
           });
           return;
@@ -1062,22 +1164,48 @@
       var ra = ev.target.closest("[data-radm]");
       if (ra) {
         if (!gAdm()) { note("تعيين أدمن الغرفة للأدمن العام بس", true); return; }
-        var ida2 = ra.getAttribute("data-radm");
-        var ads0 = (room().admins || []);
-        var nx = ads0.indexOf(ida2) >= 0 ? ads0.filter(function (x) { return x !== ida2; }) : ads0.concat([ida2]);
-        apply({ admins: { __arr: 1, a: nx } }, "تم");
+        var uid = ra.getAttribute("data-radm");
+        var cur = (D.admins[uid] || []).slice();
+        var box = document.createElement("div");
+        box.id = "permsbox";
+        box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:10001;display:flex;align-items:center;justify-content:center;padding:16px";
+        box.innerHTML = '<div style="background:#0d1324;border-radius:16px;padding:14px;width:100%;max-width:340px">' +
+          '<div style="font-size:13px;color:#e6b95c;margin-bottom:8px">صلاحيات ' + esc(nameOf(uid)) + '</div>' +
+          RPERMS.map(function (p) {
+            return '<label class="mgpick" style="margin:6px 0"><input type="checkbox" data-p="' + p[0] + '"' + (cur.indexOf(p[0]) >= 0 ? " checked" : "") + '><span>' + esc(p[1]) + '</span></label>';
+          }).join("") +
+          '<button class="btn wide" data-pok="1" style="margin-top:10px">تم</button>' +
+          '<button class="btn ghost wide" data-pnone="1" style="margin-top:8px">شيله من الأدمنز</button></div>';
+        box.addEventListener("click", function (e2) {
+          if (e2.target.closest("[data-pok]")) {
+            var sel = [];
+            box.querySelectorAll("[data-p]").forEach(function (c) { if (c.checked) sel.push(c.getAttribute("data-p")); });
+            if (sel.length) D.admins[uid] = sel; else delete D.admins[uid];
+            mark(); box.remove(); keep(paint); note("اتغيرت صلاحياته — دوس حفظ");
+            return;
+          }
+          if (e2.target.closest("[data-pnone]")) { delete D.admins[uid]; mark(); box.remove(); keep(paint); note("اتشال من الأدمنز — دوس حفظ"); return; }
+          if (e2.target === box) box.remove();
+        });
+        document.body.appendChild(box);
         return;
       }
       var r1 = ev.target.closest("[data-rm1]");
       if (r1) {
         var id1 = r1.getAttribute("data-rm1");
-        apply({ members: { __arr: 1, a: mem().filter(function (x) { return x !== id1; }) } }, "تمت الإزالة من الغرفة");
-        return;
+        D.members = D.members.filter(function (x) { return x !== id1; });
+        delete D.admins[id1];
+        mark(); keep(paint); note("اتشال — دوس حفظ"); return;
       }
-      if (ev.target === d) closeSheet();
+      if (ev.target === d) closeWithCheck();
     });
 
+    // استقبال صورة الغرفة من نفس input الملفات
+    d.__roomImgHook = function (data) { D.img = data; mark(); keep(paint); note("الصورة اتظبطت — دوس حفظ"); };
+    window.__gmRoomImgHook = d.__roomImgHook;
+
     paint();
+    note(roomName(r0));
   }
 
 
@@ -1089,7 +1217,8 @@
     openRoomMgr: openRoomMgr, roomMgr: roomMgr, tryPass: tryPass, needPass: needPass,
     openMsgSheet: openMsgSheet, jumpTo: jumpTo, clearReply: function () { S.reply = null; },
     loadBlocks: loadBlocks, setBlock: setBlock, isBlocked: isBlocked, otherBlockedMe: otherBlockedMe,
-    pickImg: pickImg, onImgFile: onImgFile, openFull: openFull, clearImg: function () { S.pendingImg = ""; }, backProfile: function () { S.viewUid = ""; }, uids: function () { var a = []; S.msgs.forEach(function (m) { a.push(m.uid); }); S.dms.forEach(function (d) { a.push(d.other || d.uid); }); S.members.forEach(function (m) { a.push(m.id); }); return a.filter(Boolean); },
+    pickImg: pickImg, onImgFile: onImgFile, openFull: openFull, clearImg: function () { S.pendingImg = ""; },
+    onRoomImgFile: onRoomImgFile, backProfile: function () { S.viewUid = ""; }, uids: function () { var a = []; S.msgs.forEach(function (m) { a.push(m.uid); }); S.dms.forEach(function (d) { a.push(d.other || d.uid); }); S.members.forEach(function (m) { a.push(m.id); }); return a.filter(Boolean); },
     inConvo: function () { return !!(S.room || S.dm); }
   };
 })();
