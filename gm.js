@@ -503,8 +503,8 @@
       '<div class="stat"><b>' + ar(S.progs.length) + '</b><span>برنامج</span></div>' +
       '</div>' +
       '<button class="rowlink" data-go="#/chat"><span>الشات والمجتمع</span><span class="rv">‹</span></button>' +
-      (S.auth.user && window.GML && GML.notifSupported()
-        ? '<button class="rowlink" id="notifRow"><span>إشعارات الويب</span><span class="rv">' + (GML.notifOn() ? "مفعّلة" : "مقفولة") + ' ‹</span></button>'
+      (S.auth.user
+        ? '<button class="rowlink" id="notifRow"><span>إشعارات الويب</span><span class="rv">' + ((window.GML && GML.notifSupported()) ? (GML.notifOn() ? "مفعّلة" : "مقفولة") : "مش متاحة هنا") + ' ‹</span></button>'
         : '') +
       '<button class="rowlink" data-go="#/saved"><span>محفوظاتي</span><span class="rv">' + ar(savedN) + ' ‹</span></button>' +
       '<button class="rowlink" id="nyRow"><span>مود ' + E((S.theme && S.theme.label) || "راس السنة") + '</span><span class="rv">' + (S.ny ? "مفتوح" : "مقفول") + ' ‹</span></button>' +
@@ -749,7 +749,7 @@
 
   /* ---------------- notifications ---------------- */
   function notifGo() {
-    if (!window.GML) return;
+    if (!window.GML || !GML.notifSupported()) { toast("الإشعارات مش متاحة جوه التطبيق. افتح الموقع في متصفح عادي (كروم) وفعّلها من حسابي."); return; }
     toast("لحظة…");
     GML.notifToggle().then(function (r) {
       if (!r.ok) { toast(r.err || "تعذر"); return; }

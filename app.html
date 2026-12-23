@@ -64,5 +64,17 @@
 <script src="gm-chat.js"></script>
 <script src="gm-admin.js"></script>
 <script src="gm.js"></script>
+<script>
+(function () {
+  if (!("serviceWorker" in navigator)) return;
+  var had = !!navigator.serviceWorker.controller;
+  var KEY = "gm-sw-reloaded";
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (!had) { had = true; return; }
+    try { if (sessionStorage.getItem(KEY)) return; sessionStorage.setItem(KEY, "1"); } catch (e) { }
+    location.reload();
+  });
+})();
+</script>
 </body>
 </html>

@@ -33,11 +33,17 @@ self.addEventListener("notificationclick", function (e) {
     if (clients.openWindow) return clients.openWindow(u);
   }));
 });
-var V = "gmapp-2026-12-23-34";
-var SHELL = ["app.html", "gm.css", "gm.js", "fonts.css", "icon-192.png", "manifest.webmanifest"];
+var V = "gmapp-2026-12-23-0725";
+var SHELL = ["app.html", "gm.css", "gm.js", "gm-live.js", "gm-chat.js", "gm-admin.js", "fonts.css", "icon-192.png", "manifest.webmanifest"];
 
 self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(V).then(function (c) {
+    return Promise.all(SHELL.map(function (u) {
+      return fetch(new Request(u, { cache: "reload" })).then(function (r) {
+        if (r && r.ok) return c.put(u, r.clone());
+      }).catch(function () { });
+    }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener("activate", function (e) {
