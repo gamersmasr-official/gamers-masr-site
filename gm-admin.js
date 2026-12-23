@@ -318,7 +318,11 @@
 
   function edCount() {
     var el = edBodyEl(), c = document.getElementById("edcount");
-    if (el && c) c.textContent = ar((el.innerText || "").length);
+    if (el && c) {
+      var _h = sanitize(el.innerHTML || "");
+      var _n = new TextEncoder().encode(_h).length;
+      c.textContent = ar((el.innerText || "").length) + " حرف · " + ar(Math.round(_n / 100) / 10) + "/٥.٩ ك.ب";
+    }
   }
 
   function edPayload(status) {
@@ -326,7 +330,9 @@
     var html = sanitize(el ? el.innerHTML : "");
     var txt = el ? (el.innerText || "") : "";
     if (!ED.title.trim()) return { err: "اكتب العنوان" };
-    if (txt.length > MAXTEXT) return { err: "النص أطول من ٢٠٠ ألف حرف" };
+    var _full = html + ((ED.links || []).length ? '<h2>لينكات</h2>' + ED.links.map(function (l) { return '<p><a href="' + edEsc(l.url) + '">' + edEsc(l.text || l.url) + '</a></p>'; }).join("") : "");
+    var _bytes = new TextEncoder().encode(_full).length;
+    if (_bytes > 5900) return { err: "النص أطول من المسموح (" + ar(Math.round(_bytes / 1024)) + " ك.ب من ٦) — قسّم المقال أو اختصر" };
     var linksHtml = (ED.links || []).length
       ? '<h2>لينكات</h2>' + ED.links.map(function (l) { return '<p><a href="' + edEsc(l.url) + '" target="_blank" rel="noopener noreferrer">' + edEsc(l.text || l.url) + '</a></p>'; }).join("")
       : "";
