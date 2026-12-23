@@ -186,6 +186,10 @@
   function openProfile(uid) {
     if (!uid) return Promise.resolve();
     S.viewUid = uid; S.viewAt = "";
+    if (window.GMA && GMA.loadWho) {
+      var _w = GMA.loadWho();
+      if (_w && _w.then) _w.then(function () { var _b = document.getElementById("chatwrap"); if (_b && S.viewUid === uid) render(_b); }, function () { });
+    }
     return GML.fs("GET", "/users/" + uid).then(function (r) {
       var f = (r.ok && r.j && r.j.fields) || {};
       if (f.createdAt && f.createdAt.timestampValue) S.viewAt = f.createdAt.timestampValue;
@@ -200,7 +204,7 @@
     var p;
     if (act === "add") p = GML.commit([{ update: { name: GML.dn("friends/" + u.uid + "_" + uid), fields: { from: GML.sv(u.uid), to: GML.sv(uid), status: GML.sv("pending") } }, currentDocument: currentDocumentNone() }]);
     else if (act === "cancel" || act === "reject") p = GML.fs("DELETE", "/friends/" + doc);
-    else if (act === "accept") p = GML.commit([{ update: { name: GML.dn("friends/" + doc), fields: { status: GML.sv("accepted") }, updateMask: { fieldPaths: ["status"] } } }]);
+    else if (act === "accept") p = GML.commit([{ update: { name: GML.dn("friends/" + doc), fields: { status: GML.sv("accepted") } }, updateMask: { fieldPaths: ["status"] } }]);
     else if (act === "unfriend") p = GML.fs("DELETE", "/friends/" + doc);
     else return Promise.resolve();
     return p.then(function (r) {
@@ -251,6 +255,59 @@
     }, function () { if (window.GM) GM.toast("مش قادر أوصل للسيرفر"); });
   }
 
+  function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+  function pinKey(u) { return "gmpin_" + u; }
+  function hideKey(u) { return "gmhide_" + u; }
+  function isPinned(u, id) { return lsGet(pinKey(u), []).indexOf(id) >= 0; }
+  function togglePin(u, id) { var a = lsGet(pinKey(u), []), i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else a.push(id); lsSet(pinKey(u), a); }
+  function hideConvo(u, id) { var a = lsGet(hideKey(u), []); if (a.indexOf(id) < 0) a.push(id); lsSet(hideKey(u), a); }
+  function closeSheet() { var s = document.getElementById("chatsheet"); if (s) s.remove(); }
+  function openSheet(id, title) {
+    closeSheet();
+    var u = GML.current(); if (!u) return;
+    var pinned = isPinned(u, id);
+    var d = document.createElement("div");
+    d.id = "chatsheet";
+    d.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:flex-end";
+    d.innerHTML = '<div style="width:100%;background:#0d1324;border-radius:18px 18px 0 0;padding:14px">' +
+      '<div style="font-size:12px;color:#98a2b8;margin-bottom:10px">' + esc(title || "") + '</div>' +
+      '<button class="btn wide" data-sheet="pin">' + (pinned ? "إلغاء التثبيت" : "ثبّت فوق") + '</button>' +
+      '<button class="btn ghost wide" data-sheet="del" style="margin-top:8px">امسح المحادثة</button>' +
+      '<button class="btn ghost wide" data-sheet="cancel" style="margin-top:8px">إلغاء</button></div>';
+    d.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-sheet]");
+      if (!b) { if (ev.target === d) closeSheet(); return; }
+      var act = b.getAttribute("data-sheet");
+      if (act === "cancel") { closeSheet(); return; }
+      if (act === "pin") { togglePin(u, id); closeSheet(); var bx = document.getElementById("chatwrap"); if (bx) render(bx); return; }
+      if (act === "del") {
+        closeSheet();
+        if (window.confirm("مسح المحادثة من عندك بس — الرسائل مش بتتشال من عند الطرف التاني. تأكد؟")) {
+          hideConvo(u, id);
+          if (S.dm === id) { S.dm = ""; S.msgs = []; }
+          var b2 = document.getElementById("chatwrap"); if (b2) render(b2);
+        }
+      }
+    });
+    document.body.appendChild(d);
+  }
+  function wireLongPress() {
+    var root = document.querySelector("#chatwrap");
+    if (!root || root.__lp) return;
+    root.__lp = 1;
+    var t = null, moved = false;
+    root.addEventListener("pointerdown", function (ev) {
+      var el = ev.target.closest("[data-long]");
+      if (!el) return;
+      moved = false;
+      t = setTimeout(function () { if (!moved) openSheet(el.getAttribute("data-long"), el.getAttribute("data-longtitle") || ""); }, 550);
+    }, true);
+    root.addEventListener("pointermove", function () { moved = true; if (t) { clearTimeout(t); t = null; } }, true);
+    root.addEventListener("pointerup", function () { if (t) { clearTimeout(t); t = null; } }, true);
+    root.addEventListener("pointercancel", function () { if (t) { clearTimeout(t); t = null; } }, true);
+  }
+
   function listHTML() {
     var u = GML.current();
     if (S.viewUid) return profileHTML();
@@ -274,11 +331,19 @@
         return '<button class="rowlink" data-chat="open-r" data-id="' + esc(r.id) + '"><span>' + esc(roomName(r)) + '</span><span class="rv">‹</span></button>';
       }).join("");
     }
-    if (S.dms.length) {
-      h += '<header class="sech" style="margin-top:14px"><h2>خاص (' + ar(S.dms.length) + ')</h2><span class="line"></span></header>';
-      h += S.dms.map(function (d) {
-        var other = (d.users || []).filter(function (x) { return x !== u.uid; })[0] || "محادثة";
-        return '<button class="rowlink" data-chat="open-d" data-id="' + esc(d.id) + '"><span>' + esc(other.slice(0, 10)) + '</span><span class="rv">‹</span></button>';
+    var hidden = lsGet(hideKey(u.uid), []);
+    var dms = (S.dms || []).filter(function (d) { return hidden.indexOf(d.id) < 0; });
+    dms.sort(function (a, b) {
+      var pa = isPinned(u.uid, a.id) ? 1 : 0, pb = isPinned(u.uid, b.id) ? 1 : 0;
+      if (pa !== pb) return pb - pa;
+      return String(b.upd || "") < String(a.upd || "") ? -1 : 1;
+    });
+    if (dms.length) {
+      h += '<header class="sech" style="margin-top:14px"><h2>خاص (' + ar(dms.length) + ')</h2><span class="line"></span></header>';
+      h += dms.map(function (d) {
+        var other = (d.users || []).filter(function (x) { return x !== u.uid; })[0] || "";
+        var pin = isPinned(u.uid, d.id) ? "📌 " : "";
+        return '<button class="rowlink" data-long="' + esc(d.id) + '" data-longtitle="' + esc(nameOf(other)) + '" data-chat="open-d" data-id="' + esc(d.id) + '"><span>' + pin + esc(nameOf(other)) + '</span><span class="rv">‹</span></button>';
       }).join("");
     }
     var fr = S.friends || [];
@@ -338,6 +403,7 @@
     mount.innerHTML = '<section class="b chatwrap">' + (S.room || S.dm ? convoHTML() : listHTML()) + '</section>';
     var box = document.querySelector("#chatmsgs");
     if (box) box.scrollTop = box.scrollHeight;
+    wireLongPress();
   }
 
   function openDmWith(uid) {

@@ -502,7 +502,7 @@
     if (m.state === "error") return '<div class="authstat bad">تعذر قراءة حالة العضوية (رمز ' + E(String(m.status || "?")) + ')</div>';
     if (m.state === "none") return '<div class="authjoin">' +
       '<b>لسه مش عضو</b><span>اكتب اسمك وابعت طلب الانضمام — الإدارة بتراجع الطلبات.</span>' +
-      '<input id="anm" type="text" maxlength="30" placeholder="اسمك في المجتمع" aria-label="اسمك">' +
+      '<input id="anm" type="text" maxlength="40" placeholder="اسمك في المجتمع" aria-label="اسمك">' +
       '<button class="btn wide" data-auth="join"' + (S.auth.busy ? ' disabled' : '') + '>اطلب الانضمام</button></div>';
     return '';
   }
@@ -600,10 +600,10 @@
     var v = String((el && el.value) || "").trim();
     function bad(m) { if (err) { err.textContent = m; err.style.display = "block"; } }
     if (v.length < 2) return bad("الاسم لازم يكون حرفين على الأقل.");
-    if (v.length > 30) return bad("الاسم أطول من ٣٠ حرف.");
+    if (v.length > 40) return bad("الاسم أطول من ٤٠ حرف.");
     if (err) { err.style.display = "none"; }
     var uid = S.auth.user.uid;
-    GML.commit([{ update: { name: GML.dn("users/" + uid), fields: { name: GML.sv(v) }, updateMask: { fieldPaths: ["name"] } } }]).then(function (r) {
+    GML.commit([{ update: { name: GML.dn("users/" + uid), fields: { name: GML.sv(v) } }, updateMask: { fieldPaths: ["name"] } }]).then(function (r) {
       if (!r.ok) return bad("تعذر الحفظ (رمز " + r.status + ") — جرّب تاني.");
       if (!S.auth.mem) S.auth.mem = {};
       if (!S.auth.mem.profile) S.auth.mem.profile = {};
