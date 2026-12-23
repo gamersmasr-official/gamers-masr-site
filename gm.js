@@ -143,6 +143,37 @@
   function catLabel(t) { return t || "المجلة"; }
   function catOf(p) { return (p && S.games && S.games[p.id]) ? "ألعاب" : catLabel(p && p.tag); }
 
+  /* ---------------- سحب لتحت = تحديث (PTR) ---------------- */
+  function refreshAll() {
+    S.ready = false; S.loading = null;
+    toast("بيحدّث…");
+    return load().then(function () {
+      if (window.GMMODA && GMMODA.load) { try { GMMODA.load(true); } catch (e) { } }
+      var h = location.hash || "#/";
+      nav(h);
+      setTimeout(function () { toast("اتحدّث ✓"); }, 400);
+      return true;
+    }).catch(function () { toast("مش قادر أحدّث — جرّب تاني"); return false; });
+  }
+  function ptrInit() {
+    var startY = null, armed = false;
+    document.addEventListener("touchstart", function (e) {
+      if (e.touches.length !== 1) { startY = null; return; }
+      if (S.screen === "chat") { startY = null; return; }
+      if ((window.scrollY || document.documentElement.scrollTop || 0) > 2) { startY = null; return; }
+      startY = e.touches[0].clientY; armed = false;
+    }, { passive: true });
+    document.addEventListener("touchmove", function (e) {
+      if (startY == null) return;
+      var dy = e.touches[0].clientY - startY;
+      if (dy > 70 && (window.scrollY || 0) <= 2) armed = true;
+    }, { passive: true });
+    document.addEventListener("touchend", function () {
+      var wasArmed = armed; startY = null; armed = false;
+      if (wasArmed) refreshAll();
+    }, { passive: true });
+  }
+
   /* ---------------- data ---------------- */
   function grab(u) {
     return fetch(u, { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
@@ -1754,5 +1785,6 @@
     });
   }
 
+  try { ptrInit(); } catch (e) { }
   window.GM = { S: S, toast: toast, nav: nav, catalogGames: catGames, avHTML: avHTML, loadAv: loadAv, paintAv: paintAv, avData: function (u) { return AV[u]; } };
 })();
