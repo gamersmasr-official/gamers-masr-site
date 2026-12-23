@@ -273,8 +273,14 @@
     list.forEach(function (p) { (covOf(p) ? withImg : rest).push(p); });
     return withImg.concat(rest);
   }
+  function gridPosts() {
+    var ps = orderFeed(feed());
+    var lead = S.cat ? null : heroPick(feed());
+    if (lead) ps = ps.filter(function (p) { return p.id !== lead.id; });
+    return ps;
+  }
   function latestGridHTML() {
-    var ps = orderFeed(feed()), n = S.shown.home;
+    var ps = gridPosts(), n = S.shown.home;
     if (!ps.length) return '<div class="empty">مفيش مقالات في القسم ده دلوقتي.</div>';
     return '<div class="grid" id="latestGrid">' + ps.slice(0, n).map(cardHTML).join("") +
       moreBtn("home", ps.length - n) + '</div>';
@@ -660,7 +666,7 @@
       $$(".chips [data-cat]").forEach(function (b) { b.classList.toggle("on", b === t); });
       var g = $("#latestGrid");
       if (g) {
-        var ps = feed();
+        var ps = gridPosts();
         g.outerHTML = '<div class="grid" id="latestGrid">' + ps.map(cardHTML).join("") + '</div>';
       }
       return;
