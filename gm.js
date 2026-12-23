@@ -56,17 +56,28 @@
   var MOD_LINK_BLOCK = /(^|\.)(gamersmasrofficial\.blogspot\.com|youtube\.com|youtu\.be|instagram\.com|t\.me|telegram\.me|facebook\.com|fb\.com|discord\.gg|discord\.com|twitter\.com|x\.com)$/i;
   function modExtraLinks(desc, main) {
     var out = [], seen = {}, mm;
-    var s = String(desc || "").split("روابطنا الرسمية")[0];
+    var raw = String(desc || "").split("روابطنا الرسمية")[0];
+    var lines = raw.split(/\n+/);
     var re = /https?:\/\/[^\s<>"'()\]]+/g;
-    while ((mm = re.exec(s))) {
-      var u = mm[0].replace(/[.,،;:]+$/, "");
-      if (main && u === main) continue;
-      var host = "";
-      try { host = new URL(u).hostname.toLowerCase(); } catch (e) { continue; }
-      if (MOD_LINK_BLOCK.test(host)) continue;
-      if (seen[u]) continue;
-      seen[u] = 1; out.push(u);
-    }
+    lines.forEach(function (line) {
+      re.lastIndex = 0;
+      while ((mm = re.exec(line))) {
+        var u = mm[0].replace(/[.,،;:]+$/, "");
+        if (main && u === main) continue;
+        var host = "";
+        try { host = new URL(u).hostname.toLowerCase().replace(/^www\./, ""); } catch (e) { continue; }
+        if (MOD_LINK_BLOCK.test(host)) continue;
+        if (seen[u]) continue;
+        seen[u] = 1;
+        var note = line.slice(mm.index + mm[0].length)
+          .replace(/https?:\/\/\S+/g, " ")
+          .replace(/[\s.,،;:|\-–]+$/, "").replace(/^[\s.,،;:|\-–]+/, "").trim();
+        var size = (line.match(/\d+(?:[.,]\d+)?\s?(?:MB|GB|KB)/i) || [])[0];
+        if (!note) note = host;
+        if (size && note.toLowerCase().indexOf(size.toLowerCase()) < 0) note += " · " + size;
+        out.push({ u: u, note: note });
+      }
+    });
     return out;
   }
   function cleanDescMod(t) {
@@ -995,8 +1006,11 @@
       (src ? '<img class="rcov" src="' + E(src) + '" alt="' + E(m.title) + '" style="margin-top:14px" loading="lazy" decoding="async">' : '') +
       '<div class="rdesc">' + E(cleanDescMod(m.desc) || "") + '</div>' +
       (m.link ? '<div class="btnrow" style="margin-top:16px"><a class="btn" href="' + E(m.link) + '" target="_blank" rel="noopener">صفحة المود والتحميل ↗</a></div>' : '') +
-      (modExtraLinks(m.desc, m.link).length ? '<div class="btnrow" style="margin-top:10px">' + modExtraLinks(m.desc, m.link).map(function (u, i) {
-        return '<a class="btn ghost" href="' + E(u) + '" target="_blank" rel="noopener">جزء ' + ar(i + 2) + ' ↗</a>';
+      (modExtraLinks(m.desc, m.link).length ? '<div style="margin-top:12px">' + modExtraLinks(m.desc, m.link).map(function (x, i) {
+        return '<a href="' + E(x.u) + '" target="_blank" rel="noopener" style="display:block;margin-top:8px;padding:10px 12px;border:1px solid rgba(255,255,255,.10);border-radius:12px;background:rgba(255,255,255,.03);text-decoration:none">' +
+          '<div style="font-weight:800;color:var(--gold);font-size:13px">جزء ' + ar(i + 2) + ' ↗</div>' +
+          '<div style="font-size:11.5px;opacity:.78;margin-top:3px;word-break:break-all">' + E(x.note) + '</div>' +
+          '</a>';
       }).join("") + '</div>' : '') +
       '<div class="rnote">روابط التحميل الرسمية للمود بتتحدّث من فريق جيمرز مصر.</div>';
     openReader(h, "مود · " + (m.game || ""));
