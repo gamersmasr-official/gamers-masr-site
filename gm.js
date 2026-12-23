@@ -651,7 +651,10 @@
     if (v.length > 40) return bad("الاسم أطول من ٤٠ حرف.");
     if (err) { err.style.display = "none"; }
     var uid = S.auth.user.uid;
-    GML.fs("PATCH", "/users/" + uid + "?updateMask.fieldPaths=name", { fields: { name: GML.sv(v) } }).then(function (r) {
+    var saveName = (window.GML && GML.saveProfileName)
+      ? GML.saveProfileName(v)
+      : GML.fs("PATCH", "/users/" + uid + "?updateMask.fieldPaths=name", { fields: { name: GML.sv(v) } });
+    saveName.then(function (r) {
       if (!r.ok) return bad("تعذر الحفظ (رمز " + r.status + ") — جرّب تاني.");
       if (!S.auth.mem) S.auth.mem = {};
       if (!S.auth.mem.profile) S.auth.mem.profile = {};
