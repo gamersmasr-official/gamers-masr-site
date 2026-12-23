@@ -66,13 +66,13 @@
   function saveLS() { try { localStorage.setItem("gm_saved", JSON.stringify(S.saved)); } catch (e) { } }
 
   var HUES = {
-    "أخبار": ["#ff4d3d", "#2a0f12", "📰"],
+    "أخبار": ["#ff4d3d", "#2a0f12", "⚡"],
     "رياضة": ["#22c98a", "#0b241c", "⚽"],
-    "مراجعات": ["#9a8bff", "#1a1533", "🎮"],
-    "شروحات": ["#4aa8ff", "#0d1c30", "🛠"],
+    "مراجعات": ["#9a8bff", "#1a1533", "★"],
+    "شروحات": ["#4aa8ff", "#0d1c30", "✎"],
     "ترفيه": ["#ff6ac1", "#2a0f22", "🎬"],
-    "مودات": ["#5c7cff", "#141a33", "🧩"],
-    "FC 27": ["#5c7cff", "#141a33", "🧩"]
+    "مودات": ["#5c7cff", "#141a33", "◆"],
+    "FC 27": ["#5c7cff", "#141a33", "◆"]
   };
   function hue(t) { return HUES[t] || ["#7a88a8", "#141a24", "✦"]; }
   function catLabel(t) { return t || "المجلة"; }
@@ -144,8 +144,7 @@
     var h = hue(catLabel(p.tag));
     return '<div class="typo" style="--t1:' + h[0] + ';--t2:' + h[1] + '">' +
       '<span class="tg">' + E(label || catLabel(p.tag)) + '</span>' +
-      '<span class="te" aria-hidden="true">' + h[2] + '</span>' +
-      '<span class="tl">' + E(dek(p.title, 46)) + '</span></div>';
+      '<span class="te" aria-hidden="true">' + h[2] + '</span></div>';
   }
   function coverHTML(p, label) {
     var src = covOf(p);

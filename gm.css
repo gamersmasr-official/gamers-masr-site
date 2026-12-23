@@ -407,7 +407,8 @@ main{display:block;padding-top:14px;padding-bottom:18px}
 .typo{
   position:relative;
   display:flex;
-  align-items:flex-end;
+  align-items:center;
+  justify-content:center;
   padding:12px;
   overflow:hidden;
   background:linear-gradient(140deg,var(--t1,#1b2334),var(--t2,#0b0f18) 78%);
@@ -445,19 +446,11 @@ main{display:block;padding-top:14px;padding-bottom:18px}
   text-overflow:ellipsis;
 }
 .typo .te{
-  position:absolute;
-  inset-inline-end:12px;
-  bottom:10px;
-  font-size:22px;
-  opacity:.5;
+  font-size:38px;
+  opacity:.42;
+  line-height:1;
 }
-.typo .tl{
-  position:relative;
-  font-size:11px;
-  font-weight:700;
-  color:rgba(255,255,255,.5);
-  letter-spacing:.4px;
-}
+.typo .tl{display:none}
 
 .cbody{padding:11px 13px 13px;min-width:0}
 .cbody h3{font-size:14.5px;line-height:1.5;margin-bottom:5px}
