@@ -53,6 +53,25 @@
       return !/^\s*#/.test(l) && !/^\s*(🔗|https?:)/i.test(l);
     }).join(" ").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
   }
+  function modExtraLinks(desc, main) {
+    var out = [], seen = {}, mm, s = String(desc || "");
+    var re = /https?:\/\/[^\s<>"'()\]]+/g;
+    while ((mm = re.exec(s))) {
+      var u = mm[0].replace(/[.,،;:]+$/, "");
+      if (main && u === main) continue;
+      if (seen[u]) continue;
+      seen[u] = 1; out.push(u);
+    }
+    return out;
+  }
+  function cleanDescMod(t) {
+    var s = String(t || "")
+      .replace(/(^|\n)\s*[0-9٠-٩]+\)\s*https?:\/\/\S+/g, "")
+      .replace(/[0-9٠-٩]+\)\s*https?:\/\/\S+/g, " ");
+    return cleanDesc(s)
+      .replace(/(?:روابط تحميل إضافية|رابط التحميل|روابط التحميل):?/g, " ")
+      .replace(/\s+/g, " ").trim();
+  }
   var ALIAS = {
     "zelda": ["زيلدا"], "زيلدا": ["zelda"],
     "fifa": ["فيفا", "fc"], "فيفا": ["fifa"],
@@ -943,8 +962,11 @@
       '<h1>' + E(m.title) + '</h1>' +
       '<div class="meta"><span>' + E(fdate(m.createdAt)) + '</span>' + (m.license ? '<i></i><span>' + E(m.license) + '</span>' : '') + '</div>' +
       (src ? '<img class="rcov" src="' + E(src) + '" alt="' + E(m.title) + '" style="margin-top:14px" loading="lazy" decoding="async">' : '') +
-      '<div class="rdesc">' + E(cleanDesc(m.desc) || "") + '</div>' +
+      '<div class="rdesc">' + E(cleanDescMod(m.desc) || "") + '</div>' +
       (m.link ? '<div class="btnrow" style="margin-top:16px"><a class="btn" href="' + E(m.link) + '" target="_blank" rel="noopener">صفحة المود والتحميل ↗</a></div>' : '') +
+      (modExtraLinks(m.desc, m.link).length ? '<div class="btnrow" style="margin-top:10px">' + modExtraLinks(m.desc, m.link).map(function (u, i) {
+        return '<a class="btn ghost" href="' + E(u) + '" target="_blank" rel="noopener">جزء ' + ar(i + 2) + ' ↗</a>';
+      }).join("") + '</div>' : '') +
       '<div class="rnote">روابط التحميل الرسمية للمود بتتحدّث من فريق جيمرز مصر.</div>';
     openReader(h, "مود · " + (m.game || ""));
   }
