@@ -190,11 +190,16 @@
     }
     try { localStorage.setItem("gmnm3", JSON.stringify(o)); } catch (e) { }
   }
+  function fallbackName(uid) {
+    var s2 = String(uid || "").replace(/[^a-zA-Z0-9]/g, "");
+    var k = s2.slice(-4).toUpperCase();
+    return k ? ("لاعب " + k) : "لاعب";
+  }
   function nameOf(uid) {
-    if (!uid) return "عضو";
+    if (!uid) return "لاعب";
     var v = NAME[uid];
     if (v && String(v).indexOf("@") < 0) return v;
-    return "عضو";
+    return fallbackName(uid);
   }
   function pickName(u, primary) {
     var v = String(primary == null ? "" : primary).trim();
@@ -205,7 +210,7 @@
     var m = (S.members || []).filter(function (x) { return x.id === u; })[0];
     var mv = String((m && m.name) || "").trim();
     if (mv && mv.indexOf("@") < 0) return mv;
-    return "عضو";
+    return fallbackName(u);
   }
   function ensureNames(uids) {
     var need = [];
@@ -822,7 +827,7 @@
     ms.forEach(function (uid) {
       if (!uid) return;
       var nm = nameOf(uid);
-      if (!nm || nm === "عضو") return;
+      if (!nm) return;
       var needle = "@" + esc(nm);
       if (t.indexOf(needle) < 0) return;
       t = t.split(needle).join('<button class="mnm" data-prof="' + esc(uid) + '">' + needle + '</button>');

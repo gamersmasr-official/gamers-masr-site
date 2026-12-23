@@ -1169,6 +1169,11 @@
     box.innerHTML = '<div class="empty">بنحمّل الشات…</div>';
     Promise.all([GMC.loadRooms(), GMC.loadDms(), GMC.loadFriends(), GMC.loadMembers(), GMC.loadBlocks ? GMC.loadBlocks() : null]).then(function () {
       GMC.render(box);
+      var _ids = [];
+      (GMC.S.members || []).forEach(function (m) { if (m && m.id) _ids.push(m.id); });
+      (GMC.S.friends || []).forEach(function (f) { _ids.push(f.from === u.uid ? f.to : f.from); });
+      (GMC.S.rooms || []).forEach(function (r) { (r.members || []).forEach(function (x) { _ids.push(x); }); });
+      if (_ids.length && GMC.ensureNames) GMC.ensureNames(_ids).then(function (ch) { if (ch) GMC.render(box); });
       GMC.startPoll(function () {
         if (!GMC.inConvo()) return;
         GMC.loadMsgs().then(function (n) { if (n) GMC.render(box); });
