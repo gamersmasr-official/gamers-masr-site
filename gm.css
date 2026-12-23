@@ -1147,3 +1147,8 @@ body.ny .nyband{display:flex}
 .edprev{font-size:14px;line-height:1.9}
 .edprev h2{color:#e6b95c;font-size:17px}
 .edprev a{color:#8fc0ff}
+
+/* إصدارات المودات (Title Update) */
+.vchips{margin-top:8px}
+.vchips button{font-size:12px}
+.mtu{display:inline-block;background:#16203a;border:1px solid #2b3a5e;color:#e6b95c;border-radius:7px;font-size:10px;padding:1px 6px;margin-inline-start:6px;vertical-align:middle}
