@@ -88,7 +88,7 @@
       .replace(/[0-9٠-٩]+\)\s*https?:\/\/\S+/g, " ");
     return cleanDesc(s)
       .replace(/(?:روابط تحميل إضافية|رابط التحميل|روابط التحميل):?/g, " ")
-      .replace(/(^|\s)خيار\s*[0-9٠-٩]+\s*:\s*/g, " ")
+      .replace(/خيار\s*[0-9٠-٩]+\s*:\s*/g, " ")
       .replace(/\s+/g, " ").trim();
   }
   var ALIAS = {
