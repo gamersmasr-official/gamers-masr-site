@@ -33,7 +33,7 @@ self.addEventListener("notificationclick", function (e) {
     if (clients.openWindow) return clients.openWindow(u);
   }));
 });
-var V = "gmapp-2026-12-23-13";
+var V = "gmapp-2026-12-23-20";
 var SHELL = ["app.html", "gm.css", "gm.js", "fonts.css", "icon-192.png", "manifest.webmanifest"];
 
 self.addEventListener("install", function (e) {
