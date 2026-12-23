@@ -315,6 +315,7 @@
       var _need = [];
       (S.dms || []).forEach(function (d) { (d.users || []).forEach(function (x) { if (x !== u.uid) _need.push(x); }); });
       (S.friends || []).forEach(function (f) { _need.push(f.from === u.uid ? f.to : f.from); });
+      (S.dir || []).forEach(function (d) { if (d.id !== u.uid) _need.push(d.id); });
       if (_need.length) {
         ensureNames(_need).then(function (ch) {
           if (ch) { var _b = document.getElementById("chatwrap"); if (_b && !S.viewUid) render(_b); }
