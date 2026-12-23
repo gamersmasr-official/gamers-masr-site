@@ -229,6 +229,7 @@
   function cardHTML(p) {
     var d = excerptOf(p), hasPhoto = !!covOf(p);
     return '<article class="card">' +
+      (isOwner() ? '<button class="kebab" data-kebab="p:' + E(p.id) + '" aria-label="خيارات">⋯</button>' : '') +
       '<a class="cardlink" href="#/p/' + encodeURIComponent(p.id) + '">' +
       coverHTML(p) +
       '<div class="cbody">' +
@@ -252,6 +253,7 @@
   function modCard(m) {
     var src = mcovOf(m);
     return '<article class="mcard">' +
+      (isOwner() ? '<button class="kebab" data-kebab="m:' + E(m.id) + '" aria-label="خيارات">⋯</button>' : '') +
       '<a class="cardlink" href="#/m/' + encodeURIComponent(m.id) + '">' +
       (src ? '<div class="mcov"><img src="' + E(src) + '" alt="' + E(m.title) + '" loading="lazy" decoding="async"></div>' : '') +
       '<div class="mbody"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">' +
@@ -275,7 +277,35 @@
   }
 
   /* ---------------- screens ---------------- */
-  function allPosts() { return S.posts || []; }
+  function closeKebab() { var k = document.getElementById("kebabMenu"); if (k && k.parentNode) k.parentNode.removeChild(k); }
+  function openKebab(kind, id) {
+    closeKebab();
+    var isMod = kind === "m";
+    var list = isMod ? (S.mods || []) : (S.posts || []);
+    var it = list.filter(function (x) { return x.id === id; })[0] || {};
+    var pinned = !!it.pinned, hidden = !!it.hidden;
+    var d = document.createElement("div");
+    d.id = "kebabMenu";
+    d.className = "kebabmenu";
+    d.innerHTML = '<div class="kbh">' + E(String(it.title || "").slice(0, 60)) + '</div>' +
+      '<button class="kbi" data-kact="edit">تعديل <span class="kbn">محتاج تفعيل</span></button>' +
+      '<button class="kbi" data-kact="pin">' + (pinned ? "إلغاء التثبيت" : "تثبيت") + ' <span class="kbn">محتاج تفعيل</span></button>' +
+      '<button class="kbi" data-kact="hide">' + (hidden ? "إظهار" : "إخفاء") + ' <span class="kbn">محتاج تفعيل</span></button>' +
+      '<button class="kbi bad" data-kact="del">حذف <span class="kbn">محتاج تفعيل</span></button>' +
+      '<button class="kbi x" data-kact="close">إلغاء</button>';
+    document.body.appendChild(d);
+    setTimeout(function () {
+      document.addEventListener("click", function once(e2) {
+        if (!e2.target.closest || !e2.target.closest("#kebabMenu")) { closeKebab(); document.removeEventListener("click", once); }
+      });
+    }, 0);
+  }
+  var OWNER_UID = "ppEZaSIqYFSHMKjey1Rd8c453ZY2";
+  function isOwner() { return !!(S.auth && S.auth.user && S.auth.user.uid === OWNER_UID); }
+  function allPosts() {
+    var ps = (S.posts || []).filter(function (p) { return isOwner() || !p.hidden; });
+    return ps.slice().sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
+  }
   function feed() {
     var ps = allPosts();
     if (!S.cat) return ps;
@@ -463,7 +493,7 @@
   function gamePageHTML(nm) {
     var _k = gkey(nm);
     var g = catGames().filter(function (x) { return gkey(x.name) === _k; })[0] || null;
-    var mods = (S.mods || []).filter(function (m) { return gkey(m.game) === _k; });
+    var mods = modsVisible().filter(function (m) { return gkey(m.game) === _k; });
     if (!g && !mods.length) return '<section class="b"><div class="empty">اللعبة مش موجودة في الكتالوج.</div></section>';
     var _rm = roomForGame(nm);
     var tus = [];
@@ -634,10 +664,14 @@
     });
     return h + '</div>';
   }
+  function modsVisible() {
+    return (S.mods || []).filter(function (m) { return isOwner() || !m.hidden; })
+      .sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
+  }
   function modsGrid() {
     var q = nz(S.q);
     if (!S.cat && !q) return '<div class="empty">اختار اللعبة الأول عشان تظهرلك المودات.</div>';
-    var list = S.mods.filter(function (m) {
+    var list = modsVisible().filter(function (m) {
       if (S.cat && (m.game || "مود") !== S.cat) return false;
       if (S.mtu != null && String(m.tu || "").trim() !== S.mtu) return false;
       if (!q) return true;
@@ -1468,6 +1502,19 @@
         g.outerHTML = '<div class="grid" id="latestGrid">' + ps.slice(0, n0).map(cardHTML).join("") +
           moreBtn("home", ps.length - n0) + '</div>';
       }
+      return;
+    }
+    if ((t = el.closest("[data-kebab]"))) {
+      ev.preventDefault(); ev.stopPropagation();
+      var _kv = (t.getAttribute("data-kebab") || "").split(":");
+      openKebab(_kv[0], _kv.slice(1).join(":"));
+      return;
+    }
+    if ((t = el.closest("[data-kact]"))) {
+      ev.preventDefault();
+      var _ka = t.getAttribute("data-kact") || "";
+      closeKebab();
+      toast(_ka === "edit" ? "التعديل محتاج تفعيل مسار النشر" : _ka === "del" ? "الحذف محتاج تفعيل مسار النشر" : _ka === "pin" ? "التثبيت محتاج تفعيل مسار النشر" : "الإخفاء محتاج تفعيل مسار النشر");
       return;
     }
     if ((t = el.closest("[data-mtu]"))) {
