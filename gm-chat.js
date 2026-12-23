@@ -825,7 +825,8 @@
           }).join("") + '</div>';
         })() +
         '<div class="cmb">' + renderText(m) + '</div>' +
-        '<span class="cmt">' + fmt(m.ts) + (m.editedAt ? " · اتعدّلت" : "") + '</span></div>';
+        '<span class="cmt">' + fmt(m.ts) + (m.editedAt ? " · اتعدّلت" : "") + '</span>' +
+        '<button class="cmmore" data-msgmenu="' + esc(m.id) + '" aria-label="خيارات الرسالة">⋯</button></div>';
     });
     h += '</div>';
     var me = u ? u.uid : "";
@@ -989,17 +990,30 @@
     var root = document.querySelector("#chatmsgs");
     if (!root || root.__mp) return;
     root.__mp = 1;
-    var t = null, moved = false;
+    var t = null, moved = false, held = false;
+    function inner(el) {
+      return el.closest("[data-jump],[data-prof],[data-full],a,button:not(.cmmore)");
+    }
     root.addEventListener("pointerdown", function (ev) {
       var el = ev.target.closest("[data-long-msg]");
       if (!el) return;
-      if (ev.target.closest("[data-jump]") || ev.target.closest("[data-prof]")) return;
-      moved = false;
-      t = setTimeout(function () { if (!moved) openMsgSheet(el.getAttribute("data-msg")); }, 550);
+      if (inner(ev.target) && !ev.target.closest(".cmmore")) return;
+      moved = false; held = false;
+      t = setTimeout(function () { if (!moved) { held = true; openMsgSheet(el.getAttribute("data-msg")); } }, 450);
     }, true);
     root.addEventListener("pointermove", function () { moved = true; if (t) { clearTimeout(t); t = null; } }, true);
-    root.addEventListener("pointerup", function () { if (t) { clearTimeout(t); t = null; } }, true);
+    root.addEventListener("pointerup", function (ev) {
+      if (t) { clearTimeout(t); t = null; }
+      if (held) { held = false; return; }
+      var el = ev.target.closest("[data-long-msg]");
+      if (!el || moved) return;
+      if (inner(ev.target) && !ev.target.closest(".cmmore")) return;
+      openMsgSheet(el.getAttribute("data-msg"));
+    }, true);
     root.addEventListener("pointercancel", function () { if (t) { clearTimeout(t); t = null; } }, true);
+    root.addEventListener("contextmenu", function (ev) {
+      if (ev.target.closest("[data-long-msg]")) ev.preventDefault();
+    });
   }
 
   // ---------- شيت إدارة الغرفة ----------
@@ -1288,6 +1302,18 @@
 
     paint();
     note(roomName(r0));
+    (function loadNames() {
+      var ids = (D.members || []).slice();
+      cands().forEach(function (x) { if (ids.indexOf(x) < 0) ids.push(x); });
+      if (!ids.length) return;
+      ensureNames(ids).then(function (ch) {
+        if (!ch) return;
+        var sc = body.scrollTop, srch = (d.querySelector("#rmsearch") || {}).value || "";
+        paint();
+        var s2 = d.querySelector("#rmsearch"); if (s2) s2.value = srch;
+        body.scrollTop = sc;
+      });
+    })();
   }
 
 

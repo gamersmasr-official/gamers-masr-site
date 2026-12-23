@@ -1122,6 +1122,14 @@ body.ny .nyband{display:flex}
   .chatmsgs .cm.me{margin-inline-start:auto}
 }
 
+
+/* منيو الرسالة: زرار ⋯ + منع تحديد النص على اللمس المطول */
+.cm{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.cm .cmb,.cm .cmn{-webkit-user-select:text;user-select:text}
+.cmmore{background:transparent;border:0;color:#6b7488;font-size:15px;line-height:1;padding:0 4px;margin:0;align-self:flex-end;cursor:pointer}
+.cmmore:active{color:#e6b95c}
+.cm.me .cmmore{align-self:flex-end}
+
 /* زرار الغرفة على كارت اللعبة */
 .pcard{position:relative}
 .groombtn{position:absolute;top:8px;left:8px;z-index:3;background:#1a2440;border:1px solid #2b3a5e;color:#e6b95c;border-radius:10px;padding:4px 9px;font:inherit;font-size:11px;cursor:pointer}
