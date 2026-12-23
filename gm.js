@@ -461,7 +461,7 @@
       if (!q) return true;
       return nz((g.name || "") + " " + (g.store || "") + " " + (g.desc || "")).indexOf(q) >= 0;
     });
-    if (!list.length) return '<div class="empty">مفيش حاجة هنا لسه.</div>';
+    if (!list.length) return '<div class="empty">مفيش نتايج للبحث ده في الألعاب — جرّب اسم تاني أو شيل الفلاتر.</div>';
     var n2 = S.shown.games || 40;
     return list.slice(0, n2).map(catGameCard).join("") + moreBtn("games", list.length - n2);
   }
@@ -871,7 +871,7 @@
 
   function openPost(id) {
     var p = allPosts().filter(function (x) { return x.id === id; })[0];
-    if (!p) { toast("المقال مش موجود"); return; }
+    if (!p) { closeReader(true); toast("المقال مش موجود"); return; }
     var src = covOf(p);
     var body = String(p.body || "").trim();
     var d = excerptOf(p);
@@ -913,7 +913,7 @@
 
   function openMod(id) {
     var m = S.mods.filter(function (x) { return x.id === id; })[0];
-    if (!m) { toast("المود مش موجود"); return; }
+    if (!m) { closeReader(true); toast("المود مش موجود"); return; }
     var src = mcovOf(m);
     var h = '<span class="kick">مود · ' + E(m.game || "") + '</span>' +
       '<h1>' + E(m.title) + '</h1>' +
@@ -926,6 +926,8 @@
   }
 
   function openProg(name) {
+    var _g0 = S.progs.filter(function (x) { return String(x.name || x.title || "") === String(name); })[0];
+    if (!_g0) { closeReader(true); toast("البرنامج مش موجود"); return; }
     var g = S.progs.filter(function (x) { return (x.name || x.title) === name; })[0];
     if (!g) { toast("البرنامج مش موجود"); return; }
     var h = '<span class="kick">' + E(g.category || "أداة") + '</span>' +
