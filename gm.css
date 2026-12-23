@@ -1070,3 +1070,8 @@ body.ny .nyband{display:flex}
 .cmrep span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cmrx{flex:0 0 auto;background:none;border:0;color:#e6b95c;font-size:16px;cursor:pointer;padding:0 4px}
 .cmhl{outline:2px solid #e6b95c;border-radius:10px;transition:outline .2s}
+
+/* إدارة الغرفة: تحديد متعدد */
+.mgpick{display:flex;align-items:center;gap:8px;cursor:pointer}
+.mgpick input[type=checkbox]{width:18px;height:18px;accent-color:#e6b95c;flex:0 0 auto}
+.mgpick span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

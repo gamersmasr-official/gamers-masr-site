@@ -978,7 +978,7 @@
     var u = S.auth && S.auth.user;
     if (!u) { box.innerHTML = '<div class="empty">سجّل دخولك من «حسابي» الأول عشان تدخل الشات.</div>'; return; }
     box.innerHTML = '<div class="empty">بنحمّل الشات…</div>';
-    Promise.all([GMC.loadRooms(), GMC.loadDms(), GMC.loadFriends()]).then(function () {
+    Promise.all([GMC.loadRooms(), GMC.loadDms(), GMC.loadFriends(), GMC.loadBlocks ? GMC.loadBlocks() : null]).then(function () {
       GMC.render(box);
       GMC.startPoll(function () {
         if (!GMC.inConvo()) return;
@@ -991,6 +991,13 @@
     var box = $("#chatwrap");
     if (!box || !window.GMC) return;
     if (a === "roommgr") { GMC.openRoomMgr(id); return; }
+    if (a === "block") {
+      GMC.setBlock(id, !GMC.isBlocked(id)).then(function (r) {
+        if (window.GM) GM.toast(r && r.ok === false ? "تعذر الحفظ (رمز " + ((r && r.status) || "?") + ")" : (GMC.isBlocked(id) ? "تم الحظر" : "اتشال الحظر"));
+        GMC.render(box);
+      });
+      return;
+    }
     if (a === "replyx") { GMC.clearReply(); GMC.render(box); return; }
     if (a === "roompass") {
       var pv = ($("#chatpass") || {}).value || "";
