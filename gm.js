@@ -1,0 +1,950 @@
+/* ============================================================
+   Gamers Masr — gm.js
+   بناء جديد 2026-12-23 · محرك المجلة (بدون أي اعتماد على v6.js)
+   ============================================================ */
+(function () {
+  "use strict";
+  if (window.__gmApp) return;
+  window.__gmApp = 1;
+
+  /* ---------------- state ---------------- */
+  var S = {
+    posts: [], mods: [], progs: [],
+    covers: {}, mcovers: {}, thumbs: {}, ex: {}, photos: {}, theme: {},
+    cat: "", q: "", screen: "home", backTo: "#/home",
+    ny: false, saved: [], ready: false, loading: null, depth: 0, photos2: {}, games: {},
+    auth: { user: null, err: "", busy: false, mode: "in", ready: false, mem: null, memBusy: false },
+    shown: { home: 18, mods: 24, progs: 24 }
+  };
+  try { S.saved = JSON.parse(localStorage.getItem("gm_saved") || "[]") || []; } catch (e) { S.saved = []; }
+
+  var CLEAN = { botpmwvhh7ik: 1, botpmwvhmztc: 1, botpmwvhn1nf: 1, botpmwvhn2x6: 1, botpmwzovs3e33: 1 };
+  var SCREENS = [["home", "الرئيسية"], ["mods", "المودات"], ["progs", "البرامج"], ["saved", "محفوظاتي"], ["me", "حسابي"]];
+
+  /* ---------------- helpers ---------------- */
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function E(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  var ARD = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+  function ar(n) { return String(n).replace(/\d/g, function (d) { return ARD[+d]; }); }
+  var MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  function fdate(ts) {
+    var d = new Date(ts || Date.now());
+    if (isNaN(d)) return "";
+    return ar(d.getDate()) + " " + MONTHS[d.getMonth()] + " " + ar(d.getFullYear());
+  }
+  function rtime(txt) {
+    var w = String(txt || "").trim().split(/\s+/).filter(Boolean).length;
+    return Math.max(1, Math.round(w / 190));
+  }
+  function dek(t, max) {
+    t = String(t || "").replace(/\s+/g, " ").trim();
+    if (!t) return "";
+    if (t.length > (max || 150)) t = t.slice(0, max || 150).replace(/[\s،,.]+$/, "") + "…";
+    return t;
+  }
+  function cleanDesc(t) {
+    return String(t || "").split(/\n+/).filter(function (l) {
+      return !/^\s*#/.test(l) && !/^\s*(🔗|https?:)/i.test(l);
+    }).join(" ").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
+  }
+  function nz(t) {
+    return String(t || "").toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+      .replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+      .replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 1632); })
+      .replace(/\s+/g, " ").trim();
+  }
+  function isURL(t) { return /^https?:\/\//i.test(String(t || "").trim()); }
+  function ytId(u) {
+    var m = String(u || "").match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : "";
+  }
+  function saveLS() { try { localStorage.setItem("gm_saved", JSON.stringify(S.saved)); } catch (e) { } }
+
+  var HUES = {
+    "أخبار": ["#ff4d3d", "#2a0f12", "⚡"],
+    "رياضة": ["#22c98a", "#0b241c", "⚽"],
+    "مراجعات": ["#9a8bff", "#1a1533", "★"],
+    "شروحات": ["#4aa8ff", "#0d1c30", "✎"],
+    "ترفيه": ["#ff6ac1", "#2a0f22", "🎬"],
+    "مودات": ["#5c7cff", "#141a33", "◆"],
+    "FC 27": ["#5c7cff", "#141a33", "◆"],
+    "ألعاب": ["#ffb020", "#2a1a05", "🎮"]
+  };
+  function hue(t) { return HUES[t] || ["#7a88a8", "#141a24", "✦"]; }
+  var ART = { "أخبار": "news", "رياضة": "sport", "ترفيه": "fun", "شروحات": "howto", "مودات": "mods", "FC 27": "mods", "ألعاب": "games", "برامج": "apps", "ويندوز": "win", "يوتيوب": "yt" };
+  var LASTV = {};
+  function artOf(tag, hh) {
+    var key = ART[tag] || "gen", v = (hh || 0) % 3;
+    if (LASTV[key] === v) v = (v + 1) % 3;
+    LASTV[key] = v;
+    return "covers/gm/" + key + "-" + (v + 1) + ".png";
+  }
+  function hashId(id) { var h = 0, s = String(id || ""); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h; }
+  function catLabel(t) { return t || "المجلة"; }
+  function catOf(p) { return (p && S.games && S.games[p.id]) ? "ألعاب" : catLabel(p && p.tag); }
+
+  /* ---------------- data ---------------- */
+  function grab(u) {
+    return fetch(u, { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  }
+  function load() {
+    if (S.ready) return Promise.resolve(true);
+    if (S.loading) return S.loading;
+    S.loading = Promise.all([
+      grab("data/posts.json"), grab("data/covers.json"), grab("data/posts_thumb.json"),
+      grab("data/excerpts.json"), grab("data/review.json"), grab("data/photos.json"),
+      grab("data/mods.json"), grab("data/catalog.json"), grab("data/theme.json"), grab("data/photos2.json"), grab("data/games.json")
+    ]).then(function (r) {
+      var rev = (r[4] && Array.isArray(r[4].posts)) ? r[4].posts : null;
+      var ok = {}; if (rev) rev.forEach(function (id) { ok[id] = 1; });
+      var modsOk = (r[4] && Array.isArray(r[4].mods)) ? r[4].mods : null;
+      var mok = {}; if (modsOk) modsOk.forEach(function (id) { mok[id] = 1; });
+
+      var posts = (Array.isArray(r[0]) ? r[0] : []).filter(function (p) {
+        return p && p.id && p.title && p.tag !== "تحديث التطبيق" && (!rev || ok[p.id]);
+      });
+      posts.sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); });
+
+      var mods = (Array.isArray(r[6]) ? r[6] : []).filter(function (m) {
+        return m && m.id && m.title && (!modsOk || mok[m.id]);
+      });
+      mods.sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); });
+
+      S.posts = posts;
+      S.mods = mods;
+      S.progs = (r[7] && Array.isArray(r[7].programs)) ? r[7].programs : [];
+      S.covers = (r[1] && r[1].posts) || {};
+      S.mcovers = (r[1] && r[1].mods) || {};
+      S.thumbs = (r[2] && typeof r[2] === "object") ? r[2] : {};
+      S.ex = (r[3] && typeof r[3] === "object") ? r[3] : {};
+      S.photos = (r[5] && typeof r[5] === "object") ? r[5] : {};
+      S.theme = (r[8] && typeof r[8] === "object") ? r[8] : {};
+      S.photos2 = (r[9] && typeof r[9] === "object") ? r[9] : {};
+      S.games = (r[10] && typeof r[10] === "object") ? r[10] : {};
+      S.ready = true;
+      S.loading = null;
+      initNY();
+      return true;
+    });
+    return S.loading;
+  }
+
+  /* ---------------- visuals ---------------- */
+  function excerptOf(p) {
+    var e = (S.ex && S.ex[p.id]) || "";
+    if (e) return e;
+    var b = String((p && p.body) || "").trim();
+    if (!b || isURL(b) || /blogspot\.com/i.test(b)) return "";
+    return b;
+  }
+  function covOf(p) {
+    /* الأول صور photos2 (مفحوصة من الفيد)، بعدها الصور النضيفة المعروفة.
+       أي صورة فيها كلام محروق بتتشال، والكارت بياخد غلاف بكسل-آرت. */
+    var p2 = S.photos2 && S.photos2[p.id];
+    if (p2 && p2.u) return p2.u;
+    if (CLEAN[p.id] && S.photos && S.photos[p.id]) return S.photos[p.id];
+    return "";
+  }
+  function topCrop(p) { var p2 = S.photos2 && S.photos2[p.id]; return !!(p2 && p2.c); }
+  /* الصور اللي فيها لوجو/عنوان محروق بتتقص (زووم 1.24) عشان يتشال من الكادر */
+  function needCrop(p) { return !CLEAN[p.id]; }
+  function mcovOf(m) {
+    if (S.mcovers && S.mcovers[m.id]) return S.mcovers[m.id];
+    return "";
+  }
+  function typo(p, label) {
+    var h = hue(catOf(p)), hh = hashId(p.id);
+    var ga = [135, 45, 160, 20][hh % 4];
+    return '<div class="typo" style="--ga:' + ga + 'deg;' +
+      'background-image:url(&quot;' + artOf(catOf(p), hh) + '&quot;);' +
+      'background-size:cover;background-position:50% 50%">' +
+      '<span class="tg">' + E(label || catOf(p)) + '</span></div>';
+  }
+  function coverHTML(p, label) {
+    var src = covOf(p);
+    if (src) return '<div class="cov"><img class="' + (topCrop(p) ? "ptop" : "") + '" src="' + E(src) + '" alt="' + E(p.title) + '" loading="lazy" decoding="async"></div>';
+    return typo(p, label);
+  }
+
+  function cardHTML(p) {
+    var d = excerptOf(p), hasPhoto = !!covOf(p);
+    return '<article class="card">' +
+      '<a class="cardlink" href="#/p/' + encodeURIComponent(p.id) + '">' +
+      coverHTML(p) +
+      '<div class="cbody">' +
+      (hasPhoto ? '<span class="kick">' + E(catOf(p)) + '</span>' : '') +
+      '<h3>' + E(p.title) + '</h3>' +
+      (d ? '<p class="dek">' + E(dek(d, 130)) + '</p>' : '') +
+      '<div class="meta"><span>' + E(fdate(p.createdAt)) + '</span><i></i><span>' + ar(rtime(p.title + " " + d)) + ' دقايق</span></div>' +
+      '</div></a></article>';
+  }
+
+  function epCard(p) {
+    var id = ytId(p.yt);
+    var src = id ? ("https://i.ytimg.com/vi/" + id + "/hqdefault.jpg") : covOf(p);
+    return '<article class="card ep">' +
+      '<a class="cardlink" href="#/p/' + encodeURIComponent(p.id) + '">' +
+      '<div class="cov">' + (src ? '<img src="' + E(src) + '" alt="' + E(p.title) + '" loading="lazy" decoding="async">' : '') + '</div>' +
+      '<div class="cbody"><span class="kick">حلقة</span><h3>' + E(p.title) + '</h3>' +
+      '<div class="meta"><span>' + E(fdate(p.createdAt)) + '</span></div></div></a></article>';
+  }
+
+  function modCard(m) {
+    var src = mcovOf(m);
+    return '<article class="mcard">' +
+      '<a class="cardlink" href="#/m/' + encodeURIComponent(m.id) + '">' +
+      (src ? '<div class="mcov"><img src="' + E(src) + '" alt="' + E(m.title) + '" loading="lazy" decoding="async"></div>' : '') +
+      '<div class="mbody"><span class="mtag">' + E(m.game || "مود") + '</span>' +
+      '<h3>' + E(m.title) + '</h3>' +
+      (cleanDesc(m.desc) ? '<p class="mdesc">' + E(dek(cleanDesc(m.desc), 110)) + '</p>' : '') +
+      '</div></a></article>';
+  }
+
+  function progCard(g) {
+    var nm = g.name || g.title || "";
+    return '<article class="pcard">' +
+      '<a class="cardlink" href="#/g/' + encodeURIComponent(nm) + '" style="display:flex;gap:11px;min-width:0;width:100%">' +
+      '<span class="pico">' + E(String(nm).slice(0, 2)) + '</span>' +
+      '<span class="pbody"><h3>' + E(nm) + '</h3>' +
+      (g.desc ? '<span class="pdesc" style="display:-webkit-box">' + E(dek(g.desc, 110)) + '</span>' : '') +
+      '<span class="pmeta">' + E([g.developer, g.category].filter(Boolean).join(" · ")) + '</span></span>' +
+      '</a></article>';
+  }
+
+  /* ---------------- screens ---------------- */
+  function allPosts() { return S.posts || []; }
+  function feed() {
+    var ps = allPosts();
+    if (!S.cat) return ps;
+    return ps.filter(function (p) { return catOf(p) === S.cat; });
+  }
+  function heroPick(ps) {
+    var clean = ps.filter(function (p) { return CLEAN[p.id] && S.photos[p.id]; });
+    var withPhoto = ps.filter(function (p) { return S.photos[p.id]; });
+    return clean[0] || withPhoto[0] || ps[0] || null;
+  }
+
+  function heroHTML(ps) {
+    var lead = heroPick(ps);
+    if (!lead) return "";
+    var src = S.photos[lead.id] || "";
+    var d = excerptOf(lead);
+    return '<section class="b"><div class="hero-in">' +
+      (src
+        ? '<img class="himg" src="' + E(src) + '" alt="' + E(lead.title) + '" fetchpriority="high" decoding="async">'
+        : '<div class="typo" style="aspect-ratio:16/11;--t1:' + hue(catOf(lead))[0] + ';--t2:' + hue(catOf(lead))[1] + '"><span class="tw">' + E(String(lead.title).split(/\s+/)[0]) + '</span></div>') +
+      '<div class="hbody">' +
+      '<span class="kick">' + E(catOf(lead)) + '</span>' +
+      '<h1>' + E(lead.title) + '</h1>' +
+      (d ? '<p class="dek">' + E(dek(d, 170)) + '</p>' : '') +
+      '<div class="meta"><span>' + E(fdate(lead.createdAt)) + '</span><i></i><span>' + ar(rtime(lead.title + " " + d)) + ' دقايق قراءة</span></div>' +
+      '</div>' +
+      '<a class="cardlink" href="#/p/' + encodeURIComponent(lead.id) + '" aria-label="' + E(lead.title) + '" style="position:absolute;inset:0"></a>' +
+      '</div></section>';
+  }
+
+  function catsList() {
+    var seen = {}, out = [];
+    allPosts().forEach(function (p) {
+      var c = catOf(p);
+      if (c === "مودات") return;   /* المودات لها تاب لوحدها */
+      if (!seen[c]) { seen[c] = 1; out.push(c); }
+    });
+    var gi = out.indexOf("ألعاب");
+    if (gi > 0) { out.splice(gi, 1); out.unshift("ألعاب"); }
+    return out;
+  }
+  function chipsHTML() {
+    var cs = catsList();
+    var h = '<div class="chips" data-xscroll><button data-cat="" class="' + (S.cat ? "" : "on") + '">الكل</button>';
+    cs.forEach(function (c) {
+      h += '<button data-cat="' + E(c) + '" class="' + (S.cat === c ? "on" : "") + '">' + E(c) + '</button>';
+    });
+    return h + '</div>';
+  }
+
+  function moreBtn(kind, rest) {
+    if (rest <= 0) return "";
+    return '<button class="btn ghost wide" id="moreBtn" data-more="' + kind + '" style="grid-column:1/-1;margin-top:4px">شوف المزيد (' + ar(rest) + ')</button>';
+  }
+  function orderFeed(list) {
+    /* الصور الحقيقية الأول، وبعدها الأغلفة الطباعية — والاتنين بترتيب الأحدث */
+    var withImg = [], rest = [];
+    list.forEach(function (p) { (covOf(p) ? withImg : rest).push(p); });
+    return withImg.concat(rest);
+  }
+  function gridPosts() {
+    var ps = orderFeed(feed());
+    var lead = S.cat ? null : heroPick(feed());
+    if (lead) ps = ps.filter(function (p) { return p.id !== lead.id; });
+    return ps;
+  }
+  function latestGridHTML() {
+    var ps = gridPosts(), n = S.shown.home;
+    if (!ps.length) return '<div class="empty">مفيش مقالات في القسم ده دلوقتي.</div>';
+    return '<div class="grid" id="latestGrid">' + ps.slice(0, n).map(cardHTML).join("") +
+      moreBtn("home", ps.length - n) + '</div>';
+  }
+  function latestHTML() {
+    return '<section class="b sec" id="latest">' +
+      '<header class="sech"><span class="num">٠١</span><h2>أحدث المقالات</h2><span class="line"></span>' +
+      '<button class="more" data-go="#/search">بحث ‹</button></header>' +
+      latestGridHTML() +
+      '</section>';
+  }
+
+  function gamesHTML() {
+    var gs = orderFeed(allPosts().filter(function (p) { return catOf(p) === "ألعاب"; }));
+    if (gs.length < 4) return "";
+    return '<section class="sec" id="games"><div class="b"><header class="sech"><span class="num">٠٢</span><h2>أحدث الألعاب</h2><span class="line"></span>' +
+      '<button class="more" data-cat="ألعاب">كل الألعاب ‹</button></header></div>' +
+      '<div class="rail" data-xscroll>' + gs.slice(0, 10).map(cardHTML).join("") + '</div></section>';
+  }
+
+  function episodesHTML() {
+    var eps = allPosts().filter(function (p) { return p.yt && ytId(p.yt); }).slice(0, 8);
+    if (!eps.length) return "";
+    return '<section class="sec" id="eps"><div class="b"><header class="sech"><span class="num">٠٣</span><h2>حلقات يوتيوب</h2><span class="line"></span></header></div>' +
+      '<div class="rail" data-xscroll>' + eps.map(epCard).join("") + '</div></section>';
+  }
+
+  function modsRailHTML() {
+    var ms = S.mods.slice(0, 8);
+    if (!ms.length) return "";
+    return '<section class="sec"><div class="b"><header class="sech"><span class="num">٠٤</span><h2>مودات جاهزة</h2><span class="line"></span>' +
+      '<button class="more" data-go="#/mods">كل المودات ‹</button></header></div>' +
+      '<div class="rail" data-xscroll>' + ms.map(modCard).join("") + '</div></section>';
+  }
+
+  function progsRailHTML() {
+    var gs = S.progs.slice(0, 8);
+    if (!gs.length) return "";
+    return '<section class="sec"><div class="b"><header class="sech"><span class="num">٠٥</span><h2>برامج وأدوات</h2><span class="line"></span>' +
+      '<button class="more" data-go="#/progs">كل البرامج ‹</button></header>' +
+      '<div class="grid" id="homeProgGrid">' + gs.map(progCard).join("") + '</div></div></section>';
+  }
+
+  function footHTML() {
+    return '<footer class="foot">' +
+      '<b>جيمرز مصر — المجلة</b>' +
+      '<div>مجلة عربية للجيمنج: أخبار، رياضة، مراجعات، مودات جاهزة، وبرامج وأدوات مختارة.</div>' +
+      '<div class="fl"><a data-go="#/me">حسابي</a><a data-go="#/saved">محفوظاتي</a><a data-go="#/search">بحث</a>' +
+      '<a href="index.html">النسخة الكاملة</a></div>' +
+      '<div class="fl soc">' +
+      '<a href="https://youtube.com/@GamersMasrOfficial" target="_blank" rel="noopener">يوتيوب</a>' +
+      '<a href="https://t.me/GamersMasrOfficial" target="_blank" rel="noopener">تيليجرام</a>' +
+      '<a href="http://instagram.com/gamersmasrofficial" target="_blank" rel="noopener">إنستجرام</a>' +
+      '<a href="https://gamersmasrofficial.blogspot.com" target="_blank" rel="noopener">المدونة</a>' +
+      '</div>' +
+      '<div style="margin-top:10px;opacity:.7">© جيمرز مصر · بناء جديد ٢٠٢٦</div>' +
+      '</footer>';
+  }
+
+  function nybarHTML() {
+    var label = (S.theme && S.theme.label) || "راس السنة";
+    return '<div class="b"><div class="nybar">' +
+      '<button class="nyswitch" id="nyToggle" type="button" aria-pressed="' + (S.ny ? "true" : "false") + '">' +
+      '<span class="sw" aria-hidden="true"></span><span>مود ' + E(label) + '</span></button>' +
+      '<span class="nyhint">لمسة دهبية على المجلة</span>' +
+      '</div>' +
+      '<div class="nyband"><div><b>' + E(label) + '</b><span>المجلة بتبقى بدهبي وأبيض في المناسبات</span></div><span class="nyh">GM · ' + ar(new Date().getFullYear()) + '</span></div>' +
+      '</div>';
+  }
+
+  function tickerHTML() {
+    var ps = allPosts().slice(0, 6);
+    if (!ps.length) return "";
+    var items = ps.map(function (p) { return '<span>' + E(p.title) + '</span>'; }).join("");
+    return '<div class="ticker"><span class="tlabel">عاجل</span>' +
+      '<div class="tclip" data-xscroll><div class="trow">' + items + items + '</div></div></div>';
+  }
+  function homeHTML() {
+    var ps = allPosts();
+    return nybarHTML() + tickerHTML() + heroHTML(feed()) + chipsHTML() + latestHTML() + gamesHTML() + episodesHTML() + modsRailHTML() + progsRailHTML() + footHTML();
+  }
+
+  /* ---------------- mods / progs / saved / me / search ---------------- */
+  function modsHTML() {
+    var games = {};
+    S.mods.forEach(function (m) { var g = m.game || "مود"; games[g] = 1; });
+    var gl = Object.keys(games);
+    var h = '<section class="b"><header class="sech"><span class="num">٠٣</span><h2>مودات جاهزة</h2><span class="line"></span></header>';
+    h += '<div class="searchbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>' +
+      '<input id="mq" type="search" placeholder="دوّر على مود أو لعبة…" value="' + E(S.q) + '" aria-label="بحث في المودات"></div>';
+    h += '<div class="chips" data-xscroll style="padding-inline:0"><button data-game="" class="' + (S.cat ? "" : "on") + '">الكل</button>';
+    gl.forEach(function (g) { h += '<button data-game="' + E(g) + '" class="' + (S.cat === g ? "on" : "") + '">' + E(g) + '</button>'; });
+    h += '</div></section><section class="b sec"><div class="grid" id="modGrid">' + modsGrid() + '</div></section>';
+    return h;
+  }
+  function modsGrid() {
+    var q = nz(S.q);
+    var list = S.mods.filter(function (m) {
+      if (S.cat && (m.game || "مود") !== S.cat) return false;
+      if (!q) return true;
+      return nz(m.title + " " + m.game + " " + m.desc).indexOf(q) >= 0;
+    });
+    if (!list.length) return '<div class="empty">مفيش مودات مطابقة. جرّب اسم لعبة تاني.</div>';
+    var n = S.shown.mods;
+    return list.slice(0, n).map(modCard).join("") + moreBtn("mods", list.length - n);
+  }
+
+  function progsHTML() {
+    var cats = {};
+    S.progs.forEach(function (g) { var c = g.category || "برامج"; cats[c] = 1; });
+    var cl = Object.keys(cats);
+    var h = '<section class="b"><header class="sech"><span class="num">٠٥</span><h2>برامج وأدوات</h2><span class="line"></span></header>';
+    h += '<div class="searchbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>' +
+      '<input id="gq" type="search" placeholder="دوّر على برنامج…" value="' + E(S.q) + '" aria-label="بحث في البرامج"></div>';
+    h += '<div class="chips" data-xscroll style="padding-inline:0"><button data-pcat="" class="' + (S.cat ? "" : "on") + '">الكل</button>';
+    cl.forEach(function (c) { h += '<button data-pcat="' + E(c) + '" class="' + (S.cat === c ? "on" : "") + '">' + E(c) + '</button>'; });
+    h += '</div></section><section class="b sec"><div class="grid" id="progGrid">' + progsGrid() + '</div></section>';
+    return h;
+  }
+  function progsGrid() {
+    var q = nz(S.q);
+    var list = S.progs.filter(function (g) {
+      if (S.cat && (g.category || "برامج") !== S.cat) return false;
+      if (!q) return true;
+      return nz((g.name || g.title) + " " + g.category + " " + g.developer + " " + g.desc).indexOf(q) >= 0;
+    });
+    if (!list.length) return '<div class="empty">مفيش برامج مطابقة. جرّب كلمة أقصر.</div>';
+    var n = S.shown.progs;
+    return list.slice(0, n).map(progCard).join("") + moreBtn("progs", list.length - n);
+  }
+
+  function savedHTML() {
+    var list = S.saved.map(function (id) { return allPosts().filter(function (p) { return p.id === id; })[0]; }).filter(Boolean);
+    return '<section class="b"><header class="sech"><span class="num">٠٥</span><h2>محفوظاتي</h2><span class="line"></span></header>' +
+      (list.length
+        ? '<div class="grid">' + list.map(cardHTML).join("") + '</div>'
+        : '<div class="empty">لسه محفظتش حاجة.<br>دوس ♡ في أي مقال وهو يتسجل هنا.</div>') +
+      '</section>' + footHTML();
+  }
+
+  function memHTML() {
+    var m = S.auth.mem;
+    if (!m) return '<div class="authstat">بنقرأ حالة العضوية…</div>';
+    if (m.state === "member") return '<div class="authstat">عضو في جيمرز مصر ✓' + (m.chat ? ' · الشات مفتوح' : '') + '</div>';
+    if (m.state === "pending") return '<div class="authstat warn">طلب الانضمام قيد المراجعة — بانتظار موافقة الإدارة</div>';
+    if (m.state === "suspended") return '<div class="authstat bad">الحساب موقوف — تواصل مع الإدارة</div>';
+    if (m.state === "error") return '<div class="authstat bad">تعذر قراءة حالة العضوية (رمز ' + E(String(m.status || "?")) + ')</div>';
+    if (m.state === "none") return '<div class="authjoin">' +
+      '<b>لسه مش عضو</b><span>اكتب اسمك وابعت طلب الانضمام — الإدارة بتراجع الطلبات.</span>' +
+      '<input id="anm" type="text" maxlength="30" placeholder="اسمك في المجتمع" aria-label="اسمك">' +
+      '<button class="btn wide" data-auth="join"' + (S.auth.busy ? ' disabled' : '') + '>اطلب الانضمام</button></div>';
+    return '';
+  }
+
+  function authHTML() {
+    var a = S.auth || {}, u = a.user;
+    if (u) {
+      var nm = (u.displayName || "").trim() || (u.email || "").split("@")[0] || "عضو";
+      return '<div class="mehead"><div class="av">' + E(nm.slice(0, 2).toUpperCase()) + '</div>' +
+        '<div class="meb"><b>' + E(nm) + '</b><span>' + E(u.email || u.phoneNumber || "") + '</span></div></div>' +
+        (a.err ? '<div class="autherr">' + E(a.err) + '</div>' : '') +
+      memHTML() +
+        '<button class="btn ghost wide" data-auth="out" style="margin-top:10px">تسجيل خروج</button>';
+    }
+    var up = a.mode === "up";
+    return '<div class="authcard">' +
+      '<h3>' + (up ? 'أنشئ حسابك' : 'أهلًا بيك تاني') + '</h3>' +
+      '<p>' + (up ? 'دقيقة واحدة وتكون جوه المجتمع — مقالات، مودات، وبرامج.' : 'سجّل دخولك وكمّل من حيث ما وقفت.') + '</p>' +
+      '<div class="authseg">' +
+      '<button data-auth="mode-in" class="' + (up ? '' : 'on') + '">تسجيل الدخول</button>' +
+      '<button data-auth="mode-up" class="' + (up ? 'on' : '') + '">حساب جديد</button>' +
+      '</div>' +
+      '<input id="aem" type="email" inputmode="email" autocomplete="email" placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني">' +
+      '<input id="apw" type="password" autocomplete="current-password" placeholder="كلمة المرور" aria-label="كلمة المرور">' +
+      (a.err ? '<div class="autherr">' + E(a.err) + '</div>' : '') +
+      '<button class="btn wide" data-auth="' + (up ? "up" : "in") + '"' + (a.busy ? ' disabled' : '') + '>' +
+      (a.busy ? 'لحظة…' : (up ? 'إنشاء الحساب' : 'تسجيل الدخول')) + '</button>' +
+      '<button class="btn ghost wide" data-auth="google"' + (a.busy ? ' disabled' : '') + ' style="margin-top:8px">' +
+      '<svg viewBox="0 0 24 24" width="17" height="17" style="vertical-align:-3px;margin-inline-end:7px"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2c-.3 1.4-1.1 2.6-2.4 3.4v2.8h3.8C21.7 18.6 23 15.7 23 12.3z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.8-2.8c-1 .7-2.3 1.1-3.5 1.1-2.7 0-5-1.8-5.8-4.3H2.3v2.9C4.1 20.4 7.8 23 12 23z"/><path fill="#FBBC05" d="M6.2 14.3c-.2-.6-.3-1.2-.3-1.9s.1-1.3.3-1.9V7.6H2.3C1.5 9 1 10.4 1 12s.5 3 1.3 4.4l3.9-2.1z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3 .5 4.1 1.6l3.1-3.1C17.5 2.1 15 1 12 1 7.8 1 4.1 3.6 2.3 7.6l3.9 2.9C7 8 9.3 5.4 12 5.4z"/></svg>' +
+      'المتابعة بحساب جوجل</button>' +
+      '<div class="authnote">بنفس حساب النسخة الكاملة — نفس المشروع، نفس الأعضاء.</div>' +
+      '</div>';
+  }
+
+  function meHTML() {
+    var savedN = S.saved.length;
+    return '<section class="b">' +
+      authHTML() +
+      '<div class="stats">' +
+      '<div class="stat"><b>' + ar(S.posts.length) + '</b><span>مقال</span></div>' +
+      '<div class="stat"><b>' + ar(S.mods.length) + '</b><span>مود</span></div>' +
+      '<div class="stat"><b>' + ar(S.progs.length) + '</b><span>برنامج</span></div>' +
+      '</div>' +
+      '<button class="rowlink" data-go="#/chat"><span>الشات والمجتمع</span><span class="rv">‹</span></button>' +
+      (S.auth.user && window.GML && GML.notifSupported()
+        ? '<button class="rowlink" id="notifRow"><span>إشعارات الويب</span><span class="rv">' + (GML.notifOn() ? "مفعّلة" : "مقفولة") + ' ‹</span></button>'
+        : '') +
+      '<button class="rowlink" data-go="#/saved"><span>محفوظاتي</span><span class="rv">' + ar(savedN) + ' ‹</span></button>' +
+      '<button class="rowlink" id="nyRow"><span>مود ' + E((S.theme && S.theme.label) || "راس السنة") + '</span><span class="rv">' + (S.ny ? "مفتوح" : "مقفول") + ' ‹</span></button>' +
+      '<button class="rowlink" id="btnReload"><span>تحديث بيانات المجلة</span><span class="rv">↻</span></button>' +
+      '<a class="rowlink" href="index.html"><span>النسخة الكاملة (الدخول، الشات، التحميلات)</span><span class="rv">↗</span></a>' +
+      '</section>' + footHTML();
+  }
+
+  function searchHTML() {
+    return '<section class="b">' +
+      '<div class="searchbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>' +
+      '<input id="sq" type="search" placeholder="اكتب… لعبة، مقال، مود، برنامج" value="' + E(S.q) + '" aria-label="بحث"></div>' +
+      '<div id="res">' + resultsHTML() + '</div></section>' + footHTML();
+  }
+  function resultsHTML() {
+    var q = nz(S.q);
+    if (!q) {
+      var sug = catsList().slice(0, 6);
+      return '<div class="empty">اكتب أي كلمة وندوّر لك في المقالات والمودات والبرامج.</div>' +
+        (sug.length ? '<div class="chips" data-xscroll style="padding-inline:0;margin-top:12px">' +
+          sug.map(function (c) { return '<button data-q="' + E(c) + '">' + E(c) + '</button>'; }).join("") + '</div>' : "");
+    }
+    var ps = allPosts().filter(function (p) { return nz(p.title + " " + excerptOf(p) + " " + p.tag).indexOf(q) >= 0; }).slice(0, 12);
+    var ms = S.mods.filter(function (m) { return nz(m.title + " " + m.game + " " + m.desc).indexOf(q) >= 0; }).slice(0, 6);
+    var gs = S.progs.filter(function (g) { return nz((g.name || g.title) + " " + g.category + " " + g.desc).indexOf(q) >= 0; }).slice(0, 6);
+    if (!ps.length && !ms.length && !gs.length) return '<div class="empty">مفيش نتائج لـ «' + E(S.q) + '».<br>جرّب كلمة أقصر.</div>';
+    var h = "";
+    if (ps.length) h += '<header class="sech"><h2>مقالات (' + ar(ps.length) + ')</h2><span class="line"></span></header><div class="grid">' + ps.map(cardHTML).join("") + '</div>';
+    if (ms.length) h += '<header class="sech" style="margin-top:22px"><h2>مودات (' + ar(ms.length) + ')</h2><span class="line"></span></header><div class="grid">' + ms.map(modCard).join("") + '</div>';
+    if (gs.length) h += '<header class="sech" style="margin-top:22px"><h2>برامج (' + ar(gs.length) + ')</h2><span class="line"></span></header><div class="grid">' + gs.map(progCard).join("") + '</div>';
+    return h;
+  }
+
+  /* ---------------- reader ---------------- */
+  function readerEl() { return $("#reader"); }
+  function openReader(html, title) {
+    var r = readerEl();
+    $("#rBody").innerHTML = html;
+    $("#rTitle").textContent = title || "جيمرز مصر · المجلة";
+    r.hidden = false;
+    r.classList.add("on");
+    r.scrollTop = 0;
+  }
+  function closeReader(silent) {
+    var r = readerEl();
+    r.classList.remove("on");
+    r.hidden = true;
+    $("#rBody").innerHTML = "";
+    if (!silent && S.backTo) {
+      lastHash = S.backTo;
+      try { history.replaceState(null, "", S.backTo); } catch (e) { }
+    }
+  }
+  function isOpen() { return readerEl().classList.contains("on"); }
+
+  function openPost(id) {
+    var p = allPosts().filter(function (x) { return x.id === id; })[0];
+    if (!p) { toast("المقال مش موجود"); return; }
+    var src = covOf(p);
+    var body = String(p.body || "").trim();
+    var d = excerptOf(p);
+    var saved = S.saved.indexOf(p.id) >= 0;
+    var rel = allPosts().filter(function (x) { return x.id !== p.id && catOf(x) === catOf(p); }).slice(0, 4);
+    var url = location.origin + location.pathname + "#/p/" + p.id;
+    var h = '<span class="kick">' + E(catOf(p)) + '</span>' +
+      '<h1>' + E(p.title) + '</h1>' +
+      '<div class="meta"><span>' + E(fdate(p.createdAt)) + '</span><i></i><span>' + ar(rtime(p.title + " " + d)) + ' دقايق قراءة</span></div>' +
+      (src ? '<img class="rcov" src="' + E(src) + '" alt="' + E(p.title) + '" style="margin-top:14px" loading="lazy" decoding="async">' : '') +
+      (d ? '<div class="rdek">' + E(d) + '</div>' : '') +
+      (body && !isURL(body) && !/blogspot\.com/i.test(body) ? '<div class="rdesc">' + E(body) + '</div>' : '') +
+      (body && (isURL(body) || /blogspot\.com/i.test(body)) ? '<div class="rnote">المقال كامل على مدونة جيمرز مصر. اضغط الزرار تحت تكمّل القراءة هناك.</div>' : '') +
+      '<div class="btnrow" style="margin-top:16px">' +
+      (body && (isURL(body) || /blogspot\.com/i.test(body)) ? '<a class="btn" href="' + E(body) + '" target="_blank" rel="noopener">اقرأ المقال كامل ↗</a>' : '') +
+      (p.yt ? '<a class="btn ghost" href="' + E(p.yt) + '" target="_blank" rel="noopener">شاهد الحلقة على يوتيوب ↗</a>' : '') +
+      '<button class="btn ghost" data-save="' + E(p.id) + '">' + (saved ? "♥ متحفظ" : "♡ حفظ") + '</button>' +
+      '</div>' +
+      '<div class="rshare">' +
+      '<button data-share="wa" data-url="' + E(encodeURIComponent(url)) + '" data-t="' + E(encodeURIComponent(p.title)) + '">واتساب</button>' +
+      '<button data-share="tg" data-url="' + E(encodeURIComponent(url)) + '" data-t="' + E(encodeURIComponent(p.title)) + '">تيليجرام</button>' +
+      '<button data-share="x" data-url="' + E(encodeURIComponent(url)) + '" data-t="' + E(encodeURIComponent(p.title)) + '">X</button>' +
+      '<button data-copy="' + E(encodeURIComponent(url)) + '">نسخ اللينك</button>' +
+      '</div>' +
+      (rel.length ? '<div class="rrel"><header class="sech"><h2>من نفس القسم</h2><span class="line"></span></header>' +
+        rel.map(function (x) { return '<a href="#/p/' + encodeURIComponent(x.id) + '">' + E(x.title) + '</a>'; }).join("") + '</div>' : '');
+    openReader(h, catOf(p));
+    syncSaveBtn(p.id);
+  }
+  function syncSaveBtn(id) {
+    var b = $("#rSave");
+    if (!b) return;
+    var on = S.saved.indexOf(id) >= 0;
+    b.textContent = on ? "♥" : "♡";
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.setAttribute("data-id", id);
+    b.style.color = on ? "var(--gold)" : "";
+  }
+
+  function openMod(id) {
+    var m = S.mods.filter(function (x) { return x.id === id; })[0];
+    if (!m) { toast("المود مش موجود"); return; }
+    var src = mcovOf(m);
+    var h = '<span class="kick">مود · ' + E(m.game || "") + '</span>' +
+      '<h1>' + E(m.title) + '</h1>' +
+      '<div class="meta"><span>' + E(fdate(m.createdAt)) + '</span>' + (m.license ? '<i></i><span>' + E(m.license) + '</span>' : '') + '</div>' +
+      (src ? '<img class="rcov" src="' + E(src) + '" alt="' + E(m.title) + '" style="margin-top:14px" loading="lazy" decoding="async">' : '') +
+      '<div class="rdesc">' + E(cleanDesc(m.desc) || "") + '</div>' +
+      (m.link ? '<div class="btnrow" style="margin-top:16px"><a class="btn" href="' + E(m.link) + '" target="_blank" rel="noopener">صفحة المود والتحميل ↗</a></div>' : '') +
+      '<div class="rnote">روابط التحميل الرسمية للمود بتتحدّث من فريق جيمرز مصر.</div>';
+    openReader(h, "مود · " + (m.game || ""));
+  }
+
+  function openProg(name) {
+    var g = S.progs.filter(function (x) { return (x.name || x.title) === name; })[0];
+    if (!g) { toast("البرنامج مش موجود"); return; }
+    var h = '<span class="kick">' + E(g.category || "أداة") + '</span>' +
+      '<h1>' + E(name) + '</h1>' +
+      '<div class="meta">' + [g.developer, g.price, g.size].filter(Boolean).map(function (x) { return '<span>' + E(x) + '</span>'; }).join('<i></i>') + '</div>' +
+      '<div class="rdesc">' + E(g.desc || "") + '</div>' +
+      (g.url ? '<div class="btnrow" style="margin-top:16px"><a class="btn" href="' + E(g.url) + '" target="_blank" rel="noopener">الموقع الرسمي ↗</a></div>' : '') +
+      '<div class="rnote">بننصح دايمًا بالتحميل من الموقع الرسمي للمطوّر.</div>';
+    openReader(h, g.category || "أداة");
+  }
+
+  /* ---------------- chrome / dock ---------------- */
+  function syncChrome() {
+    var c = $("#chrome"), d = $("#dock");
+    if (c) document.documentElement.style.setProperty("--chrome-h", c.getBoundingClientRect().height.toFixed(1) + "px");
+    if (d) document.documentElement.style.setProperty("--dock-h", d.getBoundingClientRect().height.toFixed(1) + "px");
+  }
+
+  var toastT = 0;
+  function toast(msg) {
+    var t = $("#toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("on");
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { t.classList.remove("on"); t.textContent = ""; }, 2400);
+  }
+
+  function renderTabs() {
+    var t = $("#tabs");
+    t.innerHTML = SCREENS.map(function (s) {
+      return '<button type="button" data-screen="' + s[0] + '" class="' + (S.screen === s[0] ? "on" : "") + '">' + s[1] + '</button>';
+    }).join("");
+  }
+
+  function setScreen(r) {
+    S.screen = r;
+    S.cat = "";
+    S.shown = { home: 18, mods: 24, progs: 24 };
+    S.q = "";
+    var m = $("#main");
+    if (r === "home") m.innerHTML = homeHTML();
+    else if (r === "mods") m.innerHTML = modsHTML();
+    else if (r === "progs") m.innerHTML = progsHTML();
+    else if (r === "saved") m.innerHTML = savedHTML();
+    else if (r === "me") m.innerHTML = meHTML();
+    else if (r === "chat") { m.innerHTML = '<section class="b" id="chatwrap"></section>'; chatMount(); }
+    else if (r === "search") m.innerHTML = searchHTML();
+    else { S.screen = "home"; m.innerHTML = homeHTML(); }
+    renderTabs();
+    window.scrollTo(0, 0);
+    syncChrome();
+    if (r === "search") { var q = $("#sq"); if (q) q.focus({ preventScroll: true }); }
+  }
+
+  function nav(h) {
+    if (("" + location.hash) === h) { onHash(); return; }
+    location.hash = h;
+  }
+
+  /* ---------------- hash router ---------------- */
+  var lastHash = "";
+  function onHash() {
+    var h = location.hash || "#/home";
+    if (h === lastHash) return;
+    lastHash = h;
+    var m;
+    if ((m = h.match(/^#\/p\/(.+)$/))) { S.backTo = "#/" + (S.screen || "home"); openPost(decodeURIComponent(m[1])); return; }
+    if ((m = h.match(/^#\/m\/(.+)$/))) { S.backTo = "#/" + (S.screen || "home"); openMod(decodeURIComponent(m[1])); return; }
+    if ((m = h.match(/^#\/g\/(.+)$/))) { S.backTo = "#/" + (S.screen || "home"); openProg(decodeURIComponent(m[1])); return; }
+    closeReader(true);
+    var r = h.replace(/^#\//, "").replace(/\/$/, "");
+    if (r.indexOf("search") === 0) { S.q = decodeURIComponent((r.split("/")[1] || "").replace(/\+/g, " ")); setScreen("search"); return; }
+    if (["home", "mods", "progs", "saved", "me", "chat"].indexOf(r) < 0) r = "home";
+    setScreen(r);
+  }
+
+  /* ---------------- notifications ---------------- */
+  function notifGo() {
+    if (!window.GML) return;
+    toast("لحظة…");
+    GML.notifToggle().then(function (r) {
+      if (!r.ok) { toast(r.err || "تعذر"); return; }
+      toast(r.on ? "الإشعارات اتفعّلت" : "الإشعارات اتقفلت");
+      if (S.screen === "me") setScreen("me");
+    });
+  }
+
+  /* ---------------- chat ---------------- */
+  function chatMount() {
+    if (!window.GMC) return;
+    var box = $("#chatwrap");
+    var u = S.auth && S.auth.user;
+    if (!u) { box.innerHTML = '<div class="empty">سجّل دخولك من «حسابي» الأول عشان تدخل الشات.</div>'; return; }
+    box.innerHTML = '<div class="empty">بنحمّل الشات…</div>';
+    Promise.all([GMC.loadRooms(), GMC.loadDms(), GMC.loadMembers(), GMC.loadFriends()]).then(function () {
+      GMC.render(box);
+      GMC.startPoll(function () {
+        if (!GMC.inConvo()) return;
+        GMC.loadMsgs().then(function () { GMC.render(box); });
+      });
+    });
+  }
+  function chatAct(el) {
+    var a = el.getAttribute("data-chat"), id = el.getAttribute("data-id");
+    var box = $("#chatwrap");
+    if (!box || !window.GMC) return;
+    if (a === "back") { GMC.back().then(function () { GMC.render(box); }); return; }
+    if (a === "open-g") { GMC.openRoom("").then(function () { GMC.render(box); }); return; }
+    if (a === "open-r") { GMC.openRoom(id).then(function () { GMC.render(box); }); return; }
+    if (a === "open-d") { GMC.openDm(id).then(function () { GMC.render(box); }); return; }
+    if (a === "dm") { GMC.openDmWith(id).then(function () { GMC.render(box); }); return; }
+    if (a === "addf") { GMC.addFriend(id).then(function () { GMC.render(box); }); return; }
+    if (a === "send") {
+      var inp = $("#chatin");
+      var txt = inp ? inp.value : "";
+      if (inp) inp.value = "";
+      GMC.send(txt).then(function (ok) { GMC.render(box); if (ok && inp) { var i2 = $("#chatin"); if (i2) i2.focus(); } });
+      return;
+    }
+  }
+
+  /* ---------------- auth ---------------- */
+  function initAuth() {
+    if (!window.GML) return;
+    GML.on(function (u) {
+      S.auth.user = u || null; S.auth.ready = true; S.auth.busy = false; S.auth.mem = null;
+      if (S.screen === "me") setScreen("me");
+      renderTabs();
+      if (u) loadMem();
+    });
+    GML.boot().catch(function () { });
+  }
+  function loadMem() {
+    if (!window.GML || !S.auth.user) return;
+    GML.membership().then(function (m) {
+      S.auth.mem = m || { state: "error" };
+      S.auth.memBusy = false;
+      if (S.screen === "me") setScreen("me");
+    });
+  }
+
+  function authGo(kind) {
+    if (!window.GML) { S.auth.err = "محتاج نت عشان تسجيل الدخول"; setScreen("me"); return; }
+    var em = ($("#aem") || {}).value || "", pw = ($("#apw") || {}).value || "";
+    em = String(em).trim().toLowerCase();
+    S.auth.err = "";
+    if (kind === "mode-in" || kind === "mode-up") { S.auth.mode = kind === "mode-up" ? "up" : "in"; setScreen("me"); return; }
+    if (kind === "join") {
+      var nm = String(($("#anm") || {}).value || "").trim();
+      if (nm.length < 2) { S.auth.err = "اكتب اسم من حرفين على الأقل"; setScreen("me"); return; }
+      if (nm.length > 30) { S.auth.err = "الاسم أطول من ٣٠ حرف"; setScreen("me"); return; }
+      S.auth.busy = true; S.auth.err = ""; setScreen("me");
+      GML.joinRequest(nm).then(function (r) {
+        S.auth.busy = false;
+        if (!r.ok) { S.auth.err = "تعذر إرسال الطلب (رمز " + r.status + ")"; setScreen("me"); return; }
+        if (window.GML.saveProfileName) GML.saveProfileName(nm);
+        loadMem();
+      });
+      return;
+    }
+    if (kind === "out") { GML.signOut(); S.auth.user = null; S.auth.err = ""; S.auth.mem = null; setScreen("me"); return; }
+    if (kind === "google") {
+      S.auth.busy = true; setScreen("me");
+      GML.google().then(function (r) { S.auth.busy = false; if (!r.ok) { S.auth.err = r.err; setScreen("me"); } else { setScreen("me"); loadMem(); } });
+      return;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(em)) { S.auth.err = "اكتب بريد صحيح"; setScreen("me"); return; }
+    if (String(pw).length < 6) { S.auth.err = "كلمة المرور ٦ حروف على الأقل"; setScreen("me"); return; }
+    S.auth.busy = true; setScreen("me");
+    var call = kind === "up" ? GML.signUpEmail(em, pw) : GML.signInEmail(em, pw);
+    call.then(function (r) {
+      S.auth.busy = false;
+      if (!r.ok) { S.auth.err = r.err; setScreen("me"); }
+      else { S.auth.err = ""; S.auth.user = r.user; setScreen("me"); loadMem(); }
+    });
+  }
+
+  /* ---------------- NY ---------------- */
+  function initNY() {
+    var stored = null;
+    try { stored = localStorage.getItem("gm_ny"); } catch (e) { }
+    if (stored === "1" || stored === "0") { S.ny = stored === "1"; }
+    else {
+      var t = S.theme || {};
+      var now = new Date().toISOString().slice(0, 10);
+      S.ny = !!(t.newYear && (!t.since || now >= t.since) && (!t.until || now <= t.until));
+    }
+    document.body.classList.toggle("ny", S.ny);
+  }
+  function toggleNY() {
+    S.ny = !S.ny;
+    document.body.classList.toggle("ny", S.ny);
+    try { localStorage.setItem("gm_ny", S.ny ? "1" : "0"); } catch (e) { }
+    $$(".nyswitch").forEach(function (b) { b.setAttribute("aria-pressed", S.ny ? "true" : "false"); });
+    var row = $("#nyRow .rv");
+    if (row) row.textContent = (S.ny ? "مفتوح" : "مقفول") + " ‹";
+    toast(S.ny ? "مود راس السنة اتفتح" : "مود راس السنة اتقفل");
+  }
+
+  /* ---------------- interactions ---------------- */
+  function onSave(id) {
+    var i = S.saved.indexOf(id);
+    if (i < 0) { S.saved.push(id); toast("اتحفظ في محفوظاتك"); }
+    else { S.saved.splice(i, 1); toast("اتشال من المحفوظات"); }
+    saveLS();
+    syncSaveBtn(id);
+    if (S.screen === "saved") setScreen("saved");
+  }
+  function share(k, url, title) {
+    var u = decodeURIComponent(url), t = decodeURIComponent(title);
+    var map = {
+      wa: "https://wa.me/?text=" + encodeURIComponent(t + " " + u),
+      tg: "https://t.me/share/url?url=" + encodeURIComponent(u) + "&text=" + encodeURIComponent(t),
+      x: "https://twitter.com/intent/tweet?url=" + encodeURIComponent(u) + "&text=" + encodeURIComponent(t)
+    };
+    window.open(map[k] || u, "_blank", "noopener");
+  }
+  function copyLink(u) {
+    var s = decodeURIComponent(u);
+    var done = function () { toast("اتنسخ اللينك"); };
+    var bad = function () { toast("مش قادر أنسخ، حدد اللينك يدوي"); };
+    try { navigator.clipboard.writeText(s).then(done, bad); } catch (e) { bad(); }
+  }
+
+  document.addEventListener("click", function (ev) {
+    var el = ev.target;
+    var t;
+
+    if ((t = el.closest("[data-screen]"))) { ev.preventDefault(); nav("#/" + t.getAttribute("data-screen")); return; }
+    if ((t = el.closest("[data-go]"))) { ev.preventDefault(); nav(t.getAttribute("data-go")); return; }
+    if ((t = el.closest("[data-cat]"))) {
+      ev.preventDefault();
+      S.cat = t.getAttribute("data-cat");
+      $$(".chips [data-cat]").forEach(function (b) { b.classList.toggle("on", b === t); });
+      var g = $("#latestGrid");
+      if (g) {
+        var ps = gridPosts();
+        g.outerHTML = '<div class="grid" id="latestGrid">' + ps.map(cardHTML).join("") + '</div>';
+      }
+      return;
+    }
+    if ((t = el.closest("[data-game]"))) {
+      ev.preventDefault();
+      S.cat = t.getAttribute("data-game");
+      $$(".chips [data-game]").forEach(function (b) { b.classList.toggle("on", b === t); });
+      var mg = $("#modGrid");
+      if (mg) mg.innerHTML = modsGrid();
+      return;
+    }
+    if ((t = el.closest("[data-pcat]"))) {
+      ev.preventDefault();
+      S.cat = t.getAttribute("data-pcat");
+      $$(".chips [data-pcat]").forEach(function (b) { b.classList.toggle("on", b === t); });
+      var pg = $("#progGrid");
+      if (pg) pg.innerHTML = progsGrid();
+      return;
+    }
+    if ((t = el.closest("[data-q]"))) { ev.preventDefault(); var sq = $("#sq"); if (sq) { sq.value = t.getAttribute("data-q"); S.q = sq.value; $("#res").innerHTML = resultsHTML(); } return; }
+    if (el.id === "nyToggle" || (t = el.closest("#nyToggle"))) { ev.preventDefault(); toggleNY(); return; }
+    if (el.id === "nyRow" || el.closest("#nyRow")) { toggleNY(); return; }
+    if (el.id === "btnReload" || el.closest("#btnReload")) { location.reload(); return; }
+    if ((t = el.closest("[data-more]"))) {
+      var k = t.getAttribute("data-more");
+      S.shown[k] = (S.shown[k] || 18) + 18;
+      if (k === "home") { var lg = $("#latestGrid"); if (lg) lg.outerHTML = latestGridHTML(); }
+      if (k === "mods") { var mg2 = $("#modGrid"); if (mg2) mg2.innerHTML = modsGrid(); }
+      if (k === "progs") { var pg2 = $("#progGrid"); if (pg2) pg2.innerHTML = progsGrid(); }
+      syncChrome();
+      return;
+    }
+    if ((t = el.closest("#notifRow"))) { ev.preventDefault(); notifGo(); return; }
+    if ((t = el.closest("[data-chat]"))) { ev.preventDefault(); chatAct(t); return; }
+    if ((t = el.closest("[data-auth]"))) { ev.preventDefault(); authGo(t.getAttribute("data-auth")); return; }
+    if ((t = el.closest("[data-save]"))) { onSave(t.getAttribute("data-save")); return; }
+    if ((t = el.closest("[data-share]"))) { share(t.getAttribute("data-share"), t.getAttribute("data-url"), t.getAttribute("data-t")); return; }
+    if ((t = el.closest("[data-copy]"))) { copyLink(t.getAttribute("data-copy")); return; }
+  });
+
+  document.addEventListener("input", function (ev) {
+    var el = ev.target;
+    if (el.id === "sq") {
+      S.q = el.value;
+      var r = $("#res");
+      if (r) r.innerHTML = resultsHTML();
+      return;
+    }
+    if (el.id === "mq") { S.q = el.value; var mg = $("#modGrid"); if (mg) mg.innerHTML = modsGrid(); return; }
+    if (el.id === "gq") { S.q = el.value; var pg = $("#progGrid"); if (pg) pg.innerHTML = progsGrid(); return; }
+  });
+
+  /* ---------------- boot ---------------- */
+  function boot() {
+    renderTabs();
+    $("#btnSearchTop").addEventListener("click", function () { nav("#/search"); });
+    $("#btnHome").addEventListener("click", function () { nav("#/home"); });
+    $("#btnBack").addEventListener("click", function () {
+      if (isOpen()) { closeReader(); return; }
+      if (history.length > 1 && lastHash !== "#/home") { history.back(); return; }
+      nav("#/home");
+    });
+    $("#btnTop").addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+    $("#rClose").addEventListener("click", function () { closeReader(); });
+    $("#rSave").addEventListener("click", function () {
+      var id = this.getAttribute("data-id");
+      if (id) onSave(id);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && isOpen()) closeReader();
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); nav("#/search"); }
+    });
+
+    if ("ResizeObserver" in window) {
+      var ro = new ResizeObserver(syncChrome);
+      ro.observe($("#chrome"));
+      ro.observe($("#dock"));
+    }
+    window.addEventListener("resize", syncChrome);
+    window.addEventListener("orientationchange", function () { setTimeout(syncChrome, 250); });
+
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" && ev.target && ev.target.id === "chatin") { ev.preventDefault(); var b = $('[data-chat="send"]'); if (b) b.click(); }
+    });
+    initAuth();
+    window.addEventListener("hashchange", onHash);
+    lastHash = location.hash || "#/home";
+    var m = lastHash.match(/^#\/(p|m|g)\//);
+    setScreen("home");
+    if (m) onHash(); else if (location.hash) onHash();
+
+    syncChrome();
+    setTimeout(syncChrome, 120);
+    setTimeout(syncChrome, 600);
+
+    load().then(function () {
+      var screen = S.screen;
+      setScreen(screen);
+      if (m) onHash();
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+
+  /* service worker */
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("gm-sw.js", { scope: "./" }).catch(function () { });
+    });
+  }
+
+  window.GM = { S: S, toast: toast, nav: nav };
+})();
