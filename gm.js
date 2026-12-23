@@ -12,7 +12,7 @@
     posts: [], mods: [], progs: [],
     covers: {}, mcovers: {}, thumbs: {}, ex: {}, photos: {}, theme: {},
     cat: "", q: "", screen: "home", backTo: "#/home",
-    ny: false, saved: [], ready: false, loading: null, depth: 0, photos2: {},
+    ny: false, saved: [], ready: false, loading: null, depth: 0, photos2: {}, games: {},
     shown: { home: 18, mods: 24, progs: 24 }
   };
   try { S.saved = JSON.parse(localStorage.getItem("gm_saved") || "[]") || []; } catch (e) { S.saved = []; }
@@ -72,10 +72,11 @@
     "شروحات": ["#4aa8ff", "#0d1c30", "✎"],
     "ترفيه": ["#ff6ac1", "#2a0f22", "🎬"],
     "مودات": ["#5c7cff", "#141a33", "◆"],
-    "FC 27": ["#5c7cff", "#141a33", "◆"]
+    "FC 27": ["#5c7cff", "#141a33", "◆"],
+    "ألعاب": ["#ffb020", "#2a1a05", "🎮"]
   };
   function hue(t) { return HUES[t] || ["#7a88a8", "#141a24", "✦"]; }
-  var ART = { "أخبار": "news", "رياضة": "sport", "ترفيه": "fun", "شروحات": "howto", "مودات": "mods", "FC 27": "mods", "برامج": "apps", "ويندوز": "win", "يوتيوب": "yt" };
+  var ART = { "أخبار": "news", "رياضة": "sport", "ترفيه": "fun", "شروحات": "howto", "مودات": "mods", "FC 27": "mods", "ألعاب": "games", "برامج": "apps", "ويندوز": "win", "يوتيوب": "yt" };
   var LASTV = {};
   function artOf(tag, hh) {
     var key = ART[tag] || "gen", v = (hh || 0) % 3;
@@ -85,6 +86,7 @@
   }
   function hashId(id) { var h = 0, s = String(id || ""); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h; }
   function catLabel(t) { return t || "المجلة"; }
+  function catOf(p) { return (p && S.games && S.games[p.id]) ? "ألعاب" : catLabel(p && p.tag); }
 
   /* ---------------- data ---------------- */
   function grab(u) {
@@ -96,7 +98,7 @@
     S.loading = Promise.all([
       grab("data/posts.json"), grab("data/covers.json"), grab("data/posts_thumb.json"),
       grab("data/excerpts.json"), grab("data/review.json"), grab("data/photos.json"),
-      grab("data/mods.json"), grab("data/catalog.json"), grab("data/theme.json"), grab("data/photos2.json")
+      grab("data/mods.json"), grab("data/catalog.json"), grab("data/theme.json"), grab("data/photos2.json"), grab("data/games.json")
     ]).then(function (r) {
       var rev = (r[4] && Array.isArray(r[4].posts)) ? r[4].posts : null;
       var ok = {}; if (rev) rev.forEach(function (id) { ok[id] = 1; });
@@ -123,6 +125,7 @@
       S.photos = (r[5] && typeof r[5] === "object") ? r[5] : {};
       S.theme = (r[8] && typeof r[8] === "object") ? r[8] : {};
       S.photos2 = (r[9] && typeof r[9] === "object") ? r[9] : {};
+      S.games = (r[10] && typeof r[10] === "object") ? r[10] : {};
       S.ready = true;
       S.loading = null;
       initNY();
@@ -155,12 +158,12 @@
     return "";
   }
   function typo(p, label) {
-    var h = hue(catLabel(p.tag)), hh = hashId(p.id);
+    var h = hue(catOf(p)), hh = hashId(p.id);
     var ga = [135, 45, 160, 20][hh % 4];
     return '<div class="typo" style="--ga:' + ga + 'deg;' +
-      'background-image:url(&quot;' + artOf(catLabel(p.tag), hh) + '&quot;);' +
+      'background-image:url(&quot;' + artOf(catOf(p), hh) + '&quot;);' +
       'background-size:cover;background-position:50% 50%">' +
-      '<span class="tg">' + E(label || catLabel(p.tag)) + '</span></div>';
+      '<span class="tg">' + E(label || catOf(p)) + '</span></div>';
   }
   function coverHTML(p, label) {
     var src = covOf(p);
@@ -174,7 +177,7 @@
       '<a class="cardlink" href="#/p/' + encodeURIComponent(p.id) + '">' +
       coverHTML(p) +
       '<div class="cbody">' +
-      (hasPhoto ? '<span class="kick">' + E(catLabel(p.tag)) + '</span>' : '') +
+      (hasPhoto ? '<span class="kick">' + E(catOf(p)) + '</span>' : '') +
       '<h3>' + E(p.title) + '</h3>' +
       (d ? '<p class="dek">' + E(dek(d, 130)) + '</p>' : '') +
       '<div class="meta"><span>' + E(fdate(p.createdAt)) + '</span><i></i><span>' + ar(rtime(p.title + " " + d)) + ' دقايق</span></div>' +
@@ -218,7 +221,7 @@
   function feed() {
     var ps = allPosts();
     if (!S.cat) return ps;
-    return ps.filter(function (p) { return catLabel(p.tag) === S.cat; });
+    return ps.filter(function (p) { return catOf(p) === S.cat; });
   }
   function heroPick(ps) {
     var clean = ps.filter(function (p) { return CLEAN[p.id] && S.photos[p.id]; });
@@ -234,9 +237,9 @@
     return '<section class="b"><div class="hero-in">' +
       (src
         ? '<img class="himg" src="' + E(src) + '" alt="' + E(lead.title) + '" fetchpriority="high" decoding="async">'
-        : '<div class="typo" style="aspect-ratio:16/11;--t1:' + hue(catLabel(lead.tag))[0] + ';--t2:' + hue(catLabel(lead.tag))[1] + '"><span class="tw">' + E(String(lead.title).split(/\s+/)[0]) + '</span></div>') +
+        : '<div class="typo" style="aspect-ratio:16/11;--t1:' + hue(catOf(lead))[0] + ';--t2:' + hue(catOf(lead))[1] + '"><span class="tw">' + E(String(lead.title).split(/\s+/)[0]) + '</span></div>') +
       '<div class="hbody">' +
-      '<span class="kick">' + E(catLabel(lead.tag)) + '</span>' +
+      '<span class="kick">' + E(catOf(lead)) + '</span>' +
       '<h1>' + E(lead.title) + '</h1>' +
       (d ? '<p class="dek">' + E(dek(d, 170)) + '</p>' : '') +
       '<div class="meta"><span>' + E(fdate(lead.createdAt)) + '</span><i></i><span>' + ar(rtime(lead.title + " " + d)) + ' دقايق قراءة</span></div>' +
@@ -248,10 +251,12 @@
   function catsList() {
     var seen = {}, out = [];
     allPosts().forEach(function (p) {
-      var c = catLabel(p.tag);
+      var c = catOf(p);
       if (c === "مودات") return;   /* المودات لها تاب لوحدها */
       if (!seen[c]) { seen[c] = 1; out.push(c); }
     });
+    var gi = out.indexOf("ألعاب");
+    if (gi > 0) { out.splice(gi, 1); out.unshift("ألعاب"); }
     return out;
   }
   function chipsHTML() {
@@ -293,17 +298,25 @@
       '</section>';
   }
 
+  function gamesHTML() {
+    var gs = orderFeed(allPosts().filter(function (p) { return catOf(p) === "ألعاب"; }));
+    if (gs.length < 4) return "";
+    return '<section class="sec" id="games"><div class="b"><header class="sech"><span class="num">٠٢</span><h2>أحدث الألعاب</h2><span class="line"></span>' +
+      '<button class="more" data-cat="ألعاب">كل الألعاب ‹</button></header></div>' +
+      '<div class="rail" data-xscroll>' + gs.slice(0, 10).map(cardHTML).join("") + '</div></section>';
+  }
+
   function episodesHTML() {
     var eps = allPosts().filter(function (p) { return p.yt && ytId(p.yt); }).slice(0, 8);
     if (!eps.length) return "";
-    return '<section class="sec" id="eps"><div class="b"><header class="sech"><span class="num">٠٢</span><h2>حلقات يوتيوب</h2><span class="line"></span></header></div>' +
+    return '<section class="sec" id="eps"><div class="b"><header class="sech"><span class="num">٠٣</span><h2>حلقات يوتيوب</h2><span class="line"></span></header></div>' +
       '<div class="rail" data-xscroll>' + eps.map(epCard).join("") + '</div></section>';
   }
 
   function modsRailHTML() {
     var ms = S.mods.slice(0, 8);
     if (!ms.length) return "";
-    return '<section class="sec"><div class="b"><header class="sech"><span class="num">٠٣</span><h2>مودات جاهزة</h2><span class="line"></span>' +
+    return '<section class="sec"><div class="b"><header class="sech"><span class="num">٠٤</span><h2>مودات جاهزة</h2><span class="line"></span>' +
       '<button class="more" data-go="#/mods">كل المودات ‹</button></header></div>' +
       '<div class="rail" data-xscroll>' + ms.map(modCard).join("") + '</div></section>';
   }
@@ -311,7 +324,7 @@
   function progsRailHTML() {
     var gs = S.progs.slice(0, 8);
     if (!gs.length) return "";
-    return '<section class="sec"><div class="b"><header class="sech"><span class="num">٠٤</span><h2>برامج وأدوات</h2><span class="line"></span>' +
+    return '<section class="sec"><div class="b"><header class="sech"><span class="num">٠٥</span><h2>برامج وأدوات</h2><span class="line"></span>' +
       '<button class="more" data-go="#/progs">كل البرامج ‹</button></header>' +
       '<div class="grid" id="homeProgGrid">' + gs.map(progCard).join("") + '</div></div></section>';
   }
@@ -322,6 +335,12 @@
       '<div>مجلة عربية للجيمنج: أخبار، رياضة، مراجعات، مودات جاهزة، وبرامج وأدوات مختارة.</div>' +
       '<div class="fl"><a data-go="#/me">حسابي</a><a data-go="#/saved">محفوظاتي</a><a data-go="#/search">بحث</a>' +
       '<a href="index.html">النسخة الكاملة</a></div>' +
+      '<div class="fl soc">' +
+      '<a href="https://youtube.com/@GamersMasrOfficial" target="_blank" rel="noopener">يوتيوب</a>' +
+      '<a href="https://t.me/GamersMasrOfficial" target="_blank" rel="noopener">تيليجرام</a>' +
+      '<a href="http://instagram.com/gamersmasrofficial" target="_blank" rel="noopener">إنستجرام</a>' +
+      '<a href="https://gamersmasrofficial.blogspot.com" target="_blank" rel="noopener">المدونة</a>' +
+      '</div>' +
       '<div style="margin-top:10px;opacity:.7">© جيمرز مصر · بناء جديد ٢٠٢٦</div>' +
       '</footer>';
   }
@@ -346,7 +365,7 @@
   }
   function homeHTML() {
     var ps = allPosts();
-    return nybarHTML() + tickerHTML() + heroHTML(feed()) + chipsHTML() + latestHTML() + episodesHTML() + modsRailHTML() + progsRailHTML() + footHTML();
+    return nybarHTML() + tickerHTML() + heroHTML(feed()) + chipsHTML() + latestHTML() + gamesHTML() + episodesHTML() + modsRailHTML() + progsRailHTML() + footHTML();
   }
 
   /* ---------------- mods / progs / saved / me / search ---------------- */
@@ -378,7 +397,7 @@
     var cats = {};
     S.progs.forEach(function (g) { var c = g.category || "برامج"; cats[c] = 1; });
     var cl = Object.keys(cats);
-    var h = '<section class="b"><header class="sech"><span class="num">٠٤</span><h2>برامج وأدوات</h2><span class="line"></span></header>';
+    var h = '<section class="b"><header class="sech"><span class="num">٠٥</span><h2>برامج وأدوات</h2><span class="line"></span></header>';
     h += '<div class="searchbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>' +
       '<input id="gq" type="search" placeholder="دوّر على برنامج…" value="' + E(S.q) + '" aria-label="بحث في البرامج"></div>';
     h += '<div class="chips" data-xscroll style="padding-inline:0"><button data-pcat="" class="' + (S.cat ? "" : "on") + '">الكل</button>';
@@ -481,9 +500,9 @@
     var body = String(p.body || "").trim();
     var d = excerptOf(p);
     var saved = S.saved.indexOf(p.id) >= 0;
-    var rel = allPosts().filter(function (x) { return x.id !== p.id && catLabel(x.tag) === catLabel(p.tag); }).slice(0, 4);
+    var rel = allPosts().filter(function (x) { return x.id !== p.id && catOf(x) === catOf(p); }).slice(0, 4);
     var url = location.origin + location.pathname + "#/p/" + p.id;
-    var h = '<span class="kick">' + E(catLabel(p.tag)) + '</span>' +
+    var h = '<span class="kick">' + E(catOf(p)) + '</span>' +
       '<h1>' + E(p.title) + '</h1>' +
       '<div class="meta"><span>' + E(fdate(p.createdAt)) + '</span><i></i><span>' + ar(rtime(p.title + " " + d)) + ' دقايق قراءة</span></div>' +
       (src ? '<img class="rcov" src="' + E(src) + '" alt="' + E(p.title) + '" style="margin-top:14px" loading="lazy" decoding="async">' : '') +
@@ -503,7 +522,7 @@
       '</div>' +
       (rel.length ? '<div class="rrel"><header class="sech"><h2>من نفس القسم</h2><span class="line"></span></header>' +
         rel.map(function (x) { return '<a href="#/p/' + encodeURIComponent(x.id) + '">' + E(x.title) + '</a>'; }).join("") + '</div>' : '');
-    openReader(h, catLabel(p.tag));
+    openReader(h, catOf(p));
     syncSaveBtn(p.id);
   }
   function syncSaveBtn(id) {
