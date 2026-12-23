@@ -1,0 +1,205 @@
+/* ============================================================
+   Gamers Masr — gm-chat.js
+   شات على نفس schema القديم: rooms / rooms/<id>/messages /
+   messages (الغرفة العامة) / dms/<id>/messages / friends
+   ============================================================ */
+(function () {
+  "use strict";
+  if (window.GMC) return;
+  var S = { rooms: [], dms: [], msgs: [], room: "", dm: "", busy: false, poll: null, err: "", friends: [], dir: [], members: [] };
+  var esc = function (s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  };
+  var ARD = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+  var ar = function (n) { return String(n).replace(/\d/g, function (d) { return ARD[+d]; }); };
+
+  function q(col, opt, parent) {
+    var sq = { from: [{ collectionId: col }], limit: (opt && opt.lim) || 30 };
+    var w = [];
+    if (opt && opt.ac) w.push({ fieldFilter: { field: { fieldPath: opt.ac[0] }, op: "ARRAY_CONTAINS", value: { stringValue: opt.ac[1] } } });
+    if (opt && opt.eq) w.push({ fieldFilter: { field: { fieldPath: opt.eq[0] }, op: "EQUAL", value: { stringValue: opt.eq[1] } } });
+    if (opt && opt.eqb) w.push({ fieldFilter: { field: { fieldPath: opt.eqb[0] }, op: "EQUAL", value: { booleanValue: !!opt.eqb[1] } } });
+    if (w.length === 1) sq.where = w[0];
+    if (w.length > 1) sq.where = { compositeFilter: { op: "AND", filters: w } };
+    if (opt && opt.order) sq.orderBy = [{ field: { fieldPath: opt.order }, direction: opt.dir || "DESCENDING" }];
+    var p = parent ? "/" + parent.replace(/^\/+/, "") : "";
+    return GML.fs("POST", p + ":runQuery", { structuredQuery: sq }).then(function (r) {
+      if (!r.ok) return { ok: false, status: r.status, rows: [] };
+      var rows = (Array.isArray(r.j) ? r.j : []).filter(function (x) { return x.document; }).map(function (x) {
+        var o = { id: String(x.document.name).split("/").pop() };
+        var f = x.document.fields || {};
+        Object.keys(f).forEach(function (k) { o[k] = GML.val(f[k]); });
+        return o;
+      });
+      return { ok: true, rows: rows };
+    });
+  }
+
+  function convoPath() { return S.dm ? "dms/" + S.dm : (S.room ? "rooms/" + S.room : ""); }
+
+  function loadRooms() {
+    var u = GML.current(); if (!u) return Promise.resolve();
+    return q("rooms", { ac: ["members", u.uid], lim: 50, order: "createdAt", dir: "ASCENDING" }).then(function (a) {
+      return q("rooms", { eqb: ["open", true], lim: 50, order: "createdAt", dir: "ASCENDING" }).then(function (b) {
+        var seen = {}, out = [];
+        (a.rows || []).concat(b.rows || []).forEach(function (r) { if (!seen[r.id]) { seen[r.id] = 1; out.push(r); } });
+        S.rooms = out; S.err = a.ok || b.ok ? "" : "تعذر تحميل الغرف (" + (a.status || b.status) + ")";
+      });
+    });
+  }
+  function loadDms() {
+    var u = GML.current(); if (!u) return Promise.resolve();
+    return q("dms", { ac: ["users", u.uid], lim: 50 }).then(function (r) {
+      S.dms = (r.rows || []).sort(function (x, y) { return String(y.upd || "") < String(x.upd || "") ? -1 : 1; });
+    });
+  }
+  function loadFriends() {
+    var u = GML.current(); if (!u) return Promise.resolve();
+    return Promise.all([
+      q("friends", { eq: ["from", u.uid], lim: 40 }),
+      q("friends", { eq: ["to", u.uid], lim: 40 }),
+      q("users", { lim: 40, order: "createdAt" })
+    ]).then(function (r) {
+      S.friends = (r[0].rows || []).concat(r[1].rows || []);
+      S.dir = r[2].rows || [];
+    });
+  }
+  function nameOf(uid) {
+    var d = S.dir.filter(function (x) { return x.id === uid; })[0];
+    if (d && d.name) return d.name;
+    var m = S.members.filter(function (x) { return x.id === uid; })[0];
+    return (m && m.name) || String(uid).slice(0, 6);
+  }
+  function addFriend(to) {
+    var u = GML.current(); if (!u || !to) return Promise.resolve(false);
+    var id = u.uid + "_" + to;
+    return GML.fs("PATCH", "/friends/" + id, { fields: { from: GML.sv(u.uid), to: GML.sv(to), status: GML.sv("pending"), ts: { timestampValue: new Date().toISOString() } } })
+      .then(function (r) { return r.ok ? loadFriends().then(function () { return true; }) : false; });
+  }
+  function loadMembers() {
+    return q("members", { lim: 60 }).then(function (r) { S.members = r.rows || []; });
+  }
+  function loadMsgs() {
+    var p = convoPath();
+    return q("messages", { order: "ts", lim: 30 }, p).then(function (r) {
+      if (!r.ok) { S.err = "تعذر تحميل الرسائل (" + r.status + ")"; S.msgs = []; return; }
+      S.msgs = (r.rows || []).slice().sort(function (a, b) { return String(a.ts || "") < String(b.ts || "") ? -1 : 1; });
+      S.err = "";
+    });
+  }
+  function send(text) {
+    var u = GML.current(); if (!u || S.busy) return Promise.resolve(false);
+    text = String(text || "").trim().slice(0, 500);
+    if (!text) return Promise.resolve(false);
+    S.busy = true;
+    var p = convoPath();
+    var doc = { fields: { uid: GML.sv(u.uid), name: GML.sv((u.displayName || u.email || "عضو").slice(0, 40)), text: GML.sv(text), ts: { timestampValue: new Date().toISOString() } } };
+    return GML.fs("POST", "/" + p + "/messages", doc).then(function (r) {
+      S.busy = false;
+      if (!r.ok) { S.err = "تعذر إرسال الرسالة (" + r.status + ")"; return false; }
+      return loadMsgs().then(function () { return true; });
+    });
+  }
+  function startPoll(fn) {
+    stopPoll();
+    S.poll = setInterval(function () { if (document.querySelector("#chatmsgs")) fn(); }, 12000);
+  }
+  function stopPoll() { if (S.poll) { clearInterval(S.poll); S.poll = null; } }
+
+  function fmt(ts) {
+    if (!ts) return "";
+    var d = new Date(ts); if (isNaN(d)) return "";
+    var h = d.getHours(), m = d.getMinutes();
+    return ar((h % 12) || 12) + ":" + ar(m < 10 ? "0" + m : m) + (h < 12 ? " ص" : " م");
+  }
+
+  function roomName(r) { return r.name || r.title || "غرفة"; }
+
+  function listHTML() {
+    var u = GML.current();
+    if (!u) return '<div class="empty">سجّل دخولك من «حسابي» الأول عشان تدخل الشات.</div>';
+    var h = "";
+    if (S.err) h += '<div class="autherr">' + esc(S.err) + '</div>';
+    h += '<button class="rowlink" data-chat="open-g"><span>الغرفة العامة</span><span class="rv">‹</span></button>';
+    if (S.rooms.length) {
+      h += '<header class="sech" style="margin-top:14px"><h2>الغرف (' + ar(S.rooms.length) + ')</h2><span class="line"></span></header>';
+      h += S.rooms.map(function (r) {
+        return '<button class="rowlink" data-chat="open-r" data-id="' + esc(r.id) + '"><span>' + esc(roomName(r)) + '</span><span class="rv">‹</span></button>';
+      }).join("");
+    }
+    if (S.dms.length) {
+      h += '<header class="sech" style="margin-top:14px"><h2>خاص (' + ar(S.dms.length) + ')</h2><span class="line"></span></header>';
+      h += S.dms.map(function (d) {
+        var other = (d.users || []).filter(function (x) { return x !== u.uid; })[0] || "محادثة";
+        return '<button class="rowlink" data-chat="open-d" data-id="' + esc(d.id) + '"><span>' + esc(other.slice(0, 10)) + '</span><span class="rv">‹</span></button>';
+      }).join("");
+    }
+    var fr = S.friends || [];
+    if (fr.length) {
+      h += '<header class="sech" style="margin-top:14px"><h2>أصدقاء (' + ar(fr.length) + ')</h2><span class="line"></span></header>';
+      h += fr.map(function (f) {
+        var other = f.from === u.uid ? f.to : f.from;
+        var st = f.status === "accepted" ? "" : (f.status === "pending" ? " · طلب معلّق" : "");
+        return '<button class="rowlink" data-chat="dm" data-id="' + esc(other) + '"><span>' + esc(nameOf(other)) + st + '</span><span class="rv">‹</span></button>';
+      }).join("");
+    }
+    var dir = (S.dir || []).filter(function (d) {
+      return d.id !== u.uid && !fr.some(function (f) { return (f.from === d.id && f.to === u.uid) || (f.to === d.id && f.from === u.uid); });
+    }).slice(0, 8);
+    if (dir.length) {
+      h += '<header class="sech" style="margin-top:14px"><h2>أعضاء</h2><span class="line"></span></header>';
+      h += dir.map(function (d) {
+        return '<button class="rowlink" data-chat="addf" data-id="' + esc(d.id) + '"><span>' + esc(d.name || String(d.id).slice(0, 8)) + '</span><span class="rv">+ إضافة</span></button>';
+      }).join("");
+    }
+    if (!S.rooms.length && !S.dms.length && !fr.length) h += '<div class="empty">مفيش غرف ظاهرة للحساب ده. لو لسه عضو جديد، استنى تفعيل الشات من الإدارة.</div>';
+    return h;
+  }
+
+  function convoHTML() {
+    var u = GML.current();
+    var title = S.dm ? "محادثة خاصة" : (S.room ? (S.rooms.filter(function (r) { return r.id === S.room; })[0] || {}).name || "غرفة" : "الغرفة العامة");
+    var h = '<div class="chathead"><button class="chatback" data-chat="back" aria-label="رجوع">›</button><b>' + esc(title) + '</b></div>';
+    if (S.err) h += '<div class="autherr">' + esc(S.err) + '</div>';
+    h += '<div class="chatmsgs" id="chatmsgs">';
+    if (!S.msgs.length) h += '<div class="empty">مفيش رسائل لسه.</div>';
+    S.msgs.forEach(function (m) {
+      var me = u && m.uid === u.uid;
+      h += '<div class="cm' + (me ? " me" : "") + '">' +
+        (me ? "" : '<span class="cmn">' + esc(m.name || "") + '</span>') +
+        '<div class="cmb">' + esc(m.text || "") + '</div>' +
+        '<span class="cmt">' + fmt(m.ts) + '</span></div>';
+    });
+    h += '</div>';
+    h += '<div class="chatform"><input id="chatin" type="text" maxlength="500" placeholder="اكتب رسالة…" aria-label="رسالة">' +
+      '<button class="chatsend" data-chat="send"' + (S.busy ? " disabled" : "") + '>إرسال</button></div>';
+    return h;
+  }
+
+  function render(mount) {
+    if (!mount) return;
+    mount.innerHTML = '<section class="b chatwrap">' + (S.room || S.dm ? convoHTML() : listHTML()) + '</section>';
+    var box = document.querySelector("#chatmsgs");
+    if (box) box.scrollTop = box.scrollHeight;
+  }
+
+  function openDmWith(uid) {
+    var u = GML.current(); if (!u || !uid) return Promise.resolve();
+    var id = [u.uid, uid].sort().join("_");
+    S.dm = id; S.room = ""; S.msgs = []; S.err = "";
+    return GML.fs("PATCH", "/dms/" + id, { fields: { users: { arrayValue: { values: [GML.sv(u.uid), GML.sv(uid)] } }, upd: { timestampValue: new Date().toISOString() } } })
+      .then(function () { return loadMsgs(); });
+  }
+
+  function openRoom(id) { S.room = id || ""; S.dm = ""; S.msgs = []; S.err = ""; return loadMsgs(); }
+  function openDm(id) { S.dm = id || ""; S.room = ""; S.msgs = []; S.err = ""; return loadMsgs(); }
+  function back() { S.room = ""; S.dm = ""; S.msgs = []; S.err = ""; return Promise.all([loadRooms(), loadDms()]); }
+
+  window.GMC = {
+    S: S, render: render, loadRooms: loadRooms, loadDms: loadDms, loadMsgs: loadMsgs, send: send,
+    openRoom: openRoom, openDm: openDm, openDmWith: openDmWith, back: back, startPoll: startPoll, stopPoll: stopPoll,
+    loadFriends: loadFriends, addFriend: addFriend, loadMembers: loadMembers,
+    inConvo: function () { return !!(S.room || S.dm); }
+  };
+})();

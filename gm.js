@@ -13,6 +13,7 @@
     covers: {}, mcovers: {}, thumbs: {}, ex: {}, photos: {}, theme: {},
     cat: "", q: "", screen: "home", backTo: "#/home",
     ny: false, saved: [], ready: false, loading: null, depth: 0, photos2: {}, games: {},
+    auth: { user: null, err: "", busy: false, mode: "in", ready: false, mem: null, memBusy: false },
     shown: { home: 18, mods: 24, progs: 24 }
   };
   try { S.saved = JSON.parse(localStorage.getItem("gm_saved") || "[]") || []; } catch (e) { S.saved = []; }
@@ -426,23 +427,67 @@
       '</section>' + footHTML();
   }
 
+  function memHTML() {
+    var m = S.auth.mem;
+    if (!m) return '<div class="authstat">بنقرأ حالة العضوية…</div>';
+    if (m.state === "member") return '<div class="authstat">عضو في جيمرز مصر ✓' + (m.chat ? ' · الشات مفتوح' : '') + '</div>';
+    if (m.state === "pending") return '<div class="authstat warn">طلب الانضمام قيد المراجعة — بانتظار موافقة الإدارة</div>';
+    if (m.state === "suspended") return '<div class="authstat bad">الحساب موقوف — تواصل مع الإدارة</div>';
+    if (m.state === "error") return '<div class="authstat bad">تعذر قراءة حالة العضوية (رمز ' + E(String(m.status || "?")) + ')</div>';
+    if (m.state === "none") return '<div class="authjoin">' +
+      '<b>لسه مش عضو</b><span>اكتب اسمك وابعت طلب الانضمام — الإدارة بتراجع الطلبات.</span>' +
+      '<input id="anm" type="text" maxlength="30" placeholder="اسمك في المجتمع" aria-label="اسمك">' +
+      '<button class="btn wide" data-auth="join"' + (S.auth.busy ? ' disabled' : '') + '>اطلب الانضمام</button></div>';
+    return '';
+  }
+
+  function authHTML() {
+    var a = S.auth || {}, u = a.user;
+    if (u) {
+      var nm = (u.displayName || "").trim() || (u.email || "").split("@")[0] || "عضو";
+      return '<div class="mehead"><div class="av">' + E(nm.slice(0, 2).toUpperCase()) + '</div>' +
+        '<div class="meb"><b>' + E(nm) + '</b><span>' + E(u.email || u.phoneNumber || "") + '</span></div></div>' +
+        (a.err ? '<div class="autherr">' + E(a.err) + '</div>' : '') +
+      memHTML() +
+        '<button class="btn ghost wide" data-auth="out" style="margin-top:10px">تسجيل خروج</button>';
+    }
+    var up = a.mode === "up";
+    return '<div class="authcard">' +
+      '<h3>' + (up ? 'أنشئ حسابك' : 'أهلًا بيك تاني') + '</h3>' +
+      '<p>' + (up ? 'دقيقة واحدة وتكون جوه المجتمع — مقالات، مودات، وبرامج.' : 'سجّل دخولك وكمّل من حيث ما وقفت.') + '</p>' +
+      '<div class="authseg">' +
+      '<button data-auth="mode-in" class="' + (up ? '' : 'on') + '">تسجيل الدخول</button>' +
+      '<button data-auth="mode-up" class="' + (up ? 'on' : '') + '">حساب جديد</button>' +
+      '</div>' +
+      '<input id="aem" type="email" inputmode="email" autocomplete="email" placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني">' +
+      '<input id="apw" type="password" autocomplete="current-password" placeholder="كلمة المرور" aria-label="كلمة المرور">' +
+      (a.err ? '<div class="autherr">' + E(a.err) + '</div>' : '') +
+      '<button class="btn wide" data-auth="' + (up ? "up" : "in") + '"' + (a.busy ? ' disabled' : '') + '>' +
+      (a.busy ? 'لحظة…' : (up ? 'إنشاء الحساب' : 'تسجيل الدخول')) + '</button>' +
+      '<button class="btn ghost wide" data-auth="google"' + (a.busy ? ' disabled' : '') + ' style="margin-top:8px">' +
+      '<svg viewBox="0 0 24 24" width="17" height="17" style="vertical-align:-3px;margin-inline-end:7px"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2c-.3 1.4-1.1 2.6-2.4 3.4v2.8h3.8C21.7 18.6 23 15.7 23 12.3z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.8-2.8c-1 .7-2.3 1.1-3.5 1.1-2.7 0-5-1.8-5.8-4.3H2.3v2.9C4.1 20.4 7.8 23 12 23z"/><path fill="#FBBC05" d="M6.2 14.3c-.2-.6-.3-1.2-.3-1.9s.1-1.3.3-1.9V7.6H2.3C1.5 9 1 10.4 1 12s.5 3 1.3 4.4l3.9-2.1z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3 .5 4.1 1.6l3.1-3.1C17.5 2.1 15 1 12 1 7.8 1 4.1 3.6 2.3 7.6l3.9 2.9C7 8 9.3 5.4 12 5.4z"/></svg>' +
+      'المتابعة بحساب جوجل</button>' +
+      '<div class="authnote">بنفس حساب النسخة الكاملة — نفس المشروع، نفس الأعضاء.</div>' +
+      '</div>';
+  }
+
   function meHTML() {
     var savedN = S.saved.length;
     return '<section class="b">' +
-      '<div class="mehead"><div class="av">GM</div><div class="meb"><b>جيمرز مصر</b><span>تستخدم التطبيق كزائر · الحساب والنقاش في النسخة الكاملة</span></div></div>' +
+      authHTML() +
       '<div class="stats">' +
       '<div class="stat"><b>' + ar(S.posts.length) + '</b><span>مقال</span></div>' +
       '<div class="stat"><b>' + ar(S.mods.length) + '</b><span>مود</span></div>' +
       '<div class="stat"><b>' + ar(S.progs.length) + '</b><span>برنامج</span></div>' +
       '</div>' +
+      '<button class="rowlink" data-go="#/chat"><span>الشات والمجتمع</span><span class="rv">‹</span></button>' +
+      (S.auth.user && window.GML && GML.notifSupported()
+        ? '<button class="rowlink" id="notifRow"><span>إشعارات الويب</span><span class="rv">' + (GML.notifOn() ? "مفعّلة" : "مقفولة") + ' ‹</span></button>'
+        : '') +
       '<button class="rowlink" data-go="#/saved"><span>محفوظاتي</span><span class="rv">' + ar(savedN) + ' ‹</span></button>' +
       '<button class="rowlink" id="nyRow"><span>مود ' + E((S.theme && S.theme.label) || "راس السنة") + '</span><span class="rv">' + (S.ny ? "مفتوح" : "مقفول") + ' ‹</span></button>' +
       '<button class="rowlink" id="btnReload"><span>تحديث بيانات المجلة</span><span class="rv">↻</span></button>' +
       '<a class="rowlink" href="index.html"><span>النسخة الكاملة (الدخول، الشات، التحميلات)</span><span class="rv">↗</span></a>' +
-      '<div class="empty" style="margin-top:14px;text-align:start">' +
-      '<b style="display:block;color:var(--gold);margin-bottom:4px">عن البناء الجديد</b>' +
-      'واجهة جديدة بالكامل: هيدر وتابات ثابتة، بار سفلي واحد (رجوع · الرئيسية · ▲)، قارئ مقالات، ومفيش تمرير أفقي على أي مقاس.' +
-      '</div>' +
       '</section>' + footHTML();
   }
 
@@ -596,6 +641,7 @@
     else if (r === "progs") m.innerHTML = progsHTML();
     else if (r === "saved") m.innerHTML = savedHTML();
     else if (r === "me") m.innerHTML = meHTML();
+    else if (r === "chat") { m.innerHTML = '<section class="b" id="chatwrap"></section>'; chatMount(); }
     else if (r === "search") m.innerHTML = searchHTML();
     else { S.screen = "home"; m.innerHTML = homeHTML(); }
     renderTabs();
@@ -622,8 +668,109 @@
     closeReader(true);
     var r = h.replace(/^#\//, "").replace(/\/$/, "");
     if (r.indexOf("search") === 0) { S.q = decodeURIComponent((r.split("/")[1] || "").replace(/\+/g, " ")); setScreen("search"); return; }
-    if (["home", "mods", "progs", "saved", "me"].indexOf(r) < 0) r = "home";
+    if (["home", "mods", "progs", "saved", "me", "chat"].indexOf(r) < 0) r = "home";
     setScreen(r);
+  }
+
+  /* ---------------- notifications ---------------- */
+  function notifGo() {
+    if (!window.GML) return;
+    toast("لحظة…");
+    GML.notifToggle().then(function (r) {
+      if (!r.ok) { toast(r.err || "تعذر"); return; }
+      toast(r.on ? "الإشعارات اتفعّلت" : "الإشعارات اتقفلت");
+      if (S.screen === "me") setScreen("me");
+    });
+  }
+
+  /* ---------------- chat ---------------- */
+  function chatMount() {
+    if (!window.GMC) return;
+    var box = $("#chatwrap");
+    var u = S.auth && S.auth.user;
+    if (!u) { box.innerHTML = '<div class="empty">سجّل دخولك من «حسابي» الأول عشان تدخل الشات.</div>'; return; }
+    box.innerHTML = '<div class="empty">بنحمّل الشات…</div>';
+    Promise.all([GMC.loadRooms(), GMC.loadDms(), GMC.loadMembers(), GMC.loadFriends()]).then(function () {
+      GMC.render(box);
+      GMC.startPoll(function () {
+        if (!GMC.inConvo()) return;
+        GMC.loadMsgs().then(function () { GMC.render(box); });
+      });
+    });
+  }
+  function chatAct(el) {
+    var a = el.getAttribute("data-chat"), id = el.getAttribute("data-id");
+    var box = $("#chatwrap");
+    if (!box || !window.GMC) return;
+    if (a === "back") { GMC.back().then(function () { GMC.render(box); }); return; }
+    if (a === "open-g") { GMC.openRoom("").then(function () { GMC.render(box); }); return; }
+    if (a === "open-r") { GMC.openRoom(id).then(function () { GMC.render(box); }); return; }
+    if (a === "open-d") { GMC.openDm(id).then(function () { GMC.render(box); }); return; }
+    if (a === "dm") { GMC.openDmWith(id).then(function () { GMC.render(box); }); return; }
+    if (a === "addf") { GMC.addFriend(id).then(function () { GMC.render(box); }); return; }
+    if (a === "send") {
+      var inp = $("#chatin");
+      var txt = inp ? inp.value : "";
+      if (inp) inp.value = "";
+      GMC.send(txt).then(function (ok) { GMC.render(box); if (ok && inp) { var i2 = $("#chatin"); if (i2) i2.focus(); } });
+      return;
+    }
+  }
+
+  /* ---------------- auth ---------------- */
+  function initAuth() {
+    if (!window.GML) return;
+    GML.on(function (u) {
+      S.auth.user = u || null; S.auth.ready = true; S.auth.busy = false; S.auth.mem = null;
+      if (S.screen === "me") setScreen("me");
+      renderTabs();
+      if (u) loadMem();
+    });
+    GML.boot().catch(function () { });
+  }
+  function loadMem() {
+    if (!window.GML || !S.auth.user) return;
+    GML.membership().then(function (m) {
+      S.auth.mem = m || { state: "error" };
+      S.auth.memBusy = false;
+      if (S.screen === "me") setScreen("me");
+    });
+  }
+
+  function authGo(kind) {
+    if (!window.GML) { S.auth.err = "محتاج نت عشان تسجيل الدخول"; setScreen("me"); return; }
+    var em = ($("#aem") || {}).value || "", pw = ($("#apw") || {}).value || "";
+    em = String(em).trim().toLowerCase();
+    S.auth.err = "";
+    if (kind === "mode-in" || kind === "mode-up") { S.auth.mode = kind === "mode-up" ? "up" : "in"; setScreen("me"); return; }
+    if (kind === "join") {
+      var nm = String(($("#anm") || {}).value || "").trim();
+      if (nm.length < 2) { S.auth.err = "اكتب اسم من حرفين على الأقل"; setScreen("me"); return; }
+      if (nm.length > 30) { S.auth.err = "الاسم أطول من ٣٠ حرف"; setScreen("me"); return; }
+      S.auth.busy = true; S.auth.err = ""; setScreen("me");
+      GML.joinRequest(nm).then(function (r) {
+        S.auth.busy = false;
+        if (!r.ok) { S.auth.err = "تعذر إرسال الطلب (رمز " + r.status + ")"; setScreen("me"); return; }
+        if (window.GML.saveProfileName) GML.saveProfileName(nm);
+        loadMem();
+      });
+      return;
+    }
+    if (kind === "out") { GML.signOut(); S.auth.user = null; S.auth.err = ""; S.auth.mem = null; setScreen("me"); return; }
+    if (kind === "google") {
+      S.auth.busy = true; setScreen("me");
+      GML.google().then(function (r) { S.auth.busy = false; if (!r.ok) { S.auth.err = r.err; setScreen("me"); } else { setScreen("me"); loadMem(); } });
+      return;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(em)) { S.auth.err = "اكتب بريد صحيح"; setScreen("me"); return; }
+    if (String(pw).length < 6) { S.auth.err = "كلمة المرور ٦ حروف على الأقل"; setScreen("me"); return; }
+    S.auth.busy = true; setScreen("me");
+    var call = kind === "up" ? GML.signUpEmail(em, pw) : GML.signInEmail(em, pw);
+    call.then(function (r) {
+      S.auth.busy = false;
+      if (!r.ok) { S.auth.err = r.err; setScreen("me"); }
+      else { S.auth.err = ""; S.auth.user = r.user; setScreen("me"); loadMem(); }
+    });
   }
 
   /* ---------------- NY ---------------- */
@@ -719,6 +866,9 @@
       syncChrome();
       return;
     }
+    if ((t = el.closest("#notifRow"))) { ev.preventDefault(); notifGo(); return; }
+    if ((t = el.closest("[data-chat]"))) { ev.preventDefault(); chatAct(t); return; }
+    if ((t = el.closest("[data-auth]"))) { ev.preventDefault(); authGo(t.getAttribute("data-auth")); return; }
     if ((t = el.closest("[data-save]"))) { onSave(t.getAttribute("data-save")); return; }
     if ((t = el.closest("[data-share]"))) { share(t.getAttribute("data-share"), t.getAttribute("data-url"), t.getAttribute("data-t")); return; }
     if ((t = el.closest("[data-copy]"))) { copyLink(t.getAttribute("data-copy")); return; }
@@ -765,6 +915,10 @@
     window.addEventListener("resize", syncChrome);
     window.addEventListener("orientationchange", function () { setTimeout(syncChrome, 250); });
 
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" && ev.target && ev.target.id === "chatin") { ev.preventDefault(); var b = $('[data-chat="send"]'); if (b) b.click(); }
+    });
+    initAuth();
     window.addEventListener("hashchange", onHash);
     lastHash = location.hash || "#/home";
     var m = lastHash.match(/^#\/(p|m|g)\//);

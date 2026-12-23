@@ -1,5 +1,39 @@
 /* Gamers Masr — app.html shell worker (build 2026-12-23) */
-var V = "gmapp-2026-12-23-4";
+/* FCM مدموج هنا: مفيش ملف service worker تاني على نفس الـscope */
+try {
+  importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
+  importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
+  firebase.initializeApp({
+    apiKey: "AIzaSyAAXic-35km1xhfM8PUtvk__RwJIHfkB8M",
+    authDomain: "gamers-masr-app.firebaseapp.com",
+    projectId: "gamers-masr-app",
+    messagingSenderId: "998355810935",
+    appId: "1:998355810935:web:b78b86f011f5abdeeaa472"
+  });
+  firebase.messaging().onBackgroundMessage(function (payload) {
+    var n = (payload && payload.notification) || {};
+    var d = (payload && payload.data) || {};
+    var title = n.title || d.title || "جيمرز مصر";
+    var body = n.body || d.body || "";
+    self.registration.showNotification(title, {
+      body: body,
+      icon: "icon-192.png",
+      badge: "icon-192.png",
+      dir: "rtl",
+      lang: "ar",
+      data: { url: d.url || "app.html" }
+    });
+  });
+} catch (e) { }
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  var u = (e.notification.data && e.notification.data.url) || "app.html";
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (ws) {
+    for (var i = 0; i < ws.length; i++) { if ("focus" in ws[i]) { ws[i].focus(); return; } }
+    if (clients.openWindow) return clients.openWindow(u);
+  }));
+});
+var V = "gmapp-2026-12-23-10";
 var SHELL = ["app.html", "gm.css", "gm.js", "fonts.css", "icon-192.png", "manifest.webmanifest"];
 
 self.addEventListener("install", function (e) {
