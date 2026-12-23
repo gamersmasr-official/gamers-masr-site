@@ -1075,3 +1075,11 @@ body.ny .nyband{display:flex}
 .mgpick{display:flex;align-items:center;gap:8px;cursor:pointer}
 .mgpick input[type=checkbox]{width:18px;height:18px;accent-color:#e6b95c;flex:0 0 auto}
 .mgpick span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* منشن */
+.menc{position:absolute;bottom:64px;right:12px;left:12px;background:#111a2e;border:1px solid #26304a;border-radius:12px;overflow:hidden;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.mencrow{display:block;width:100%;text-align:right;background:none;border:0;border-bottom:1px solid #1b2440;color:#e8eefc;font:inherit;font-size:14px;padding:10px 12px;cursor:pointer}
+.mencrow:last-child{border-bottom:0}
+.mencrow:hover{background:#16203a}
+.mnm{background:#1d2b4d;border:0;color:#8fc0ff;font:inherit;border-radius:6px;padding:0 4px;cursor:pointer}
+.chatwrap{position:relative}

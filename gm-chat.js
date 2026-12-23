@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   if (window.GMC) return;
-  var S = { rooms: [], dms: [], msgs: [], room: "", dm: "", busy: false, poll: null, err: "", friends: [], dir: [], members: [], viewUid: "", viewAt: "", viewBusy: false, passRoom: "", reply: null, blocks: [] };
+  var S = { rooms: [], dms: [], msgs: [], room: "", dm: "", busy: false, poll: null, err: "", friends: [], dir: [], members: [], viewUid: "", viewAt: "", viewBusy: false, passRoom: "", reply: null, blocks: [], mchosen: {} };
   var esc = function (s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -237,6 +237,13 @@
       updateTransforms: [{ fieldPath: "ts", setToServerValue: "REQUEST_TIME" }],
       currentDocument: { exists: false }
     }];
+    var _mn = [];
+    Object.keys(S.mchosen || {}).forEach(function (nm) {
+      if (text.indexOf("@" + nm) >= 0 && _mn.indexOf(S.mchosen[nm]) < 0) _mn.push(S.mchosen[nm]);
+    });
+    if (_mn.length) {
+      writes[0].update.fields.mentions = { arrayValue: { values: _mn.map(function (x) { return GML.sv(x); }) } };
+    }
     if (S.reply && S.reply.id) {
       writes[0].update.fields.replyTo = { mapValue: { fields: {
         id: GML.sv(S.reply.id), uid: GML.sv(S.reply.uid || ""),
@@ -254,6 +261,7 @@
       S.busy = false;
       if (!r.ok) { S.err = "تعذر إرسال الرسالة (رمز " + r.status + ")"; return false; }
       S.reply = null;
+      S.mchosen = {};
       return loadMsgs().then(function () { return true; });
     }).catch(function () { S.busy = false; S.err = "تعذر الإرسال"; return false; });
   }
@@ -545,6 +553,83 @@
     return h;
   }
 
+  // ---------- منشن ----------
+  function mentionPool() {
+    var out = [], seen = {};
+    var r = S.room ? roomById(S.room) : null;
+    var ids = r ? (r.members || []) : [];
+    if (S.dm) {
+      ids = (S.dm.split("_") || []).filter(function (x) { return x !== myUid(); });
+    }
+    if (!ids.length) { ids = (S.dir || []).map(function (x) { return x.id; }).slice(0, 30); }
+    ids.forEach(function (id) {
+      if (!id || seen[id] || id === myUid()) return;
+      var nm = nameOf(id);
+      if (!nm || nm === "عضو") return;
+      seen[id] = 1; out.push({ id: id, name: nm });
+    });
+    return out;
+  }
+  function renderText(m) {
+    var t = esc(m.text || "");
+    var ms = m.mentions || [];
+    if (!ms || !ms.length) return t;
+    ms.forEach(function (uid) {
+      if (!uid) return;
+      var nm = nameOf(uid);
+      if (!nm || nm === "عضو") return;
+      var needle = "@" + esc(nm);
+      if (t.indexOf(needle) < 0) return;
+      t = t.split(needle).join('<button class="mnm" data-prof="' + esc(uid) + '">' + needle + '</button>');
+    });
+    return t;
+  }
+  function wireMentions() {
+    var inp = document.getElementById("chatin");
+    var box = document.getElementById("menc");
+    if (!inp || !box || inp.__mn) return;
+    inp.__mn = 1;
+    function hide() { box.style.display = "none"; box.innerHTML = ""; }
+    function ctx() {
+      var pos = inp.selectionStart == null ? inp.value.length : inp.selectionStart;
+      var upto = inp.value.slice(0, pos);
+      var at = upto.lastIndexOf("@");
+      if (at < 0) return null;
+      var frag = upto.slice(at + 1);
+      if (/\s/.test(frag)) return null;
+      return { at: at, q: frag };
+    }
+    function show() {
+      var c = ctx();
+      if (!c) { hide(); return; }
+      var q = c.q.trim();
+      var list = mentionPool().filter(function (x) { return !q || x.name.indexOf(q) >= 0; }).slice(0, 6);
+      if (!list.length) { hide(); return; }
+      box.innerHTML = list.map(function (x) {
+        return '<button class="mencrow" data-mn="' + esc(x.id) + '" data-mnname="' + esc(x.name) + '">' + esc(x.name) + '</button>';
+      }).join("");
+      box.style.display = "block";
+    }
+    inp.addEventListener("input", show);
+    inp.addEventListener("keyup", function (ev) { if (ev.key === "@") show(); });
+    inp.addEventListener("blur", function () { setTimeout(hide, 180); });
+    box.addEventListener("mousedown", function (ev) {
+      var b = ev.target.closest("[data-mn]");
+      if (!b) return;
+      ev.preventDefault();
+      var c = ctx(); if (!c) return;
+      var name = b.getAttribute("data-mnname");
+      var uid = b.getAttribute("data-mn");
+      var pos = inp.selectionStart == null ? inp.value.length : inp.selectionStart;
+      inp.value = inp.value.slice(0, c.at) + "@" + name + " " + inp.value.slice(pos);
+      S.mchosen[name] = uid;
+      hide();
+      inp.focus();
+      var np = c.at + name.length + 2;
+      try { inp.setSelectionRange(np, np); } catch (e) { }
+    });
+  }
+
   function passHTML() {
     var r = roomById(S.passRoom) || {};
     return '<div class="chathead"><button class="chatback" data-chat="back" aria-label="رجوع">›</button><b>' + esc(roomName(r)) + '</b></div>' +
@@ -572,7 +657,7 @@
       h += '<div class="cm' + (me ? " me" : "") + '" data-msg="' + esc(m.id) + '" data-long-msg="1" data-muid="' + esc(m.uid) + '" data-mtext="' + esc(m.text || "") + '">' +
         (me ? "" : '<button class="cmn" data-prof="' + esc(m.uid) + '">' + esc(nameOf(m.uid)) + '</button>') +
         (rp ? '<button class="cmq" data-jump="' + esc(rp.id) + '"><b>' + esc(rp.name || "عضو") + '</b><span>' + esc(rp.text || "") + '</span></button>' : '') +
-        '<div class="cmb">' + esc(m.text || "") + '</div>' +
+        '<div class="cmb">' + renderText(m) + '</div>' +
         '<span class="cmt">' + fmt(m.ts) + (m.editedAt ? " · اتعدّلت" : "") + '</span></div>';
     });
     h += '</div>';
@@ -591,7 +676,8 @@
         h += '<div class="cmrep"><span>رد على <b>' + esc(S.reply.name || nameOf(S.reply.uid)) + '</b>: ' + esc((S.reply.text || "").slice(0, 60)) + '</span>' +
           '<button class="cmrx" data-chat="replyx" aria-label="إلغاء الرد">×</button></div>';
       }
-      h += '<div class="chatform"><input id="chatin" type="text" maxlength="500" placeholder="اكتب رسالة…" aria-label="رسالة">' +
+      h += '<div class="menc" id="menc" style="display:none"></div>' +
+        '<div class="chatform"><input id="chatin" type="text" maxlength="500" placeholder="اكتب رسالة… (@ للمنشن)" aria-label="رسالة">' +
         '<button class="chatsend" data-chat="send"' + (S.busy ? " disabled" : "") + '>إرسال</button></div>';
     }
     return h;
@@ -604,6 +690,7 @@
     if (box) box.scrollTop = box.scrollHeight;
     wireLongPress();
     wireMsgPress();
+    wireMentions();
   }
 
   function openDmWith(uid) {
