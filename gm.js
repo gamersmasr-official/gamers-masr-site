@@ -393,9 +393,17 @@
       (g.desc ? '<span class="pdesc" style="display:-webkit-box">' + E(dek(g.desc, 110)) + '</span>' : '') +
       '<span class="pmeta">' + E([g.store, GTYPE_AR[g.type]].filter(Boolean).join(" · ")) + '</span></span></a></article>';
   }
+  function gkey(v) {
+    return String(v == null ? "" : v).toLowerCase()
+      .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+      .replace(/[\u064B-\u0652\u0640]/g, "")
+      .replace(/\b(ea|sports|official|store|game)\b/g, " ")
+      .replace(/[^a-z0-9\u0600-\u06FF]+/g, " ").replace(/\s+/g, " ").trim();
+  }
   function gamePageHTML(nm) {
-    var g = catGames().filter(function (x) { return String(x.name || "") === nm; })[0] || null;
-    var mods = (S.mods || []).filter(function (m) { return String(m.game || "") === nm; });
+    var _k = gkey(nm);
+    var g = catGames().filter(function (x) { return gkey(x.name) === _k; })[0] || null;
+    var mods = (S.mods || []).filter(function (m) { return gkey(m.game) === _k; });
     if (!g && !mods.length) return '<section class="b"><div class="empty">اللعبة مش موجودة في الكتالوج.</div></section>';
     var _rm = roomForGame(nm);
     var tus = [];
@@ -552,7 +560,7 @@
     var cats = {};
     S.progs.forEach(function (g) { var c = g.category || "برامج"; cats[c] = 1; });
     var cl = Object.keys(cats);
-    ["تيك ومقارنات", "شروحات"].forEach(function (c) { if (cl.indexOf(c) < 0) cl.push(c); });
+    cl = cl.filter(function (c) { return (cats[c] || 0) > 0; });
     var h = '<section class="b"><header class="sech"><span class="num">٠٥</span><h2>برامج وأدوات</h2><span class="line"></span></header>';
     h += '<div class="searchbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>' +
       '<input id="gq" type="search" placeholder="دوّر على برنامج…" value="' + E(S.q) + '" aria-label="بحث في البرامج"></div>';
@@ -703,7 +711,7 @@
   }
   function editProfHTML() {
     var u = S.auth && S.auth.user;
-    if (!u) return '<section class="b"><div class="empty">سجّل دخولك الأول.</div></section>';
+    if (!u) return '<section class="b"><div class="empty">سجّل دخولك بالحساب اللي عملته في التطبيق عشان تشوف حسابك وشاتك.</div></section>';
     var mm = S.auth.mem || {}, pf = mm.profile || {};
     var nm = String(pf.name || u.displayName || "").trim() || (u.email || "").split("@")[0] || "";
     return '<section class="b"><header class="sech"><span class="num">٠٦</span><h2>تعديل الملف الشخصي</h2><span class="line"></span></header>' +
@@ -940,11 +948,11 @@
     }).join("");
   }
 
-  function setScreen(r, cat) {
+  function setScreen(r, cat, q) {
     S.screen = r;
     S.cat = cat || "";
     S.shown = { home: 18, mods: 40, progs: 40, games: 40 };
-    S.q = "";
+    S.q = q || "";
     var m = $("#main");
     if (r === "games") {
       S.screen = "games"; S.cat = "ألعاب"; S.gtype = S.gtype || "";
@@ -1039,7 +1047,7 @@
     }
     if (h === "#/admin/role") { setScreen("roleedit"); return; }
     var r = h.replace(/^#\//, "").replace(/\/$/, "");
-    if (r.indexOf("search") === 0) { S.q = decodeURIComponent((r.split("/")[1] || "").replace(/\+/g, " ")); setScreen("search"); return; }
+    if (r.indexOf("search") === 0) { setScreen("search", "", decodeURIComponent((r.split("/")[1] || "").replace(/\+/g, " "))); return; }
     if (["home", "games", "mods", "progs", "saved", "me", "chat", "admin"].indexOf(r) < 0) r = "home";
     setScreen(r);
   }
@@ -1048,7 +1056,7 @@
   function adminMount() {
     var box = $("#adminwrap");
     if (!box || !window.GMA) return;
-    if (!S.auth.user) { box.innerHTML = '<div class="empty">سجّل دخولك الأول.</div>'; return; }
+    if (!S.auth.user) { box.innerHTML = '<div class="empty">لوحة الإدارة للأدمن بس.<br><br><button class="btn" data-go="#/me">سجّل دخولك</button></div>'; return; }
     box.innerHTML = '<div class="empty">بنحمّل لوحة الإدارة…</div>';
     GMA.loadWho().then(function () {
       if (!GMA.isStaff()) { box.innerHTML = '<div class="empty">مفيش صلاحية إدارة للحساب ده.</div>'; return; }
@@ -1133,7 +1141,11 @@
     if (!window.GMC) return;
     var box = $("#chatwrap");
     var u = S.auth && S.auth.user;
-    if (!u) { box.innerHTML = '<div class="empty">سجّل دخولك من «حسابي» الأول عشان تدخل الشات.</div>'; return; }
+    if (!u) {
+      box.innerHTML = '<div class="empty">الشات للأعضاء بس. سجّل دخولك الأول عشان تدخل الغرف وتكلّم الناس.<br><br>' +
+        '<button class="btn" data-go="#/me">سجّل دخولك</button></div>';
+      return;
+    }
     box.innerHTML = '<div class="empty">بنحمّل الشات…</div>';
     Promise.all([GMC.loadRooms(), GMC.loadDms(), GMC.loadFriends(), GMC.loadMembers(), GMC.loadBlocks ? GMC.loadBlocks() : null]).then(function () {
       GMC.render(box);
@@ -1303,8 +1315,9 @@
       $$(".chips [data-cat]").forEach(function (b) { b.classList.toggle("on", b === t); });
       var g = $("#latestGrid");
       if (g) {
-        var ps = gridPosts();
-        g.outerHTML = '<div class="grid" id="latestGrid">' + ps.map(cardHTML).join("") + '</div>';
+        var ps = gridPosts(), n0 = S.shown.home || 18;
+        g.outerHTML = '<div class="grid" id="latestGrid">' + ps.slice(0, n0).map(cardHTML).join("") +
+          moreBtn("home", ps.length - n0) + '</div>';
       }
       return;
     }
