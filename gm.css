@@ -144,8 +144,8 @@ h1,h2,h3,.wrap-any{overflow-wrap:anywhere;word-break:break-word}
 /* شريط شاشات التطبيق */
 .tabs{
   display:flex;
-  gap:6px;
-  padding:0 12px 8px;
+  gap:5px;
+  padding:0 var(--pad) 8px;
   overflow-x:auto;
   overscroll-behavior-x:contain;
   scrollbar-width:none;
@@ -158,8 +158,8 @@ h1,h2,h3,.wrap-any{overflow-wrap:anywhere;word-break:break-word}
   background:rgba(255,255,255,.03);
   color:var(--mut);
   border-radius:999px;
-  padding:7px 13px;
-  font-size:12.5px;
+  padding:6px 10px;
+  font-size:11.5px;
   font-weight:700;
   font-family:var(--f-body);
   white-space:nowrap;
@@ -277,7 +277,14 @@ main{display:block;padding-top:14px;padding-bottom:18px}
   margin-inline-start:var(--pad);
   letter-spacing:.4px;
 }
-.tclip{flex:1 1 auto;min-width:0;overflow:hidden;padding-inline:10px}
+.tclip{
+  flex:1 1 auto;
+  min-width:0;
+  overflow:hidden;
+  padding-inline:10px;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);
+}
 .trow{
   display:flex;
   width:max-content;
@@ -397,26 +404,42 @@ main{display:block;padding-top:14px;padding-bottom:18px}
 
 .cardlink{display:block;min-width:0}
 
-.cov{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:var(--panel2)}
-.cov img{width:100%;height:100%;object-fit:cover}
+.cov{position:relative;width:100%;aspect-ratio:16/4.6;overflow:hidden;background:var(--panel2)}
+.cov:before{
+  content:"";
+  position:absolute;
+  top:0;inset-inline-start:0;
+  width:58px;height:50px;
+  background:radial-gradient(circle at 0 0,rgba(7,8,13,.95),rgba(7,8,13,0) 72%);
+  z-index:2;
+  pointer-events:none;
+}
+.cov img{width:100%;height:100%;object-fit:cover;object-position:50% 42%}
 /* القص اللي بيشيل اللوجو/العنوان المحروق من الصور */
-.cov img.pcrop{transform:scale(1.24);transform-origin:50% 100%}
-@media (max-width:767px){.cov img.pcrop{transform:scale(1.18);transform-origin:50% 0}}
+.cov img.pcrop{transform:none}
 
 /* غلاف طباعي للكروت اللي ملهاش صورة */
 .typo{
   position:relative;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:12px;
+  width:100%;
+  aspect-ratio:16/7;
+  padding:0;
   overflow:hidden;
-  background:linear-gradient(140deg,var(--t1,#1b2334),var(--t2,#0b0f18) 78%);
+  background-color:var(--t2,#0b0f18);
+  background-repeat:no-repeat;
+  image-rendering:pixelated;
+}
+
+.typo:after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(var(--ga,135deg),rgba(4,5,10,.05) 6%,rgba(4,5,10,.55) 62%,rgba(4,5,10,.92) 100%);
 }
 .typo .tg{
   position:absolute;
   top:10px;
-  z-index:1;
+  z-index:2;
   inset-inline-start:11px;
   font-size:10px;
   font-weight:800;
@@ -430,26 +453,8 @@ main{display:block;padding-top:14px;padding-bottom:18px}
   text-overflow:ellipsis;
   white-space:nowrap;
 }
-.typo .tw{
-  position:absolute;
-  top:50%;
-  transform:translateY(-50%);
-  inset-inline-start:10px;
-  font-family:var(--f-disp);
-  font-size:clamp(24px,8.4vw,40px);
-  font-weight:800;
-  line-height:1;
-  color:rgba(255,255,255,.12);
-  max-width:calc(100% - 20px);
-  overflow:hidden;
-  white-space:nowrap;
-  text-overflow:ellipsis;
-}
-.typo .te{
-  font-size:38px;
-  opacity:.42;
-  line-height:1;
-}
+
+
 .typo .tl{display:none}
 
 .cbody{padding:11px 13px 13px;min-width:0}

@@ -75,6 +75,9 @@
     "FC 27": ["#5c7cff", "#141a33", "◆"]
   };
   function hue(t) { return HUES[t] || ["#7a88a8", "#141a24", "✦"]; }
+  var ART = { "أخبار": "news", "رياضة": "sport", "ترفيه": "fun", "شروحات": "howto", "مودات": "mods", "FC 27": "mods", "برامج": "apps", "ويندوز": "win", "يوتيوب": "yt" };
+  function artOf(tag) { return "covers/gm/" + (ART[tag] || "gen") + ".png"; }
+  function hashId(id) { var h = 0, s = String(id || ""); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h; }
   function catLabel(t) { return t || "المجلة"; }
 
   /* ---------------- data ---------------- */
@@ -130,8 +133,9 @@
     return b;
   }
   function covOf(p) {
-    /* صور حقيقية بس. أغلفة الفن القديمة فيها العنوان محروق، فمكانها غلاف طباعي */
-    if (S.photos && S.photos[p.id]) return S.photos[p.id];
+    /* الصور المسموحة للكروت: اللي اتأكدنا إنها نضيفة (من غير عنوان أو لوجو محروق).
+       باقي صور photos.json هي أغلفة فن قديمة فيها العنوان محروق، فبتقع على الغلاف البكسلي. */
+    if (CLEAN[p.id] && S.photos && S.photos[p.id]) return S.photos[p.id];
     return "";
   }
   /* الصور اللي فيها لوجو/عنوان محروق بتتقص (زووم 1.24) عشان يتشال من الكادر */
@@ -141,10 +145,14 @@
     return "";
   }
   function typo(p, label) {
-    var h = hue(catLabel(p.tag));
-    return '<div class="typo" style="--t1:' + h[0] + ';--t2:' + h[1] + '">' +
-      '<span class="tg">' + E(label || catLabel(p.tag)) + '</span>' +
-      '<span class="te" aria-hidden="true">' + h[2] + '</span></div>';
+    var h = hue(catLabel(p.tag)), hh = hashId(p.id);
+    var sc = [86, 100, 114][hh % 3];
+    var px = [24, 50, 76][hh % 3];
+    var ga = [135, 45, 160, 20][hh % 4];
+    return '<div class="typo" style="--ga:' + ga + 'deg;' +
+      'background-image:url(&quot;' + artOf(catLabel(p.tag)) + '&quot;);' +
+      'background-size:' + sc + '% auto;background-position:' + px + '% 46%">' +
+      '<span class="tg">' + E(label || catLabel(p.tag)) + '</span></div>';
   }
   function coverHTML(p, label) {
     var src = covOf(p);
@@ -251,8 +259,14 @@
     if (rest <= 0) return "";
     return '<button class="btn ghost wide" id="moreBtn" data-more="' + kind + '" style="grid-column:1/-1;margin-top:4px">شوف المزيد (' + ar(rest) + ')</button>';
   }
+  function orderFeed(list) {
+    /* الصور الحقيقية الأول، وبعدها الأغلفة الطباعية — والاتنين بترتيب الأحدث */
+    var withImg = [], rest = [];
+    list.forEach(function (p) { (covOf(p) ? withImg : rest).push(p); });
+    return withImg.concat(rest);
+  }
   function latestGridHTML() {
-    var ps = feed(), n = S.shown.home;
+    var ps = orderFeed(feed()), n = S.shown.home;
     if (!ps.length) return '<div class="empty">مفيش مقالات في القسم ده دلوقتي.</div>';
     return '<div class="grid" id="latestGrid">' + ps.slice(0, n).map(cardHTML).join("") +
       moreBtn("home", ps.length - n) + '</div>';
