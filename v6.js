@@ -65,13 +65,23 @@
     if (G6.loading) return G6.loading;
     G6.loading = Promise.all([
       grab("data/posts.json"), grab("data/covers.json"), grab("data/posts_thumb.json"),
-      grab("data/mods.json"), grab("data/catalog.json")
+      grab("data/mods.json"), grab("data/catalog.json"),
+      grab("data/excerpts.json"), grab("data/review.json"), grab("data/photos.json")
     ]).then(function (r) {
       var posts = Array.isArray(r[0]) ? r[0] : [];
       posts = posts.filter(function (p) { return p && p.id && p.title && p.tag !== "تحديث التطبيق"; });
+      /* المنشور غير المنشور ما يظهرش في المجلة */
+      var rev = (r[6] && Array.isArray(r[6].posts)) ? r[6].posts : null;
+      if (rev && rev.length) {
+        var ok = {};
+        rev.forEach(function (id) { ok[id] = 1; });
+        posts = posts.filter(function (p) { return ok[p.id]; });
+      }
       posts.sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); });
       G6.posts = posts;
       G6.covers = (r[1] && r[1].posts) || {};
+      G6.ex = (r[5] && typeof r[5] === "object") ? r[5] : {};
+      G6.photos = (r[7] && typeof r[7] === "object") ? r[7] : {};
       G6.thumbs = (r[2] && typeof r[2] === "object") ? r[2] : {};
       G6.mods = Array.isArray(r[3]) ? r[3] : [];
       G6.programs = (r[4] && Array.isArray(r[4].programs)) ? r[4].programs : [];
@@ -87,7 +97,16 @@
     if (t === "FC 27" || t === "مودات") return "مودات";
     return t;
   }
+  /* نص الكارت: مقتطف حقيقي، وممنوع يظهر لينك خام */
+  function excerptOf(p) {
+    var e = (G6.ex && G6.ex[p.id]) || "";
+    if (e) return e;
+    var b = String((p && p.body) || "").trim();
+    if (!b || /^https?:\/\//i.test(b) || /blogspot\.com/i.test(b)) return "";
+    return b;
+  }
   function cov(p) {
+    if (G6.photos && G6.photos[p.id]) return G6.photos[p.id];
     if (p.img) return p.img;
     if (window.covSrc) { try { var s = covSrc("posts", p.id, p); if (s) return s; } catch (e) { } }
     return G6.covers[p.id] || G6.thumbs[p.id] || "";
@@ -139,7 +158,7 @@
       coverEl(p, "g6-cover") +
       '<span class="g6-crub">' + E(catLabel(p.tag)) + '</span>' +
       '<h3>' + E(p.title) + '</h3>' +
-      (p.body ? '<p class="g6-dek">' + E(dek(p.body, 120)) + '</p>' : '') +
+      (excerptOf(p) ? '<p class="g6-dek">' + E(dek(excerptOf(p), 120)) + '</p>' : '') +
       '<div class="g6-cm"><span>' + E(ago(p.createdAt)) + '</span><i></i><span>' + ar(rtime(p.body)) + ' دقايق قراءة</span>' + saveBtn(p) + '</div>' +
       '</article>';
   }
@@ -200,8 +219,10 @@
   }
 
   function heroPick(ps) {
+    /* القصة الرئيسية تفضل صورة حقيقية، مش فن فيه العنوان محروق */
+    var withPhoto = ps.filter(function (p) { return G6.photos && G6.photos[p.id]; });
     var withCov = ps.filter(function (p) { return cov(p); });
-    var lead = withCov[0] || ps[0];
+    var lead = withPhoto[0] || withCov[0] || ps[0];
     var sides = ps.filter(function (p) { return p.id !== lead.id; }).slice(0, 3);
     return { lead: lead, sides: sides };
   }
@@ -217,7 +238,7 @@
       '<span class="g6-badge">القصة الرئيسية</span></div>' +
       '<div class="g6-lb"><span class="g6-rub">' + E(catLabel(lead.tag)) + '</span>' +
       '<h1>' + E(lead.title) + '</h1>' +
-      (lead.body ? '<p class="g6-dek">' + E(dek(lead.body, 190)) + '</p>' : '') +
+      (excerptOf(lead) ? '<p class="g6-dek">' + E(dek(excerptOf(lead), 190)) + '</p>' : '') +
       '<div class="g6-meta"><span>' + E(fdate(lead.createdAt)) + '</span><i></i><span>' + ar(rtime(lead.body)) + ' دقايق قراءة</span>' +
       (lead.yt ? '<i></i><span>▶ فيه فيديو</span>' : '') + '</div></div>' +
       '</article>' +
