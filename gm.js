@@ -221,7 +221,7 @@
   function progCard(g) {
     var nm = g.name || g.title || "";
     return '<article class="pcard">' +
-      '<a class="cardlink" href="#/g/' + encodeURIComponent(nm) + '" style="display:flex;gap:11px;min-width:0;width:100%">' +
+      '<a class="cardlink" href="#/prog/' + encodeURIComponent(nm) + '" style="display:flex;gap:11px;min-width:0;width:100%">' +
       '<span class="pico">' + E(String(nm).slice(0, 2)) + '</span>' +
       '<span class="pbody"><h3>' + E(nm) + '</h3>' +
       (g.desc ? '<span class="pdesc" style="display:-webkit-box">' + E(dek(g.desc, 110)) + '</span>' : '') +
