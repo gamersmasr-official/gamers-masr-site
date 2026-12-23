@@ -990,6 +990,13 @@
     var a = el.getAttribute("data-chat"), id = el.getAttribute("data-id");
     var box = $("#chatwrap");
     if (!box || !window.GMC) return;
+    if (a === "roommgr") { GMC.openRoomMgr(id); return; }
+    if (a === "replyx") { GMC.clearReply(); GMC.render(box); return; }
+    if (a === "roompass") {
+      var pv = ($("#chatpass") || {}).value || "";
+      GMC.tryPass(pv).then(function () { GMC.render(box); });
+      return;
+    }
     if (a === "back") { if (GMC.S.viewUid) { GMC.backProfile(); GMC.render(box); return; } GMC.back().then(function () { GMC.render(box); }); return; }
     if (a === "open-g") { GMC.openRoom("").then(function () { GMC.render(box); }); return; }
     if (a === "open-r") { GMC.openRoom(id).then(function () { GMC.render(box); }); return; }
@@ -1185,6 +1192,7 @@
     }
     if ((t = el.closest("[data-admsec]"))) { ev.preventDefault(); GMA.sec(+t.getAttribute("data-admsec")); GMA.render($("#adminwrap")); return; }
     if ((t = el.closest("[data-adm]"))) { ev.preventDefault(); adminAct(t); return; }
+    if ((t = el.closest("[data-jump]"))) { ev.preventDefault(); if (window.GMC) GMC.jumpTo(t.getAttribute("data-jump")); return; }
     if ((t = el.closest("[data-prof]"))) {
       ev.preventDefault();
       var pu = t.getAttribute("data-prof");

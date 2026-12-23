@@ -1050,3 +1050,23 @@ body.ny .nyband{display:flex}
 .row2{display:flex;align-items:stretch;gap:6px}
 .row2 .rowmain{flex:1 1 auto;min-width:0}
 .rowprof{flex:0 0 auto;border:1px solid #26304a;background:#0d1324;color:#e6b95c;border-radius:12px;padding:0 12px;font:inherit;font-size:12px;cursor:pointer}
+
+/* شات: إدارة الغرفة + أسماء قابلة للضغط + بوابة الباسورد */
+.chathead .chatmgr{flex:0 0 auto;margin-inline-start:auto;background:#1a2440;border:1px solid #2b3a5e;color:#e6b95c;border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}
+.chathead .chatname{background:none;border:0;color:inherit;font:inherit;font-weight:700;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.cmn{background:none;border:0;color:#9fb0d0;font:inherit;font-size:12px;padding:0;margin-bottom:2px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.chatnote.bad{color:#ff8a8a}
+.mgsec{font-size:12px;color:#98a2b8;margin:12px 0 6px}
+.mgrow{display:flex;gap:8px;align-items:center}
+.mgin{flex:1 1 auto;min-width:0;background:#0a1020;border:1px solid #24304c;color:#e8eefc;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px}
+#chatsheet .btn.sm{flex:0 0 auto}
+#chatsheet .rowlink.rowmain{cursor:pointer}
+
+/* رد / تعديل / حذف الرسائل */
+.cmq{display:block;text-align:right;background:#0f1830;border:0;border-right:3px solid #e6b95c;border-radius:8px;padding:5px 8px;margin-bottom:4px;cursor:pointer;width:100%;font:inherit}
+.cmq b{display:block;font-size:11px;color:#e6b95c;margin-bottom:2px}
+.cmq span{display:block;font-size:11px;color:#9fb0d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmrep{display:flex;align-items:center;gap:8px;background:#0f1830;border-radius:10px;padding:6px 10px;margin:6px 0;font-size:12px;color:#9fb0d0}
+.cmrep span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmrx{flex:0 0 auto;background:none;border:0;color:#e6b95c;font-size:16px;cursor:pointer;padding:0 4px}
+.cmhl{outline:2px solid #e6b95c;border-radius:10px;transition:outline .2s}
