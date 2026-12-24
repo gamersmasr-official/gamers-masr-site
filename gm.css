@@ -1265,3 +1265,30 @@ body.ny .nyband{display:flex}
 .elmaback{flex:0 0 auto}
 .elmalink{margin-inline-start:auto;font-size:12.5px;color:#9fb0c9;white-space:nowrap;text-decoration:none}
 .elmaSec iframe{flex:1;width:100%;border:0;display:block;min-height:0;background:#090f1d}
+
+/* ---- بوابة المودات ---- */
+.modintro{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(255,207,92,.10),rgba(255,255,255,.03));
+  border:1px solid rgba(255,207,92,.22);margin:6px 0 12px}
+.modintro b{font-size:15px;color:var(--gold)}
+.modintro span{font-size:12.5px;line-height:1.8;color:#a9b6cc}
+.modgames,.modvers{display:flex;flex-direction:column;gap:8px}
+.modgame,.modver{display:flex;align-items:center;gap:10px;width:100%;text-align:start;
+  padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--card);
+  color:var(--ink);font-family:inherit;cursor:pointer}
+.modgame:active,.modver:active{transform:scale(.99)}
+.mgname{font-size:15.5px;font-weight:900;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mgcount{font-size:11.5px;font-weight:700;color:#9aa6bd;flex:0 0 auto}
+.mgchev{color:#5f6b82;font-size:18px;line-height:1;flex:0 0 auto}
+.modgate{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;
+  border:1px dashed rgba(255,207,92,.35);background:rgba(255,207,92,.05)}
+.mgtxt{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+.mgtxt b{font-size:14px;color:var(--gold)}
+.mgtxt span{font-size:12px;line-height:1.7;color:#a9b6cc}
+.chatbackrow{display:flex;align-items:center;gap:10px;padding:2px 0 10px}
+.chatbackrow b{font-size:15px}
+/* ---- استرجاع كلمة السر ---- */
+.forgot{background:none;border:none;color:#9fb0c9;font-family:inherit;font-size:12.5px;
+  font-weight:700;padding:8px 2px 0;text-align:start;cursor:pointer;text-decoration:underline}
+.authok{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.8;
+  background:rgba(49,209,122,.12);border:1px solid rgba(49,209,122,.35);color:#c9f7dd}

@@ -76,6 +76,18 @@
       });
     }).catch(function (e) { return { ok: false, err: friendly(e && e.code) }; });
   }
+  function resetPassword(email) {
+    return boot().then(function () {
+      var auth = firebase.auth();
+      return auth.fetchSignInMethodsForEmail(email).catch(function () { return null; }).then(function (methods) {
+        var list = methods || [];
+        if (list.length && list.indexOf("password") < 0 && list.indexOf("google.com") >= 0) {
+          return { ok: false, google: true, err: 'الحساب ده مسجل بحساب جوجل مش بكلمة سر — دوس «المتابعة بحساب جوجل» تحت عشان تدخل.' };
+        }
+        return auth.sendPasswordResetEmail(email).then(function () { return { ok: true }; });
+      });
+    }).catch(function (e) { return { ok: false, err: friendly(e && e.code) }; });
+  }
   function google() {
     return boot().then(function () {
       var p = new firebase.auth.GoogleAuthProvider();
@@ -210,7 +222,7 @@
   window.GML = {
     boot: boot, on: function (fn) { cbs.push(fn); if (inited) fn(user); },
     current: function () { return user; },
-    signInEmail: signInEmail, signUpEmail: signUpEmail, google: google, signOut: signOut,
+    signInEmail: signInEmail, signUpEmail: signUpEmail, resetPassword: resetPassword, google: google, signOut: signOut,
     token: token, fs: fs, commit: commit, sv: sv, bv: bv, dn: dn, val: val, rows: rows,
     cfg: CFG, vapid: VAPID, friendly: friendly,
     membership: membership, joinRequest: joinRequest, saveProfileName: saveProfileName,

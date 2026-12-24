@@ -14,12 +14,31 @@
     cat: "", q: "", screen: "home", backTo: "#/home",
     ny: false, saved: [], ready: false, loading: null, depth: 0, photos2: {}, games: {}, secs: null, mall: 0, ann: [],
     gtype: "", catalogGames: [], roleUid: "",
-    auth: { user: null, err: "", busy: false, mode: "in", ready: false, mem: null, memBusy: false },
+    auth: { user: null, err: "", busy: false, mode: "in", ready: false, mem: null, memBusy: false, sent: "", resetEmail: "" },
+    modGame: null, modVer: null,
     shown: { home: 18, mods: 40, progs: 40, games: 40 }
   };
   try { S.saved = JSON.parse(localStorage.getItem("gm_saved") || "[]") || []; } catch (e) { S.saved = []; }
 
   var CLEAN = { botpmwvhh7ik: 1, botpmwvhmztc: 1, botpmwvhn1nf: 1, botpmwvhn2x6: 1, botpmwzovs3e33: 1 };
+  /* ---- نصوص ثابتة (مودات + استرجاع كلمة السر) ---- */
+  var FORGOT = 'نسيت كلمة السر؟';
+  var RESET_T = 'استرجاع كلمة السر';
+  var RESET_P = 'اكتب بريدك واحنا نبعتلك لينك تعمل بيه كلمة سر جديدة.';
+  var RESET_BTN = 'ابعت لينك الاسترجاع';
+  var BACK_LOGIN = 'رجوع لتسجيل الدخول';
+  var SENT_MSG = 'لو البريد ده مسجل عندنا، هيوصلك لينك إعادة التعيين دلوقتي. بص في الإنبوكس (ومجلد السبام لو ملقيتها فيه).';
+  var GATE_T = 'اختار اللعبة الأول';
+  var GATE_S = 'المودات بتختلف حسب اللعبة وإصدارها. اختار اللعبة، وبعدها الإصدار، وبس بعد كده تظهرلك المودات.';
+  var PICK_VER_T = 'اختار الإصدار';
+  var PICK_VER_S = 'اختار إصدار اللعبة عشان تظهرلك المودات المتوافقة معاه.';
+  var NO_VER = 'بدون إصدار';
+  var MOD_WORD = 'مود';
+  var LAST_PICK = 'آخر اختيار';
+  var CHANGE_GAME = 'تغيير اللعبة';
+  var CHOOSE_GAME_BTN = 'اختار اللعبة';
+  var HOME_CTA_T = 'اختار اللعبة الأول';
+  var HOME_CTA_S = 'اختار اللعبة والإصدار عشان تشوف المودات المناسبة.';
   var SCREENS = [["home", "الرئيسية"], ["games", "ألعاب"], ["mods", "المودات"], ["progs", "البرامج"], ["chat", "الشات"], ["me", "حسابي"]];
   var ELMA_URL = "https://gamersmasr-official.github.io/gamers-masr-app/elma/";
 
@@ -472,11 +491,11 @@
   }
 
   function modsRailHTML() {
-    var ms = S.mods.slice(0, 8);
-    if (!ms.length) return "";
-    return '<section class="sec"><div class="b"><header class="sech"><span class="num">٠٤</span><h2>مودات جاهزة</h2><span class="line"></span>' +
-      '<button class="more" data-go="#/mods">كل المودات ‹</button></header></div>' +
-      '<div class="rail" data-xscroll>' + ms.map(modCard).join("") + '</div></section>';
+    if (!(S.mods || []).length) return "";
+    return '<section class="sec"><div class="b"><header class="sech"><span class="num">\u0660\u0664</span><h2>\u0645\u0648\u062f\u0627\u062a \u062c\u0627\u0647\u0632\u0629</h2><span class="line"></span>' +
+      '<button class="more" data-go="#/mods">' + CHOOSE_GAME_BTN + ' \u2039</button></header>' +
+      '<div class="modgate"><div class="mgtxt"><b>' + HOME_CTA_T + '</b><span>' + HOME_CTA_S + '</span></div>' +
+      '<button class="btn sm" data-go="#/mods">' + CHOOSE_GAME_BTN + '</button></div></div></section>';
   }
 
   function progsRailHTML() {
@@ -755,27 +774,62 @@
   }
 
   function modsHTML() {
-    var games = {};
-    S.mods.forEach(function (m) { var g = m.game || "مود"; games[g] = 1; });
-    var gl = Object.keys(games);
-    var h = '<section class="b"><header class="sech"><span class="num">٠٣</span><h2>مودات جاهزة</h2><span class="line"></span></header>';
-    h += '<div class="searchbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>' +
-      '<input id="mq" type="search" placeholder="دوّر على مود أو لعبة…" value="' + E(S.q) + '" aria-label="بحث في المودات"></div>';
-    h += '<div class="chips" data-xscroll style="padding-inline:0"><button data-game="" class="' + (S.cat ? "" : "on") + '">الكل</button>';
-    gl.forEach(function (g) { h += '<button data-game="' + E(g) + '" class="' + (S.cat === g ? "on" : "") + '">' + E(g) + '</button>'; });
-    h += '</div>';
-    var _mlist = S.mods.filter(function (m) { return !S.cat || (m.game || "مود") === S.cat; });
-    if (S.cat) h += tuChipsHTML(_mlist, S.mtu, "data-mtu");
-    if (isOwner()) h += '<div style="padding:6px 0 0"><button class="btn sm" data-kadd="1">+ مود جديد</button></div>';
-    h += '</section>';
-    if (!S.cat && !nz(S.q) && !S.mall) {
-      h += '<section class="b sec"><div class="empty" style="padding:26px 16px;line-height:2">' +
-        '<div style="font-weight:800;color:var(--gold);margin-bottom:6px">اختار اللعبة الأول</div>' +
-        '<div style="font-size:12.5px;opacity:.8">اختار لعبة من فوق (وبعدها رقم التحديث لو عايز) عشان تظهرلك المودات.</div>' +
-        '</div></section>';
-      return h;
-    }
-    h += '<section class="b sec"><div class="grid" id="modGrid">' + modsGrid() + '</div></section>';
+    if (!S.modGame) return modsPickHTML();
+    if (S.modVer === null) return modsVerHTML();
+    var h = '<section class="b"><div class="chatbackrow">' +
+      '<button class="chatback" data-modgame="__back" aria-label="\u0631\u062c\u0648\u0639">\u203a</button>' +
+      '<b>' + E(S.modGame) + ' \u00b7 ' + (S.modVer ? 'TU ' + E(S.modVer) : NO_VER) + '</b>' +
+      '<button class="btn sm" data-modgame="__pick" style="margin-inline-start:auto">' + CHANGE_GAME + '</button>' +
+      '</div>' +
+      '<header class="sech"><span class="num">\u0660\u0663</span><h2>' + MOD_WORD + ' ' + E(S.modGame) + '</h2><span class="line"></span></header>' +
+      '<div class="searchbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>' +
+      '<input id="mq" type="search" placeholder="\u062f\u0648\u0651\u0631 \u0641\u064a \u0645\u0648\u062f\u0627\u062a \u0627\u0644\u0644\u0639\u0628\u0629 \u062f\u064a\u2026" value="' + E(S.q) + '" aria-label="\u0628\u062d\u062b \u0641\u064a \u0627\u0644\u0645\u0648\u062f\u0627\u062a"></div>' +
+      (isOwner() ? '<div style="padding:6px 0 0"><button class="btn sm" data-kadd="1">+ ' + MOD_WORD + ' \u062c\u062f\u064a\u062f</button></div>' : '') +
+      '</section><section class="b sec"><div class="grid" id="modGrid">' + modsGrid() + '</div></section>';
+    return h;
+  }
+  function modGamesList() {
+    var cnt = {};
+    modsVisible().forEach(function (m) { var k = m.game || MOD_WORD; cnt[k] = (cnt[k] || 0) + 1; });
+    return Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).map(function (k) { return { g: k, n: cnt[k] }; });
+  }
+  function modsPickHTML() {
+    var gs = modGamesList();
+    var last = "";
+    try { last = localStorage.getItem("gm_modgame") || ""; } catch (e) { }
+    var h = '<section class="b"><header class="sech"><span class="num">\u0660\u0663</span><h2>\u0645\u0648\u062f\u0627\u062a \u062c\u0627\u0647\u0632\u0629</h2><span class="line"></span></header>' +
+      '<div class="modintro"><b>' + GATE_T + '</b><span>' + GATE_S + '</span></div>' +
+      '<div class="modgames">';
+    gs.forEach(function (x) {
+      h += '<button class="modgame" data-modgame="' + E(x.g) + '">' +
+        '<span class="mgname">' + E(x.g) + '</span>' +
+        '<span class="mgcount">' + ar(x.n) + ' ' + MOD_WORD + (last === x.g ? ' \u00b7 ' + LAST_PICK : '') + '</span>' +
+        '<span class="mgchev">\u203a</span></button>';
+    });
+    if (!gs.length) h += '<div class="empty">\u0645\u0641\u064a\u0634 \u0645\u0648\u062f\u0627\u062a \u0645\u062a\u0627\u062d\u0629 \u062f\u0644\u0648\u0642\u062a\u064a.</div>';
+    h += '</div></section>';
+    return h;
+  }
+  function modsVerHTML() {
+    var game = S.modGame;
+    var list = modsVisible().filter(function (m) { return (m.game || MOD_WORD) === game; });
+    var vers = tuValues(list);
+    var last = "";
+    try { last = localStorage.getItem("gm_modver") || ""; } catch (e) { }
+    var h = '<section class="b"><div class="chatbackrow">' +
+      '<button class="chatback" data-modgame="__back" aria-label="\u0631\u062c\u0648\u0639">\u203a</button>' +
+      '<b>' + E(game) + '</b></div>' +
+      '<div class="modintro"><b>' + PICK_VER_T + '</b><span>' + PICK_VER_S + '</span></div>' +
+      '<div class="modvers">';
+    vers.forEach(function (v) {
+      var n = list.filter(function (m) { return String(m.tu || "").trim() === v; }).length;
+      h += '<button class="modver" data-modver="' + E(v === "" ? "__none" : v) + '">' +
+        '<span class="mgname">' + (v ? 'TU ' + E(v) : NO_VER) + '</span>' +
+        '<span class="mgcount">' + ar(n) + ' ' + MOD_WORD + (last === v ? ' \u00b7 ' + LAST_PICK : '') + '</span>' +
+        '<span class="mgchev">\u203a</span></button>';
+    });
+    if (!vers.length) h += '<div class="empty">\u0645\u0641\u064a\u0634 \u0625\u0635\u062f\u0627\u0631\u0627\u062a \u0645\u0633\u062c\u0644\u0629 \u0644\u0644\u0639\u0628\u0629 \u062f\u064a.</div>';
+    h += '</div></section>';
     return h;
   }
   function tuValues(list) {
@@ -808,10 +862,10 @@
   }
   function modsGrid() {
     var q = nz(S.q);
-    if (!S.cat && !q && !S.mall) return '<div class="empty">اختار اللعبة الأول عشان تظهرلك المودات.</div>';
+    if (!S.modGame || S.modVer === null) return '';
     var list = modsVisible().filter(function (m) {
-      if (S.cat && (m.game || "مود") !== S.cat) return false;
-      if (S.mtu != null && String(m.tu || "").trim() !== S.mtu) return false;
+      if ((m.game || MOD_WORD) !== S.modGame) return false;
+      if (String(m.tu || "").trim() !== String(S.modVer || "").trim()) return false;
       if (!q) return true;
       return nz(m.title + " " + m.game + " " + m.desc).indexOf(q) >= 0;
     });
@@ -1047,6 +1101,18 @@
         '<button class="btn ghost wide" data-auth="out" style="margin-top:10px">تسجيل خروج</button>';
     }
     var up = a.mode === "up";
+    if (a.mode === "reset") {
+      return '<div class="authcard">' +
+        '<h3>' + RESET_T + '</h3>' +
+        '<p>' + RESET_P + '</p>' +
+        '<input id="aem" type="email" inputmode="email" autocomplete="email" placeholder="\u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a" aria-label="\u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a" value="' + E(a.resetEmail || "") + '">' +
+        (a.sent ? '<div class="authok">' + SENT_MSG + '</div>' : '') +
+        (a.err ? '<div class="autherr">' + E(a.err) + '</div>' : '') +
+        '<button class="btn wide" data-auth="do-reset"' + (a.busy ? ' disabled' : '') + '>' + (a.busy ? '\u0644\u062d\u0638\u0629\u2026' : RESET_BTN) + '</button>' +
+        '<button class="btn ghost wide" data-auth="mode-in" style="margin-top:8px">' + BACK_LOGIN + '</button>' +
+        '</div>';
+    }
+    var up = a.mode === "up";
     return '<div class="authcard">' +
       '<h3>' + (up ? 'أنشئ حسابك' : 'أهلًا بيك تاني') + '</h3>' +
       '<p>' + (up ? 'دقيقة واحدة وتكون جوه المجتمع — مقالات، مودات، وبرامج.' : 'سجّل دخولك وكمّل من حيث ما وقفت.') + '</p>' +
@@ -1056,6 +1122,7 @@
       '</div>' +
       '<input id="aem" type="email" inputmode="email" autocomplete="email" placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني">' +
       '<input id="apw" type="password" autocomplete="current-password" placeholder="كلمة المرور" aria-label="كلمة المرور">' +
+      (up ? '' : '<button class="forgot" data-auth="forgot">' + FORGOT + '</button>') +
       (a.err ? '<div class="autherr">' + E(a.err) + '</div>' : '') +
       '<button class="btn wide" data-auth="' + (up ? "up" : "in") + '"' + (a.busy ? ' disabled' : '') + '>' +
       (a.busy ? 'لحظة…' : (up ? 'إنشاء الحساب' : 'تسجيل الدخول')) + '</button>' +
@@ -1282,10 +1349,7 @@
       return;
     }
     if (r === "home") m.innerHTML = homeHTML();
-    else if (r === "mods") {
-      if (!S.cat) { try { var _lc = localStorage.getItem("gm_mcat"); if (_lc) S.cat = _lc; } catch (e) {} }
-      m.innerHTML = modsHTML();
-    }
+    else if (r === "mods") { m.innerHTML = modsHTML(); }
     else if (r === "progs") m.innerHTML = progsHTML();
     else if (r === "saved") m.innerHTML = savedHTML();
     else if (r === "me") { m.innerHTML = meHTML(); adminWho(); }
@@ -1344,7 +1408,10 @@
     if ((m = h.match(/^#\/p\/(.+)$/))) { openPost(decodeURIComponent(m[1])); return; }
     if ((m = h.match(/^#\/m\/(.+)$/))) { openMod(decodeURIComponent(m[1])); return; }
     if ((m = h.match(/^#\/prog\/(.+)$/))) { openProg(decodeURIComponent(m[1])); return; }
-    if ((m = h.match(/^#\/(progs|mods)\/c\/(.*)$/))) { setScreen(m[1], decodeURIComponent(m[2] || "")); return; }
+    if ((m = h.match(/^#\/mods\/v\/([^/]*)\/(.*)$/))) { S.modGame = decodeURIComponent(m[1] || ""); S.modVer = decodeURIComponent(m[2] || ""); setScreen("mods"); return; }
+    if ((m = h.match(/^#\/mods\/c\/(.*)$/))) { S.modGame = decodeURIComponent(m[1] || ""); S.modVer = null; setScreen("mods"); return; }
+    if ((m = h.match(/^#\/mods\/?$/))) { S.modGame = null; S.modVer = null; setScreen("mods"); return; }
+    if ((m = h.match(/^#\/(progs)\/c\/(.*)$/))) { setScreen(m[1], decodeURIComponent(m[2] || "")); return; }
     if ((m = h.match(/^#\/games\/c\/(.*)$/))) { var _gt = decodeURIComponent(m[1] || ""); setScreen("games"); S.gtype = _gt; var _mm = $("#main"); if (_mm) _mm.innerHTML = gamesScreenHTML(); return; }
     if ((m = h.match(/^#\/g\/(.+)$/))) { setScreen("games"); openGame(decodeURIComponent(m[1])); return; }
     closeReader(true);
@@ -1568,7 +1635,18 @@
     var em = ($("#aem") || {}).value || "", pw = ($("#apw") || {}).value || "";
     em = String(em).trim().toLowerCase();
     S.auth.err = "";
-    if (kind === "mode-in" || kind === "mode-up") { S.auth.mode = kind === "mode-up" ? "up" : "in"; setScreen("me"); return; }
+    if (kind === "mode-in" || kind === "mode-up") { S.auth.mode = kind === "mode-up" ? "up" : "in"; S.auth.err = ""; S.auth.sent = ""; setScreen("me"); return; }
+    if (kind === "forgot") { S.auth.mode = "reset"; S.auth.err = ""; S.auth.sent = ""; S.auth.resetEmail = em; setScreen("me"); return; }
+    if (kind === "do-reset") {
+      if (!/^\S+@\S+\.\S+$/.test(em)) { S.auth.err = "\u0627\u0643\u062a\u0628 \u0628\u0631\u064a\u062f \u0635\u062d\u064a\u062d"; setScreen("me"); return; }
+      S.auth.busy = true; S.auth.err = ""; S.auth.sent = ""; S.auth.resetEmail = em; setScreen("me");
+      GML.resetPassword(em).then(function (r) {
+        S.auth.busy = false;
+        if (!r.ok) { S.auth.err = r.err; setScreen("me"); return; }
+        S.auth.sent = "1"; setScreen("me");
+      });
+      return;
+    }
     if (kind === "join") {
       var nm = String(($("#anm") || {}).value || "").trim();
       if (nm.length < 2) { S.auth.err = "اكتب اسم من حرفين على الأقل"; setScreen("me"); return; }
@@ -1700,15 +1778,25 @@
       if (_gm && S.gname) _gm.innerHTML = gamePageHTML(S.gname);
       return;
     }
-    if ((t = el.closest("[data-game]"))) {
+    if ((t = el.closest("[data-modgame]"))) {
       ev.preventDefault();
-      var _mg = t.getAttribute("data-game") || "";
-      S.mall = _mg ? 0 : 1;
-      S.cat = _mg;
-      try { if (_mg) localStorage.setItem("gm_mcat", _mg); else localStorage.removeItem("gm_mcat"); } catch (e) {}
-      var mm = $("#main");
-      if (mm && S.screen === "mods") { mm.innerHTML = modsHTML(); }
-      else nav(_mg ? "#/mods/c/" + encodeURIComponent(_mg) : "#/mods");
+      var _mg = t.getAttribute("data-modgame") || "";
+      if (_mg === "__back" || _mg === "__pick" || !_mg) {
+        S.modGame = null; S.modVer = null;
+        nav("#/mods");
+      } else {
+        S.modGame = _mg; S.modVer = null;
+        try { localStorage.setItem("gm_modgame", _mg); localStorage.removeItem("gm_modver"); } catch (e) { }
+        nav("#/mods/c/" + encodeURIComponent(_mg));
+      }
+      return;
+    }
+    if ((t = el.closest("[data-modver]"))) {
+      ev.preventDefault();
+      var _mv2 = t.getAttribute("data-modver") || "";
+      S.modVer = (_mv2 === "__none") ? "" : _mv2;
+      try { localStorage.setItem("gm_modver", S.modVer); } catch (e) { }
+      nav("#/mods/v/" + encodeURIComponent(S.modGame || "") + "/" + encodeURIComponent(S.modVer));
       return;
     }
     if ((t = el.closest("[data-pcat]"))) {
