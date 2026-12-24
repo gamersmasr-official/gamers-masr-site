@@ -1645,9 +1645,8 @@
       S.mall = _mg ? 0 : 1;
       S.cat = _mg;
       try { if (_mg) localStorage.setItem("gm_mcat", _mg); else localStorage.removeItem("gm_mcat"); } catch (e) {}
-      $$(".chips [data-game]").forEach(function (b) { b.classList.toggle("on", b === t); });
-      var mg = $("#modGrid");
-      if (mg) { mg.innerHTML = modsGrid(); var _tu = document.getElementById("tuChips"); if (_tu) _tu.outerHTML = tuChipsHTML(modsVisible().filter(function (m) { return !S.cat || (m.game || "مود") === S.cat; }), S.mtu, "data-mtu"); }
+      var mm = $("#main");
+      if (mm && S.screen === "mods") { mm.innerHTML = modsHTML(); }
       else nav(_mg ? "#/mods/c/" + encodeURIComponent(_mg) : "#/mods");
       return;
     }
