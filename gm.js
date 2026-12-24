@@ -1563,6 +1563,7 @@
     if (a === "roommgr") { GMC.openRoomMgr(id); return; }
     if (a === "rec") { GMC.recStart(); return; }
     if (a === "recstop") { GMC.recStop(true); return; }
+    if (a === "recsend") { GMC.recSend(); return; }
     if (a === "reccancel") { GMC.recCancel(); return; }
     if (a === "pickimg") { GMC.pickImg(); return; }
     if (a === "imgx") { GMC.clearImg(); GMC.render(box); return; }

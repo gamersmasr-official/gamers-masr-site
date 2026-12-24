@@ -1292,3 +1292,10 @@ body.ny .nyband{display:flex}
   font-weight:700;padding:8px 2px 0;text-align:start;cursor:pointer;text-decoration:underline}
 .authok{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.8;
   background:rgba(49,209,122,.12);border:1px solid rgba(49,209,122,.35);color:#c9f7dd}
+
+/* ---- معاينة الصوت قبل الإرسال ---- */
+.cmprevbar{display:flex;align-items:center;gap:8px;padding:8px 10px;margin:6px 0;
+  border-radius:14px;border:1px solid var(--line);background:var(--card);flex-wrap:wrap}
+.cmprevbar audio{flex:1;min-width:180px;height:38px}
+.cmb .cmimg{margin-top:2px}
+.cmb audio.cmaudio{margin-top:2px}
