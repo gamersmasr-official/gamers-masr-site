@@ -12,7 +12,7 @@
     posts: [], mods: [], progs: [],
     covers: {}, mcovers: {}, thumbs: {}, ex: {}, photos: {}, theme: {}, mtu: null,
     cat: "", q: "", screen: "home", backTo: "#/home",
-    ny: false, saved: [], ready: false, loading: null, depth: 0, photos2: {}, games: {}, secs: null,
+    ny: false, saved: [], ready: false, loading: null, depth: 0, photos2: {}, games: {}, secs: null, mall: 0,
     gtype: "", catalogGames: [], roleUid: "",
     auth: { user: null, err: "", busy: false, mode: "in", ready: false, mem: null, memBusy: false },
     shown: { home: 18, mods: 40, progs: 40, games: 40 }
@@ -227,6 +227,12 @@
       S.ready = true;
       S.loading = null;
       initNY();
+      try {
+        if (window.GMCAT && GMCAT.apply) GMCAT.apply();
+        if (window.GMMODA && GMMODA.load) GMMODA.load();
+        var _h = location.hash || "#/";
+        if (/^#\/(p|m|g|prog)\//.test(_h)) nav(_h);
+      } catch (e) { }
       return true;
     });
     return S.loading;
@@ -742,7 +748,7 @@
   }
   function modsGrid() {
     var q = nz(S.q);
-    if (!S.cat && !q) return '<div class="empty">اختار اللعبة الأول عشان تظهرلك المودات.</div>';
+    if (!S.cat && !q && !S.mall) return '<div class="empty">اختار اللعبة الأول عشان تظهرلك المودات.</div>';
     var list = modsVisible().filter(function (m) {
       if (S.cat && (m.game || "مود") !== S.cat) return false;
       if (S.mtu != null && String(m.tu || "").trim() !== S.mtu) return false;
@@ -1050,9 +1056,13 @@
 
   /* ---------------- reader ---------------- */
   function readerEl() { return $("#reader"); }
+  function fixHrefs(html) {
+    return String(html || "").replace(/href="([A-Za-z0-9_-]{11})"/g, 'href="https://youtu.be/$1" target="_blank" rel="noopener"')
+      .replace(/href="(www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11})"/g, 'href="https://$1" target="_blank" rel="noopener"');
+  }
   function openReader(html, title) {
     var r = readerEl();
-    $("#rBody").innerHTML = html;
+    $("#rBody").innerHTML = fixHrefs(html);
     $("#rTitle").textContent = title || "جيمرز مصر · المجلة";
     r.hidden = false;
     r.classList.add("on");
@@ -1302,6 +1312,7 @@
     var r = h.replace(/^#\//, "").replace(/\/$/, "");
     if (r.indexOf("search") === 0) { setScreen("search", "", decodeURIComponent((r.split("/")[1] || "").replace(/\+/g, " "))); return; }
     if (["home", "games", "mods", "progs", "saved", "me", "chat", "admin"].indexOf(r) < 0) r = "home";
+    if (r === "chat" && window.GMC && GMC.resetView) { try { GMC.resetView(); } catch (e) { } }
     setScreen(r);
   }
 
@@ -1631,6 +1642,7 @@
     if ((t = el.closest("[data-game]"))) {
       ev.preventDefault();
       var _mg = t.getAttribute("data-game") || "";
+      S.mall = _mg ? 0 : 1;
       try { if (_mg) localStorage.setItem("gm_mcat", _mg); else localStorage.removeItem("gm_mcat"); } catch (e) {}
       nav(_mg ? "#/mods/c/" + encodeURIComponent(_mg) : "#/mods");
       return;

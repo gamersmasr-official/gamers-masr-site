@@ -37,7 +37,7 @@
     });
   }
 
-  function convoPath() { return S.dm ? "dms/" + S.dm : (S.room ? "rooms/" + S.room : ""); }
+  function convoPath() { return S.dm ? "dms/" + S.dm : ""; }   /* رسائل الغرف بقت في messages مع حقل room */
 
   function replyOf(m) {
     var r = m && m.replyTo;
@@ -277,9 +277,11 @@
   }
   function loadMsgs() {
     var p = convoPath();
+    var room = S.room || "";
     var last = "";
-    if (S.msgs.length) { var _l = S.msgs[S.msgs.length - 1]; last = String((_l && _l.ts) || ""); }
-    var opt = last ? { order: "ts", dir: "ASCENDING", gt: ["ts", last], lim: 20 } : { order: "ts", lim: 30 };
+    if (!room && S.msgs.length) { var _l = S.msgs[S.msgs.length - 1]; last = String((_l && _l.ts) || ""); }
+    var opt = room ? { eq: ["room", room], lim: 50 }
+      : (last ? { order: "ts", dir: "ASCENDING", gt: ["ts", last], lim: 20 } : { order: "ts", lim: 40 });
     return q("messages", opt, p).then(function (r) {
       /* لو استعلام التحديث الجزئي اترفض، ارجع لقراءة كاملة بدل ما نعرض خطأ */
       if (!r.ok && last && (r.status === 400 || r.status === 403)) {
@@ -292,7 +294,8 @@
         S.err = "تعذر تحميل الرسائل (" + r.status + ")"; if (!S.msgs.length) S.msgs = []; return;
       }
       pollFast();
-      var rows = (r.rows || []).filter(function (m) { return !isBlocked(m.uid); });
+      var rows = (r.rows || []).filter(function (m) { return !isBlocked(m.uid); })
+        .filter(function (m) { return room ? (m.room === room) : !m.room; });
       var added = 0, _u = [];
       if (last) {
         var seen = {};
@@ -385,7 +388,7 @@
     var docPath = p ? p + "/messages/" + id : "messages/" + id;
     var nm = String(nameOf(u.uid) || "عضو").slice(0, 40); if (!nm || nm.indexOf("@") >= 0) nm = "عضو";
     var writes = [{
-      update: { name: GML.dn(docPath), fields: { uid: GML.sv(u.uid), name: GML.sv(nm), text: GML.sv(text) } },
+      update: { name: GML.dn(docPath), fields: Object.assign({ uid: GML.sv(u.uid), name: GML.sv(nm), text: GML.sv(text) }, S.room ? { room: GML.sv(S.room) } : {}) },
       updateTransforms: [{ fieldPath: "ts", setToServerValue: "REQUEST_TIME" }],
       currentDocument: { exists: false }
     }];
@@ -1507,6 +1510,15 @@
   }
 
 
+  if (window.GML && GML.on) {
+    try {
+      GML.on(function () {
+        var b = document.getElementById("chatwrap");
+        if (b) { try { render(b); } catch (e) { } }
+      });
+    } catch (e) { }
+  }
+
   window.GMC = {
     S: S, render: render, loadRooms: loadRooms, loadDms: loadDms, loadMsgs: loadMsgs, send: send,
     openRoom: openRoom, openDm: openDm, openDmWith: openDmWith, back: back, startPoll: startPoll, stopPoll: stopPoll,
@@ -1519,6 +1531,7 @@
     pickImg: pickImg, onImgFile: onImgFile, openFull: openFull, clearImg: function () { S.pendingImg = ""; S.pendingImgs = []; },
     dropImg: function (i) { if (S.pendingImgs) S.pendingImgs.splice(i, 1); },
     onRoomImgFile: onRoomImgFile, backProfile: function () { S.viewUid = ""; }, uids: function () { var a = []; S.msgs.forEach(function (m) { a.push(m.uid); }); S.dms.forEach(function (d) { a.push(d.other || d.uid); }); S.members.forEach(function (m) { a.push(m.id); }); return a.filter(Boolean); },
-    inConvo: function () { return !!(S.room || S.dm || S.general); }
+    inConvo: function () { return !!(S.room || S.dm || S.general); },
+    resetView: function () { S.room = ""; S.dm = ""; S.general = false; S.passRoom = ""; S.viewUid = ""; S.msgs = []; S.err = ""; }
   };
 })();
