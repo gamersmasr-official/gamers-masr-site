@@ -540,14 +540,16 @@
       '<div class="tclip" data-xscroll><div class="trow">' + items + items + '</div></div></div>';
   }
   function elmaHTML() {
-    return '<section class="b"><div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:linear-gradient(135deg,#12203a,#1d1430)">' +
-      '<img src="' + ELMA_URL + 'logo.png" alt="" width="54" height="54" loading="lazy" style="border-radius:14px;flex:0 0 auto">' +
-      '<div style="min-width:0;flex:1">' +
-        '<div style="font-size:12px;color:#8fb0ff;font-weight:700">لعبة من إنتاج جيمرز مصر</div>' +
-        '<div style="font-size:18px;font-weight:900;margin-top:2px">اللمة — لعبة القعدة</div>' +
-        '<div style="font-size:13px;color:#a9b6cc;margin-top:3px">الميركاتو وتمريرة · موبايل واحد أو أونلاين</div>' +
+    return '<section class="b elmaSec"><div class="elmaCard">' +
+      '<div class="elmaInner">' +
+        '<img class="elmaLogo" src="' + ELMA_URL + 'logo.png" alt="" width="54" height="54" loading="lazy" decoding="async">' +
+        '<div class="elmaTxt">' +
+          '<div class="elmaKick">لعبة من إنتاج جيمرز مصر</div>' +
+          '<div class="elmaName">اللمة — لعبة القعدة</div>' +
+          '<div class="elmaSub">الميركاتو وتمريرة · موبايل واحد أو أونلاين</div>' +
+        '</div>' +
+        '<a data-go="#/elma" class="btn elmaBtn">العب</a>' +
       '</div>' +
-      '<a data-go="#/elma" class="btn" style="flex:0 0 auto;padding:9px 14px">العب</a>' +
     '</div></section>';
   }
   function elmaScreenHTML() {
@@ -562,7 +564,7 @@
   }
   function homeHTML() {
     var ps = allPosts();
-    return nybarHTML() + annHTML() + tickerHTML() + heroHTML(feed()) + elmaHTML() + chipsHTML() + latestHTML() + gamesHTML() + episodesHTML() + modsRailHTML() + progsRailHTML() + footHTML();
+    return nybarHTML() + annHTML() + tickerHTML() + elmaHTML() + heroHTML(feed()) + chipsHTML() + latestHTML() + gamesHTML() + episodesHTML() + modsRailHTML() + progsRailHTML() + footHTML();
   }
 
   /* ---------------- mods / progs / saved / me / search ---------------- */
