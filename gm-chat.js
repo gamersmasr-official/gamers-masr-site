@@ -409,16 +409,20 @@
         text: GML.sv(String(S.reply.text || "").slice(0, 120)), name: GML.sv(String(S.reply.name || "عضو").slice(0, 40))
       } } };
     }
-    if (S.dm) {
-      var us = (S.dm.split("_") || []).slice(0, 2);
-      writes.push({
-        update: { name: GML.dn("dms/" + S.dm), fields: { users: { arrayValue: { values: us.map(function (x) { return GML.sv(x); }) } } } },
+    var _dmId = S.dm ? String(S.dm) : "";
+    function afterDmDoc(res) {
+      if (!_dmId) return res;
+      var us = (_dmId.split("_") || []).slice(0, 2);
+      /* وثيقة المحادثة ميتاداتا بس — لو رفضتها القواعد الرسالة نفسها تفضل مرسلة */
+      GML.commit([{
+        update: { name: GML.dn("dms/" + _dmId), fields: { users: { arrayValue: { values: us.map(function (x) { return GML.sv(x); }) } } } },
         updateTransforms: [{ fieldPath: "upd", setToServerValue: "REQUEST_TIME" }]
-      });
+      }]).catch(function () { });
+      return res;
     }
-    return GML.commit(writes).then(function (r) {
+    return GML.commit(writes).then(afterDmDoc).then(function (r) {
       S.busy = false;
-      if (!r.ok) { S.err = "تعذر إرسال الرسالة (رمز " + r.status + ")"; return false; }
+      if (!r.ok) { S.err = "تعذر إرسال الرسالة (رمز " + r.status + ")" + (S.dm ? " — الرسائل الخاصة محتاجة تفعيل في قواعد السيرفر" : ""); return false; }
       S.reply = null;
       S.mchosen = {};
       S.pendingImg = "";
