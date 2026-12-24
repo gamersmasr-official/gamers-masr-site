@@ -975,7 +975,7 @@
     if (S.dm && _other) _t = '<button class="chatname" data-prof="' + esc(_other) + '">' + esc(nameOf(_other)) + '</button>';
     var _rimg = (S.room && roomObjGlobal(S.room) && roomObjGlobal(S.room).img) ? '<img class="chatrimg" src="' + String(roomObjGlobal(S.room).img).replace(/"/g, "&quot;") + '" alt="">' : '';
     var h = '<div class="chathead"><button class="chatback" data-chat="back" aria-label="رجوع">›</button>' + _rimg + '<b>' + _t + '</b>' +
-      (S.room && (roomMgr() || isOwnerUid()) ? '<button class="chatmgr" data-chat="roommgr" data-id="' + esc(S.room) + '" aria-label="إعدادات الغرفة" title="إعدادات الغرفة">⚙</button>' : '') + '</div>';
+      ((S.room || S.general) && (roomMgr() || isOwnerUid()) ? '<button class="chatmgr" data-chat="roommgr" data-id="' + esc(S.room || "general") + '" aria-label="إعدادات الغرفة" title="إعدادات الغرفة">⚙</button>' : '') + '</div>';
     if (S.err) h += '<div class="autherr">' + esc(S.err) + '</div>';
     h += '<div class="chatmsgs" id="chatmsgs">';
     if (!S.msgs.length) h += '<div class="empty">مفيش رسائل لسه.</div>';
@@ -1214,7 +1214,7 @@
   }
   var RPERMS = [["edit", "تعديل الاسم والصور"], ["msg", "حذف/تعديل رسائل الآخرين"], ["members", "إضافة وإزالة أعضاء"], ["lock", "قفل الكتابة/الصور/الصوت"], ["pin", "تثبيت رسالة"]];
   function openRoomMgr(rid) {
-    var r0 = roomById(rid);
+    var r0 = roomById(rid) || (rid === "general" ? { id: "general", name: "الغرفة العامة", open: true, allowText: true, allowImages: true, allowVoice: true } : null);
     if (!r0 || !canManage(r0)) return;
     closeSheet();
     var me = myUid();
