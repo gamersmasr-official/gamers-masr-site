@@ -740,6 +740,7 @@
       }).join("") : '<div class="empty">مفيش نتايج</div>') + '</div>';
     }
     if (!S.rooms.length && !S.dms.length && !fr.length) h += '<div class="empty">مفيش غرف ظاهرة للحساب ده. لو لسه عضو جديد، استنى تفعيل الشات من الإدارة.</div>';
+    h += '<div style="font-size:10px;color:#5d6a83;text-align:center;margin:14px 0 4px">نسخة البناء: ' + (window.GM_BUILD || "?") + '</div>';
     return h;
   }
 

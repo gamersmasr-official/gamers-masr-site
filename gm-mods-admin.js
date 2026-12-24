@@ -62,6 +62,7 @@
   }
   function refresh() {
     var S = GM.S;
+    if (S && S.screen === "admin") { panelPaint(); return; }
     try {
       if (S.screen === "mods" || (S.gname && S.screen === "game")) GM.nav(location.hash || "#/mods");
       else GM.nav(location.hash || "#/");
@@ -272,7 +273,52 @@
   }
 
 
-  window.GMMODA = {
+  function panelPaint() { var b = document.getElementById("adminwrap"); if (b && window.GMA) { try { GMA.render(b); } catch (e) { } } }
+  function pbtn(act, id, label, tone) {
+    return '<button data-modact="' + act + '" data-mid="' + esc2(id) + '" style="border:1px solid #26304a;background:#0f1729;color:#c9d2e3;border-radius:9px;padding:6px 9px;font:inherit;font-size:11.5px;cursor:pointer' +
+      (tone === "bad" ? ';color:#ff8f8f;border-color:rgba(255,120,120,.4)' : (tone === "on" ? ';color:#e6b95c;border-color:rgba(240,199,94,.5)' : '')) + '">' + label + '</button>';
+  }
+  function esc2(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function panel() {
+    if (!owner()) return '<div class="empty">المودات بتتعدل من حساب صاحب الموقع بس.</div>';
+    var list = (GM.S.mods || []).slice().sort(function (a, b) {
+      var pd = (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); if (pd) return pd;
+      return (a.order == null ? 1e9 : Number(a.order)) - (b.order == null ? 1e9 : Number(b.order));
+    });
+    var h = '<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 8px">' +
+      '<b style="color:#e6b95c;font-size:13.5px">المودات (' + list.length + ')</b>' + pbtn("new", "", "+ مود جديد") + '</div>';
+    if (!list.length) h += '<div class="empty">مفيش مودات لسه.</div>';
+    list.forEach(function (m) {
+      h += '<div style="display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid #16203a;flex-wrap:wrap">' +
+        (mcov(m) ? '<img src="' + esc2(mcov(m)) + '" alt="" style="width:36px;height:36px;border-radius:8px;object-fit:cover">' : '') +
+        '<div style="flex:1;min-width:110px"><b style="font-size:12.5px">' + esc2(m.title || "—") + '</b>' +
+        '<div style="font-size:11px;color:#7d8aa5;margin-top:2px">' + esc2([m.game, m.tu ? "TU " + m.tu : "", m.pinned ? "مثبت" : "", m.hidden ? "مخفي" : ""].filter(Boolean).join(" · ")) + '</div></div>' +
+        pbtn("up", m.id, "▲") + pbtn("down", m.id, "▼") +
+        pbtn("pin", m.id, m.pinned ? "إلغاء التثبيت" : "تثبيت", m.pinned ? "on" : "") +
+        pbtn("hide", m.id, m.hidden ? "إظهار" : "إخفاء", m.hidden ? "on" : "") +
+        pbtn("edit", m.id, "تعديل") + pbtn("del", m.id, "حذف", "bad") + '</div>';
+    });
+    return h;
+  }
+  function mcov(m) { try { return GM.S.mcovers[m.id] || m.cover || ""; } catch (e) { return m.cover || ""; } }
+  function panelAct(act, id) {
+    if (!owner()) { toast("التعديل من حساب صاحب الموقع بس"); return; }
+    if (act === "new") return openForm("mods", null);
+    if (act === "edit") return openForm("mods", findItem("mods", id) || {});
+    if (act === "pin" || act === "hide" || act === "del" || act === "up" || act === "down") {
+      var p = menuAction("mods", id, act);
+      if (p && p.then) p.then(function () { setTimeout(panelPaint, 600); }, function () { panelPaint(); });
+      return p;
+    }
+  }
+  document.addEventListener("click", function (ev) {
+    var t = ev.target && ev.target.closest && ev.target.closest("[data-modact]");
+    if (!t) return;
+    ev.preventDefault();
+    panelAct(t.getAttribute("data-modact"), t.getAttribute("data-mid") || "");
+  });
+
+  window.GMMODA = { panel: panel, panelAct: panelAct,
     owner: owner, load: load, saveDoc: saveDoc, setFlag: setFlag, refresh: refresh,
     addOrEdit: function (kind, mod) { return saveDoc(kind === "mods" ? "mods_ov" : "posts_ov", mod.id, mod); },
     coll: coll,

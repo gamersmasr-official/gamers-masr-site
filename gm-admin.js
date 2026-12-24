@@ -30,14 +30,16 @@
   function PM(p) { return !!(A.adm || (roleOk() && (A.role.perms || []).indexOf(p) >= 0)); }
   function secOk(i) {
     if (A.adm) return true;
+    if (i === 5) return !!A.adm;
     return [PM("approve") || PM("mute") || PM("suspend") || PM("roles"), PM("roomcreate") || PM("roomedit") || PM("roomdel") || PM("roompin") || PM("roomclose"), PM("post:*"), PM("reports"), PM("sections")][i];
   }
 
+  var OWNER_UID = "ppEZaSIqYFSHMKjey1Rd8c453ZY2";
   function loadWho() {
     var u = GML.current();
     if (!u) return Promise.resolve(false);
     return GML.fs("GET", "/admins/" + u.uid).then(function (a) {
-      A.adm = a.ok;
+      A.adm = a.ok || (u.uid === OWNER_UID);
       if (A.adm) { A.role = null; return true; }
       return GML.fs("GET", "/roles/" + u.uid).then(function (r) {
         if (r.ok && r.j && r.j.fields) {
@@ -395,7 +397,12 @@
     return '<div class="empty">الأقسام والألعاب بتتعدل من اللوحة — استنى ثانية وجرّب تاني.</div>';
   }
 
-  var SECS = ["الأعضاء", "الغرف", "المحتوى", "الإعلانات والبلاغات", "الأقسام والألعاب"];
+  function secMods() {
+    if (window.GMMODA && GMMODA.panel) { try { return GMMODA.panel(); } catch (e) { } }
+    return '<div class="empty">المودات هتظهر هنا.</div>';
+  }
+
+  var SECS = ["الأعضاء", "الغرف", "المحتوى", "الإعلانات والبلاغات", "الأقسام والألعاب", "المودات"];
   function render(mount) {
     if (!mount) return;
     if (!isStaff()) { mount.innerHTML = '<div class="empty">مفيش صلاحية.</div>'; return; }
@@ -403,7 +410,8 @@
     if (!allowed.length) { mount.innerHTML = '<div class="empty">مفيش صلاحية.</div>'; return; }
     if (allowed.map(function (x) { return x.i; }).indexOf(A.sec) < 0) A.sec = allowed[0].i;
     var h = '<div class="stats" style="margin-bottom:10px">' +
-      stat(ar(A.reqs.length), "طلب") + stat(ar(A.mem.length), "عضو") + stat(ar(A.rooms.length), "غرفة") + '</div>';
+      stat(ar(A.reqs.length), "طلب") + stat(ar(A.mem.length), "عضو") + stat(ar(A.rooms.length), "غرفة") + '</div>' +
+      '<div style="font-size:10.5px;color:#5d6a83;margin:-6px 0 8px">نسخة البناء: ' + (window.GM_BUILD || "?") + '</div>';
     h += '<div class="chips" data-xscroll>' + allowed.map(function (x) {
       return '<button data-admsec="' + x.i + '" class="' + (x.i === A.sec ? "on" : "") + '">' + x.t + '</button>';
     }).join("") + '</div>';
@@ -413,7 +421,8 @@
     else if (A.sec === 1) h += secRooms();
     else if (A.sec === 2) h += secContent();
     else if (A.sec === 3) h += secReports();
-    else h += secSections();
+    else if (A.sec === 4) h += secSections();
+    else h += secMods();
     mount.innerHTML = h;
   }
 
