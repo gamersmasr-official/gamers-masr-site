@@ -21,6 +21,7 @@
 
   var CLEAN = { botpmwvhh7ik: 1, botpmwvhmztc: 1, botpmwvhn1nf: 1, botpmwvhn2x6: 1, botpmwzovs3e33: 1 };
   var SCREENS = [["home", "الرئيسية"], ["games", "ألعاب"], ["mods", "المودات"], ["progs", "البرامج"], ["chat", "الشات"], ["me", "حسابي"]];
+  var ELMA_URL = "https://gamersmasr-official.github.io/gamers-masr-app/elma/";
 
   /* ---------------- helpers ---------------- */
   function $(s, r) { return (r || document).querySelector(s); }
@@ -538,9 +539,30 @@
     return '<div class="ticker"><span class="tlabel">عاجل</span>' +
       '<div class="tclip" data-xscroll><div class="trow">' + items + items + '</div></div></div>';
   }
+  function elmaHTML() {
+    return '<section class="b"><div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:linear-gradient(135deg,#12203a,#1d1430)">' +
+      '<img src="' + ELMA_URL + 'logo.png" alt="" width="54" height="54" loading="lazy" style="border-radius:14px;flex:0 0 auto">' +
+      '<div style="min-width:0;flex:1">' +
+        '<div style="font-size:12px;color:#8fb0ff;font-weight:700">لعبة من إنتاج جيمرز مصر</div>' +
+        '<div style="font-size:18px;font-weight:900;margin-top:2px">اللمة — لعبة القعدة</div>' +
+        '<div style="font-size:13px;color:#a9b6cc;margin-top:3px">الميركاتو وتمريرة · موبايل واحد أو أونلاين</div>' +
+      '</div>' +
+      '<a data-go="#/elma" class="btn" style="flex:0 0 auto;padding:9px 14px">العب</a>' +
+    '</div></section>';
+  }
+  function elmaScreenHTML() {
+    return '<section class="b" style="padding:6px 6px 0">' +
+      '<div style="display:flex;align-items:center;gap:10px;padding:4px 2px 8px">' +
+      '<button class="chatback" data-go="#/home" aria-label="رجوع">›</button>' +
+      '<b>اللمة</b>' +
+      '<a href="' + ELMA_URL + '" target="_blank" rel="noopener" style="margin-inline-start:auto;font-size:13px;color:#9fb0c9">فتح في تاب جديد ↗</a>' +
+      '</div>' +
+      '<iframe src="' + ELMA_URL + '" title="اللمة — الميركاتو وتمريرة" allow="autoplay; fullscreen; clipboard-write" style="width:100%;height:calc(100vh - 190px);min-height:520px;border:0;border-radius:14px;background:#090f1d;display:block"></iframe>' +
+      '</section>';
+  }
   function homeHTML() {
     var ps = allPosts();
-    return nybarHTML() + annHTML() + tickerHTML() + heroHTML(feed()) + chipsHTML() + latestHTML() + gamesHTML() + episodesHTML() + modsRailHTML() + progsRailHTML() + footHTML();
+    return nybarHTML() + annHTML() + tickerHTML() + heroHTML(feed()) + elmaHTML() + chipsHTML() + latestHTML() + gamesHTML() + episodesHTML() + modsRailHTML() + progsRailHTML() + footHTML();
   }
 
   /* ---------------- mods / progs / saved / me / search ---------------- */
@@ -1252,6 +1274,7 @@
     else if (r === "saved") { m.innerHTML = savedHTML(); }
     else if (r === "chat") { m.innerHTML = '<section class="b" id="chatwrap"></section>'; chatMount(); }
     else if (r === "admin") { m.innerHTML = '<section class="b" id="adminwrap"></section>'; adminMount(); }
+    else if (r === "elma") { m.innerHTML = elmaScreenHTML(); }
     else if (r === "search") m.innerHTML = searchHTML();
     else { S.screen = "home"; m.innerHTML = homeHTML(); }
     renderTabs();
@@ -1329,7 +1352,7 @@
     if (h === "#/admin/role") { setScreen("roleedit"); return; }
     var r = h.replace(/^#\//, "").replace(/\/$/, "");
     if (r.indexOf("search") === 0) { setScreen("search", "", decodeURIComponent((r.split("/")[1] || "").replace(/\+/g, " "))); return; }
-    if (["home", "games", "mods", "progs", "saved", "me", "chat", "admin"].indexOf(r) < 0) r = "home";
+    if (["home", "games", "mods", "progs", "saved", "me", "chat", "admin", "elma"].indexOf(r) < 0) r = "home";
     if (r === "chat" && window.GMC && GMC.resetView) { try { GMC.resetView(); } catch (e) { } }
     setScreen(r);
   }
