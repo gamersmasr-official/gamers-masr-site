@@ -1709,11 +1709,14 @@
     if (el.id === "saveRole" || el.closest("#saveRole")) { ev.preventDefault(); saveRoleNow(); return; }
     if (el.id === "delRoleBtn" || el.closest("#delRoleBtn")) { ev.preventDefault(); delRoleNow(); return; }
     if ((t = el.closest("[data-av]"))) {
-      ev.preventDefault();
       var avk = t.getAttribute("data-av");
-      if (avk === "pick") { var fi = document.getElementById("avFile"); if (fi) fi.click(); }
-      else if (avk === "del") { delAvatar(); }
-      return;
+      if (avk === "pick" || avk === "del") {
+        ev.preventDefault();
+        if (avk === "pick") { var fi = document.getElementById("avFile"); if (fi) fi.click(); }
+        else { delAvatar(); }
+        return;
+      }
+      /* أفاتار عضو مش أزرار اختيار/حذف الصورة — نسيبه يكمل لحد data-prof تحت */
     }
     if ((t = el.closest("[data-admsec]"))) { ev.preventDefault(); GMA.sec(+t.getAttribute("data-admsec")); GMA.render($("#adminwrap")); return; }
     if ((t = el.closest("[data-adm]"))) { ev.preventDefault(); adminAct(t); return; }
