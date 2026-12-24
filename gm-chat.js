@@ -385,6 +385,13 @@
       if (_r && _r.allowImages === false && !roomMgr() && S.pendingImg) { S.err = "الصور مقفولة في الغرفة دي"; return Promise.resolve(false); }
     }
     S.busy = true;
+    /* الرد في الخاص بيتبعت جوه النص (قاعدة dms بتسمح بـ uid/name/text/ts بس) */
+    if (S.dm && S.reply && S.reply.id) {
+      var _qn = String(S.reply.name || "عضو").replace(/\s+/g, " ").slice(0, 30);
+      var _qt = String(S.reply.text || "").replace(/\s+/g, " ").slice(0, 80);
+      var _pre = "\u21aa " + _qn + ": " + _qt;
+      text = (_pre + (text ? "\n" + text : "")).slice(0, msgLimit());
+    }
     var id = newId(), p = convoPath();
     var docPath = p ? p + "/messages/" + id : "messages/" + id;
     var nm = String(nameOf(u.uid) || "عضو").slice(0, 40); if (!nm || nm.indexOf("@") >= 0) nm = "عضو";
@@ -412,7 +419,7 @@
     if (_mn.length) {
       _mw.update.fields.mentions = { arrayValue: { values: _mn.map(function (x) { return GML.sv(x); }) } };
     }
-    if (S.reply && S.reply.id) {
+    if (S.reply && S.reply.id && !S.dm) {
       _mw.update.fields.replyTo = { mapValue: { fields: {
         id: GML.sv(S.reply.id), uid: GML.sv(S.reply.uid || ""),
         text: GML.sv(String(S.reply.text || "").slice(0, 120)), name: GML.sv(String(S.reply.name || "عضو").slice(0, 40))
@@ -429,8 +436,8 @@
       }]).catch(function () { });
       return res;
     }
-    if (S.dm && (_mw.update.fields.img || _mw.update.fields.imgs || _mw.update.fields.mentions || _mw.update.fields.replyTo)) {
-      S.busy = false; S.err = "الصور والردود مش متاحة في الرسايل الخاصة"; return Promise.resolve(false);
+    if (S.dm && (_mw.update.fields.img || _mw.update.fields.imgs || _mw.update.fields.mentions)) {
+      S.busy = false; S.err = "الصور والمنشن مش متاحة في الرسايل الخاصة"; return Promise.resolve(false);
     }
     return GML.commit(writes).then(afterDmDoc).then(function (r) {
       S.busy = false;
@@ -886,7 +893,7 @@
     if (r.by && r.by === m.uid) return true;
     return adminPerms(r, m.uid).length > 0;
   }
-  function msgLimit() { return roomMgr() ? 4000 : 1000; }
+  function msgLimit() { return 500; }   /* القواعد بترفض أي نص أكبر من ٥٠٠ حرف (msgOk) */
   function avOf(uid, sz) {
     return (window.GM && GM.avHTML) ? GM.avHTML(uid, nameOf(uid), sz) : "";
   }
@@ -913,6 +920,14 @@
     for (var k = 0; k < els.length; k++) AVO.observe(els[k]);
   }
   function renderText(m) {
+    var _raw = String(m.text || "");
+    if (_raw.indexOf("\u21aa ") === 0) {
+      var _i = _raw.indexOf("\n");
+      var _q = _i >= 0 ? _raw.slice(0, _i) : _raw;
+      var _rest = _i >= 0 ? _raw.slice(_i + 1) : "";
+      return '<div class="dmq" style="border-inline-start:3px solid #e6b95c;padding:2px 8px;margin:0 0 5px;color:#aab6cc;font-size:12.5px;background:rgba(230,185,92,.07);border-radius:6px">' +
+        linkify(esc(_q)) + '</div>' + (_rest ? renderText({ text: _rest }) : "");
+    }
     var t = esc(m.text || "");
     var ms = m.mentions || [];
     if (!ms || !ms.length) return linkify(t);
