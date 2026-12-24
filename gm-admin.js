@@ -30,7 +30,7 @@
   function PM(p) { return !!(A.adm || (roleOk() && (A.role.perms || []).indexOf(p) >= 0)); }
   function secOk(i) {
     if (A.adm) return true;
-    if (i === 5) return !!A.adm;
+    if (i === 5 || i === 6) return !!A.adm;
     return [PM("approve") || PM("mute") || PM("suspend") || PM("roles"), PM("roomcreate") || PM("roomedit") || PM("roomdel") || PM("roompin") || PM("roomclose"), PM("post:*"), PM("reports"), PM("sections")][i];
   }
 
@@ -405,7 +405,12 @@
     return '<div class="empty">المودات هتظهر هنا.</div>';
   }
 
-  var SECS = ["الأعضاء", "الغرف", "المحتوى", "الإعلانات والبلاغات", "الأقسام والألعاب", "المودات"];
+  function secProgs() {
+    if (window.GMCAT && GMCAT.progPanel) { try { return GMCAT.progPanel(); } catch (e) { } }
+    return '<div class="empty">البرامج هتظهر هنا.</div>';
+  }
+
+  var SECS = ["الأعضاء", "الغرف", "المحتوى", "الإعلانات والبلاغات", "الأقسام والألعاب", "المودات", "البرامج"];
   function render(mount) {
     if (!mount) return;
     if (!isStaff()) { mount.innerHTML = '<div class="empty">مفيش صلاحية.</div>'; return; }
@@ -425,7 +430,8 @@
     else if (A.sec === 2) h += secContent();
     else if (A.sec === 3) h += secReports();
     else if (A.sec === 4) h += secSections();
-    else h += secMods();
+    else if (A.sec === 5) h += secMods();
+    else h += secProgs();
     mount.innerHTML = h;
   }
 

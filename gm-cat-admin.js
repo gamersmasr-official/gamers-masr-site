@@ -7,9 +7,9 @@
   var OWNER = "ppEZaSIqYFSHMKjey1Rd8c453ZY2";
   var COLLS = ["posts_ov", "mods_ov"];
   var WRITE_COLL = "posts_ov";
-  var OV = { games: {}, secs: {}, ann: {} };
+  var OV = { games: {}, secs: {}, ann: {}, progs: {} };
   var LOADED = false, BUSY = false, ERR = "", NOTE = "";
-  var QG = "", SHOWG = 24, GT = "game";
+  var QG = "", SHOWG = 24, GT = "game", PQ = "";
 
   function G() { return window.GM; }
   function St() { var g = G(); return g && g.S; }
@@ -55,16 +55,17 @@
     });
     return Promise.all(jobs).then(function (all) {
       BUSY = false;
-      var g = {}, s = {}, ann = {}, n = 0;
+      var g = {}, s = {}, ann = {}, pr = {}, n = 0;
       all.forEach(function (docs) {
         docs.forEach(function (d) {
           n++;
           if (d.kind === "game") g[d.id] = d;
           else if (d.kind === "section") s[d.id] = d;
           else if (d.kind === "announce") ann[d.id] = d;
+          else if (d.kind === "prog") pr[d.id] = d;
         });
       });
-      OV.games = g; OV.secs = s; OV.ann = ann; LOADED = true; ERR = "";
+      OV.games = g; OV.secs = s; OV.ann = ann; OV.progs = pr; LOADED = true; ERR = "";
       if (!n && !(GM && GM.S && GM.S.auth && GM.S.auth.user)) ERR = "";
       apply(); refresh();
     }).catch(function () { BUSY = false; });
@@ -153,7 +154,40 @@
     out.sort(function (a, b) { return a._ord - b._ord; });
     s.ann = out;
   }
-  function apply() { try { mergeGames(); mergeSecs(); mergeAnn(); } catch (e) { } }
+  function mergeProgs() {
+    var s = St(); if (!s) return;
+    var stat = s.progs || [];
+    var byKey = {};
+    Object.keys(OV.progs).forEach(function (id) { var d = OV.progs[id]; if (d.k) byKey[d.k] = d; });
+    var out = [], used = {};
+    stat.forEach(function (g, i) {
+      var k = g._k || gkey(g.name || "");
+      var d = byKey[k];
+      var it = {}; Object.keys(g).forEach(function (f) { it[f] = g[f]; });
+      it._k = k; it._ord = (g._ord != null ? g._ord : i);
+      if (d) {
+        used[k] = 1; it._coll = d._coll;
+        if (d.deleted) return;
+        ["name", "nameAr", "cover", "category", "desc", "url", "developer", "price", "size"].forEach(function (f) {
+          if (d[f] != null && d[f] !== "") it[f] = d[f];
+        });
+        it.hidden = !!d.hidden;
+        if (d.order != null && d.order !== "") it._ord = Number(d.order);
+        it._ov = true;
+      }
+      out.push(it);
+    });
+    Object.keys(byKey).forEach(function (k) {
+      var d = byKey[k];
+      if (used[k] || d.deleted || !d.name) return;
+      out.push({ _k: k, _ord: (d.order != null && d.order !== "") ? Number(d.order) : -1, _new: true, _ov: true, _coll: d._coll,
+        name: d.name || "", nameAr: d.nameAr || "", cover: d.cover || "", category: d.category || "", desc: d.desc || "",
+        url: d.url || "", developer: d.developer || "", price: d.price || "", size: d.size || "", hidden: !!d.hidden });
+    });
+    out.sort(function (a, b) { return a._ord - b._ord; });
+    s.progs = out;
+  }
+  function apply() { try { mergeGames(); mergeSecs(); mergeAnn(); mergeProgs(); } catch (e) { } }
   function refresh() {
     var s = St();
     if (s && s.screen === "admin") return;
@@ -440,6 +474,24 @@
     if (!owner()) { toast("التعديل من حساب صاحب الموقع بس"); return; }
     if (a === "gtype") { GT = k || "game"; paint(); return; }
     if (a === "newann") return openAnn(null);
+    if (a === "newprog") return openProg(null);
+    if (a === "editprog") { var _pg = (((St() || {}).progs) || []).filter(function (x) { return x._k === k; })[0]; if (_pg) return openProg(_pg); return; }
+    if (a === "upprog" || a === "downprog") {
+      var _pl = (((St() || {}).progs) || []), _pi = -1;
+      _pl.forEach(function (x, j) { if (x._k === k) _pi = j; });
+      var _pj = _pi + (a === "upprog" ? -1 : 1);
+      if (_pi < 0 || _pj < 0 || _pj >= _pl.length) return;
+      var _pa = _pl[_pi], _pb = _pl[_pj], _oa = _pa._ord, _ob = _pb._ord;
+      if (_oa === _ob) _ob = _oa + (a === "upprog" ? -1 : 1);
+      var _w1 = saveDoc(docId("cp_", _pa._k), progDoc({ k: _pa._k, name: _pa.name, nameAr: _pa.nameAr, cover: _pa.cover, category: _pa.category, desc: _pa.desc, url: _pa.url, developer: _pa.developer, price: _pa.price, size: _pa.size, order: _ob, hidden: !!_pa.hidden }));
+      var _w2 = saveDoc(docId("cp_", _pb._k), progDoc({ k: _pb._k, name: _pb.name, nameAr: _pb.nameAr, cover: _pb.cover, category: _pb.category, desc: _pb.desc, url: _pb.url, developer: _pb.developer, price: _pb.price, size: _pb.size, order: _oa, hidden: !!_pb.hidden }));
+      return Promise.all([_w1, _w2]).then(function (rs) { if (rs[0] && rs[0].ok && rs[1] && rs[1].ok) after("اتظبط الترتيب"); else toast("مش قادر أحفظ الترتيب"); });
+    }
+    if (a === "hideprog") { var _ph = (((St() || {}).progs) || []).filter(function (x) { return x._k === k; })[0]; if (!_ph) return;
+      return saveDoc(docId("cp_", k), progDoc({ k: k, name: _ph.name, nameAr: _ph.nameAr, cover: _ph.cover, category: _ph.category, desc: _ph.desc, url: _ph.url, developer: _ph.developer, price: _ph.price, size: _ph.size, order: _ph._ord, hidden: !_ph.hidden }))
+        .then(function (r) { if (r && r.ok) after(_ph.hidden ? "بقى ظاهر" : "اتخفي"); else toast("مش قادر أحفظ"); }); }
+    if (a === "delprog") { if (!confirm("حذف البرنامج من القايمة؟")) return;
+      return delDoc(docId("cp_", k)).then(function (r) { if (r && r.ok) after("البرنامج اتشال"); else toast("مش قادر أحذف"); }); }
     if (a === "editann") { var _a = (((St() || {}).ann) || []).filter(function (x) { return x.id === k; })[0]; if (_a) return openAnn(_a); return; }
     if (a === "toggleann") {
       var _t = (((St() || {}).ann) || []).filter(function (x) { return x.id === k; })[0];
@@ -496,6 +548,10 @@
     ev.preventDefault();
     act(t.getAttribute("data-catact"), t.getAttribute("data-cid") || "");
   });
+  document.addEventListener("change", function (ev) {
+    if (!ev.target || ev.target.id !== "catpq") return;
+    PQ = ev.target.value; paint();
+  });
   document.addEventListener("input", function (ev) {
     if (!ev.target || ev.target.id !== "catgq") return;
     QG = ev.target.value;
@@ -542,6 +598,86 @@
     };
   }
 
-  window.GMCAT = { annPanel: annPanel, load: load, render: render, apply: apply, openGame: openGame, openSec: openSec, owner: owner, OV: OV };
+  function progDoc(o) {
+    return { kind: "prog", k: o.k || gkey(o.name), name: o.name || "", nameAr: o.nameAr || "", cover: o.cover || "",
+      category: o.category || "", desc: o.desc || "", url: o.url || "", developer: o.developer || "",
+      price: o.price || "", size: o.size || "", order: (o.order == null || o.order === "") ? 0 : Number(o.order),
+      hidden: !!o.hidden, deleted: !!o.deleted, updatedAt: new Date().toISOString() };
+  }
+  function progPanel() {
+    if (!owner()) return '<div class="empty">البرامج بتتعدل من حساب صاحب الموقع بس.</div>';
+    var list = (St() && St().progs) || [];
+    var q = String(PQ || "").trim().toLowerCase();
+    var shown = list.filter(function (g) { return !q || (String(g.name) + " " + String(g.nameAr || "") + " " + String(g.category || "")).toLowerCase().indexOf(q) >= 0; });
+    var h = '<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 8px">' +
+      '<b style="color:#e6b95c;font-size:13.5px">البرامج (' + shown.length + ')</b>' + btn("newprog", "", "+ برنامج جديد") + '</div>' +
+      '<div class="searchbox" style="margin:6px 0"><input id="catpq" type="search" placeholder="دوّر على برنامج…" value="' + esc(PQ) + '"></div>';
+    if (!shown.length) h += '<div class="empty">مفيش نتايج.</div>';
+    shown.slice(0, 30).forEach(function (g) {
+      var k = g._k;
+      h += row((g.cover ? '<img src="' + esc(g.cover) + '" alt="" style="width:38px;height:38px;border-radius:9px;object-fit:cover">' : '') +
+        '<div style="flex:1;min-width:110px"><b style="font-size:12.5px">' + esc(g.nameAr || g.name) + '</b>' +
+        '<div style="font-size:11px;color:#7d8aa5;margin-top:2px">' + esc([g.name, g.category].filter(Boolean).join(" · ")) + (g.hidden ? ' · <span style="color:#ff9c9c">مخفي</span>' : '') + '</div></div>' +
+        btn("upprog", k, "▲") + btn("downprog", k, "▼") +
+        btn("hideprog", k, g.hidden ? "إظهار" : "إخفاء", g.hidden ? "on" : "") +
+        btn("editprog", k, "تعديل") + btn("delprog", k, "حذف", "bad"));
+    });
+    if (shown.length > 30) h += '<div style="font-size:11px;color:#7d8aa5;margin-top:8px">باقي ' + (shown.length - 30) + ' — استخدم البحث.</div>';
+    return h;
+  }
+  function openProg(g) {
+    var o = g || { name: "", nameAr: "", category: "", desc: "", url: "", developer: "", price: "", size: "", cover: "", _ord: 0, hidden: false };
+    var html = '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#e6b95c">' + (g ? "تعديل برنامج" : "برنامج جديد") + '</b>' +
+      '<button id="catClose" style="background:none;border:0;color:#9aa6bd;font-size:20px;cursor:pointer">×</button></div>' +
+      inp("cpName", "الاسم", o.name, "VLC") +
+      inp("cpAr", "الاسم العربي (اختياري)", o.nameAr, "في إل سي") +
+      inp("cpCat", "القسم", o.category, "برامج / ويندوز / حماية") +
+      inp("cpUrl", "لينك التحميل أو الموقع", o.url, "https://") +
+      inp("cpDev", "المطوّر", o.developer, "VideoLAN") +
+      inp("cpPrice", "السعر", o.price, "مجاني") +
+      inp("cpSize", "الحجم", o.size, "40 MB") +
+      area("cpDesc", "الوصف", o.desc, "سطرين عن البرنامج") +
+      inp("cpOrd", "الترتيب (الأصغر الأول)", o._ord != null ? o._ord : (o.order || 0), "0", "number") +
+      lab("الكوفر (صورة)") + '<input id="cpFile" type="file" accept="image/*" style="margin-top:6px;font-size:12px">' +
+      '<div id="cpPrev" style="margin-top:8px">' + (o.cover ? '<img src="' + esc(o.cover) + '" style="width:100%;max-height:150px;object-fit:cover;border-radius:12px">' : '') + '</div>' +
+      '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:#c9d2e3"><input id="cpHide" type="checkbox"' + (o.hidden ? " checked" : "") + '> مخفي عن الزوار</label>' +
+      '<div id="cpNote" style="font-size:11.5px;color:#7d8aa5;margin-top:8px"></div>' +
+      '<button id="cpSave" class="btn" style="width:100%;margin-top:14px;position:sticky;bottom:4px;z-index:3;box-shadow:0 -10px 20px rgba(4,6,12,.85)">حفظ البرنامج</button>';
+    var d = sheet(html);
+    var cover = o.cover || "";
+    d.querySelector("#catClose").onclick = closeSheet;
+    d.querySelector("#cpFile").onchange = function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      var img = new Image(), fr = new FileReader();
+      fr.onload = function () { img.onload = function () {
+        var c = document.createElement("canvas"), w = img.width, h = img.height, mx = 800;
+        if (w > mx) { h = Math.round(h * mx / w); w = mx; }
+        c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        cover = c.toDataURL("image/webp", 0.72);
+        d.querySelector("#cpPrev").innerHTML = '<img src="' + cover + '" style="width:100%;max-height:150px;object-fit:cover;border-radius:12px">';
+        d.querySelector("#cpNote").textContent = "الكوفر جاهز · " + Math.round(cover.length / 1024) + "KB";
+      }; img.src = fr.result; };
+      fr.readAsDataURL(f);
+    };
+    d.querySelector("#cpSave").onclick = function () {
+      var o2 = { k: o._k || gkey(d.querySelector("#cpName").value), name: d.querySelector("#cpName").value.trim(),
+        nameAr: d.querySelector("#cpAr").value.trim(), category: d.querySelector("#cpCat").value.trim(),
+        url: d.querySelector("#cpUrl").value.trim(), developer: d.querySelector("#cpDev").value.trim(),
+        price: d.querySelector("#cpPrice").value.trim(), size: d.querySelector("#cpSize").value.trim(),
+        desc: d.querySelector("#cpDesc").value, order: d.querySelector("#cpOrd").value,
+        hidden: d.querySelector("#cpHide").checked, cover: cover };
+      if (!o2.name) { d.querySelector("#cpNote").textContent = "اكتب اسم البرنامج"; return; }
+      if (o2.url && !/^https?:\/\//i.test(o2.url)) { d.querySelector("#cpNote").textContent = "اللينك لازم يبدأ بـ http"; return; }
+      if (o2.cover.length > 700000) { d.querySelector("#cpNote").textContent = "الكوفر كبير — جرّب صورة أصغر"; return; }
+      d.querySelector("#cpNote").textContent = "بيتحفظ…";
+      saveDoc(docId("cp_", o2.k), progDoc(o2)).then(function (r) {
+        if (r && r.ok) { closeSheet(); after("البرنامج اتحفظ"); }
+        else d.querySelector("#cpNote").textContent = "مش قادر أحفظ (رمز " + ((r && r.status) || "?") + ")";
+      });
+    };
+  }
+
+  window.GMCAT = { progPanel: progPanel, openProg: openProg, load: load, render: render, apply: apply, openGame: openGame, openSec: openSec, owner: owner, OV: OV };
   setTimeout(function () { try { load(); } catch (e) { } }, 1500);
 })();

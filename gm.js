@@ -316,10 +316,14 @@
 
   function progCard(g) {
     var nm = g.name || g.title || "";
+    var _lbl = g.nameAr || nm;
+    var _ico = g.cover
+      ? '<span class="pico" style="padding:0;overflow:hidden;background:#141a24"><img src="' + E(g.cover) + '" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block"></span>'
+      : '<span class="pico">' + E(String(nm).slice(0, 2)) + '</span>';
     return '<article class="pcard">' +
       '<a class="cardlink" href="#/prog/' + encodeURIComponent(nm) + '" style="display:flex;gap:11px;min-width:0;width:100%">' +
-      '<span class="pico">' + E(String(nm).slice(0, 2)) + '</span>' +
-      '<span class="pbody"><h3>' + E(nm) + '</h3>' +
+      _ico +
+      '<span class="pbody"><h3>' + E(_lbl) + '</h3>' +
       (g.desc ? '<span class="pdesc" style="display:-webkit-box">' + E(dek(g.desc, 110)) + '</span>' : '') +
       '<span class="pmeta">' + E([g.developer, g.category].filter(Boolean).join(" · ")) + '</span></span>' +
       '</a></article>';
