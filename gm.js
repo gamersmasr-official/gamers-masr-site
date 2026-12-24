@@ -540,7 +540,7 @@
       '<div class="tclip" data-xscroll><div class="trow">' + items + items + '</div></div></div>';
   }
   function elmaHTML() {
-    return '<section class="b elmaSec"><div class="elmaCard">' +
+    return '<section class="b elmaWrap"><div class="elmaCard">' +
       '<div class="elmaInner">' +
         '<img class="elmaLogo" src="' + ELMA_URL + 'logo.png" alt="" width="54" height="54" loading="lazy" decoding="async">' +
         '<div class="elmaTxt">' +
@@ -553,14 +553,32 @@
     '</div></section>';
   }
   function elmaScreenHTML() {
-    return '<section class="b" style="padding:6px 6px 0">' +
-      '<div style="display:flex;align-items:center;gap:10px;padding:4px 2px 8px">' +
+    return '<section class="b elmaSec">' +
+      '<div class="elmabar">' +
       '<button class="chatback" data-go="#/home" aria-label="رجوع">›</button>' +
-      '<b>اللمة</b>' +
-      '<a href="' + ELMA_URL + '" target="_blank" rel="noopener" style="margin-inline-start:auto;font-size:13px;color:#9fb0c9">فتح في تاب جديد ↗</a>' +
+      '<b class="elmatitle">اللمة</b>' +
+      '<a class="elmalink" href="' + ELMA_URL + '" target="_blank" rel="noopener">فتح في تاب جديد ↗</a>' +
       '</div>' +
-      '<iframe src="' + ELMA_URL + '" title="اللمة — الميركاتو وتمريرة" allow="autoplay; fullscreen; clipboard-write" style="width:100%;height:calc(100vh - 190px);min-height:520px;border:0;border-radius:14px;background:#090f1d;display:block"></iframe>' +
+      '<iframe id="elmaFrame" src="' + ELMA_URL + '" title="اللمة"></iframe>' +
       '</section>';
+  }
+  function elmaMount() {
+    var f = document.getElementById("elmaFrame");
+    if (!f) return;
+    function fit() {
+      try {
+        var d = f.contentDocument;
+        if (!d || !d.head) return;
+        if (d.getElementById("gmEmbedCss")) return;
+        var st = d.createElement("style");
+        st.id = "gmEmbedCss";
+        st.textContent = "#gmback,#gmhome{display:none!important}" +
+          ".fhome{justify-content:flex-start!important;padding-top:calc(env(safe-area-inset-top,0px) + 26px)!important}";
+        d.head.appendChild(st);
+      } catch (e) { }
+    }
+    f.addEventListener("load", fit);
+    fit();
   }
   function homeHTML() {
     var ps = allPosts();
@@ -1276,7 +1294,7 @@
     else if (r === "saved") { m.innerHTML = savedHTML(); }
     else if (r === "chat") { m.innerHTML = '<section class="b" id="chatwrap"></section>'; chatMount(); }
     else if (r === "admin") { m.innerHTML = '<section class="b" id="adminwrap"></section>'; adminMount(); }
-    else if (r === "elma") { m.innerHTML = elmaScreenHTML(); }
+    else if (r === "elma") { m.innerHTML = elmaScreenHTML(); elmaMount(); }
     else if (r === "search") m.innerHTML = searchHTML();
     else { S.screen = "home"; m.innerHTML = homeHTML(); }
     renderTabs();

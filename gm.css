@@ -1224,7 +1224,7 @@ body.ny .nyband{display:flex}
 .chathead .chatmgr{font-size:16px;line-height:1;padding:6px 10px;border-radius:10px}
 
 /* ---- elma card ---- */
-.elmaSec{padding:0 0 10px}
+.elmaWrap{padding:0 0 10px}
 .elmaCard{position:relative;overflow:hidden;border-radius:16px;
   border:1px solid rgba(122,152,255,.30);
   background:linear-gradient(135deg,#12203a,#1d1430);
@@ -1254,3 +1254,14 @@ body.ny .nyband{display:flex}
   .elmaCard,.elmaCard::before,.elmaCard::after,.elmaInner{animation:none!important}
   .elmaCard::after{display:none}
 }
+
+/* elma screen: full-bleed overlay above chrome and dock */
+.elmaSec{position:fixed;inset:0;z-index:90;background:#090f1d;display:flex;flex-direction:column;
+  margin:0;padding:0;max-width:none;border-radius:0}
+.elmabar{flex:none;display:flex;align-items:center;gap:10px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px;
+  background:linear-gradient(#0b1220,#090f1d);border-bottom:1px solid rgba(255,255,255,.08)}
+.elmatitle{font-size:15px;color:#fff}
+.elmaback{flex:0 0 auto}
+.elmalink{margin-inline-start:auto;font-size:12.5px;color:#9fb0c9;white-space:nowrap;text-decoration:none}
+.elmaSec iframe{flex:1;width:100%;border:0;display:block;min-height:0;background:#090f1d}
