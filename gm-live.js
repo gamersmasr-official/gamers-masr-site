@@ -188,12 +188,16 @@
         return firebase.messaging().getToken({ vapidKey: VAPID, serviceWorkerRegistration: reg }).then(function (tok) {
           if (!tok) return { ok: false, err: "تعذر إنشاء رمز الإشعارات" };
           var pf = /iPhone|iPad|iPod/.test(navigator.userAgent) ? "ios" : (/Android/.test(navigator.userAgent) ? "android" : "web");
-          return fs("PATCH", "/pushTokens/" + user.uid, {
-            fields: {
-              uid: sv(user.uid), token: sv(tok), ua: sv(navigator.userAgent.slice(0, 190)),
-              platform: sv(pf), enabled: bv(true), createdAt: { timestampValue: new Date().toISOString() }
-            }
-          }).then(function (r) {
+          return commit([{
+            update: {
+              name: dn("pushTokens/" + user.uid),
+              fields: {
+                uid: sv(user.uid), token: sv(tok), ua: sv(navigator.userAgent.slice(0, 190)),
+                platform: sv(pf), enabled: bv(true)
+              }
+            },
+            updateTransforms: [{ fieldPath: "createdAt", setToServerValue: "REQUEST_TIME" }]
+          }]).then(function (r) {
             if (!r.ok) return { ok: false, err: "تعذر الحفظ (رمز " + r.status + ")" };
             try { localStorage.setItem("gm-notif", "1"); } catch (e) { }
             return { ok: true, on: true };

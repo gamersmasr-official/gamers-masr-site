@@ -625,13 +625,36 @@
     if (shown.length > 30) h += '<div style="font-size:11px;color:#7d8aa5;margin-top:8px">باقي ' + (shown.length - 30) + ' — استخدم البحث.</div>';
     return h;
   }
+  /* أقسام البرامج: بتتاخد من الأقسام الموجودة فعلًا في التطبيق */
+  var PROG_CATS = ["أساسيات", "برامج ألعاب", "جرافيك ومونتاج", "حماية وأمان", "داونلود مانجر", "صيانة وتنضيف", "ويندوز"];
+  function progCats() {
+    var out = PROG_CATS.slice();
+    try {
+      var st = St() || {};
+      ((st.progs) || []).forEach(function (g) {
+        var c = String((g && g.category) || "").trim();
+        if (c && out.indexOf(c) < 0) out.push(c);
+      });
+    } catch (e) { }
+    return out;
+  }
+  function catSelectHTML(cur) {
+    var cats = progCats();
+    var c0 = String(cur || "").trim();
+    if (c0 && cats.indexOf(c0) < 0) cats.push(c0);
+    var opts = cats.map(function (c) {
+      return '<option value="' + esc(c) + '"' + (c === c0 ? " selected" : "") + '>' + esc(c) + '</option>';
+    }).join("");
+    if (!c0) opts = '<option value="" selected>اختر القسم…</option>' + opts;
+    return lab("القسم") + '<select id="cpCat" style="width:100%;margin-top:5px;height:40px;border-radius:10px;border:1px solid #26304a;background:#0a0c12;color:#fff;font:inherit;padding:0 10px">' + opts + '</select>';
+  }
   function openProg(g) {
     var o = g || { name: "", nameAr: "", category: "", desc: "", url: "", developer: "", price: "", size: "", cover: "", _ord: 0, hidden: false };
     var html = '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#e6b95c">' + (g ? "تعديل برنامج" : "برنامج جديد") + '</b>' +
       '<button id="catClose" style="background:none;border:0;color:#9aa6bd;font-size:20px;cursor:pointer">×</button></div>' +
       inp("cpName", "الاسم", o.name, "VLC") +
       inp("cpAr", "الاسم العربي (اختياري)", o.nameAr, "في إل سي") +
-      inp("cpCat", "القسم", o.category, "برامج / ويندوز / حماية") +
+      catSelectHTML(o.category) +
       inp("cpUrl", "لينك التحميل أو الموقع", o.url, "https://") +
       inp("cpDev", "المطوّر", o.developer, "VideoLAN") +
       inp("cpPrice", "السعر", o.price, "مجاني") +
@@ -668,6 +691,7 @@
         desc: d.querySelector("#cpDesc").value, order: d.querySelector("#cpOrd").value,
         hidden: d.querySelector("#cpHide").checked, cover: cover };
       if (!o2.name) { d.querySelector("#cpNote").textContent = "اكتب اسم البرنامج"; return; }
+      if (!o2.category) { d.querySelector("#cpNote").textContent = "اختار القسم الأول"; return; }
       if (o2.url && !/^https?:\/\//i.test(o2.url)) { d.querySelector("#cpNote").textContent = "اللينك لازم يبدأ بـ http"; return; }
       if (o2.cover.length > 700000) { d.querySelector("#cpNote").textContent = "الكوفر كبير — جرّب صورة أصغر"; return; }
       d.querySelector("#cpNote").textContent = "بيتحفظ…";
@@ -678,6 +702,6 @@
     };
   }
 
-  window.GMCAT = { progPanel: progPanel, openProg: openProg, load: load, render: render, apply: apply, openGame: openGame, openSec: openSec, owner: owner, OV: OV };
+  window.GMCAT = { progPanel: progPanel, openProg: openProg, annPanel: annPanel, openAnn: openAnn, load: load, render: render, apply: apply, openGame: openGame, openSec: openSec, owner: owner, OV: OV };
   setTimeout(function () { try { load(); } catch (e) { } }, 1500);
 })();
