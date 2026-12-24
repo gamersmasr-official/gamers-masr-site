@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   if (window.GMC) return;
-  var S = { rooms: [], dms: [], msgs: [], room: "", dm: "", general: false, busy: false, poll: null, err: "", friends: [], dir: [], members: [], viewUid: "", viewAt: "", viewBusy: false, passRoom: "", reply: null, blocks: [], mchosen: {}, pendingImg: "", pendingImgs: [], membersAt: 0, roomsAt: 0, dmsAt: 0, frAt: 0, pollDelay: 30000, newCount: 0, mq: "" };
+  var S = { rooms: [], dms: [], msgs: [], room: "", dm: "", general: false, busy: false, poll: null, err: "", friends: [], dir: [], members: [], viewUid: "", viewAt: "", viewBusy: false, passRoom: "", reply: null, blocks: [], mchosen: {}, pendingImg: "", pendingImgs: [], membersAt: 0, roomsAt: 0, dmsAt: 0, frAt: 0, pollDelay: 60000, newCount: 0, mq: "" };
   var esc = function (s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -139,7 +139,7 @@
 
   function loadRooms(force) {
     var u = GML.current(); if (!u) return Promise.resolve();
-    if (!force && S.rooms.length && S.roomsAt && Date.now() - S.roomsAt < 300000) return Promise.resolve();
+    if (!force && S.rooms.length && S.roomsAt && Date.now() - S.roomsAt < 900000) return Promise.resolve();
     return q("rooms", { ac: ["members", u.uid], lim: 50 }).then(function (a) {
       // الغرفة الخاصة تفضل مخفية عن غير المضافين (حتى لو عليها باسورد) — الباسورد طبقة زيادة على أي نوع
       return q("rooms", { eqb: ["open", true], lim: 50 }).then(function (b) {
@@ -155,7 +155,7 @@
   }
   function loadDms(force) {
     var u = GML.current(); if (!u) return Promise.resolve();
-    if (!force && S.dms.length && S.dmsAt && Date.now() - S.dmsAt < 300000) return Promise.resolve();
+    if (!force && S.dms.length && S.dmsAt && Date.now() - S.dmsAt < 900000) return Promise.resolve();
     return q("dms", { ac: ["users", u.uid], lim: 50 }).then(function (r) {
       if (r.ok) { S.dms = (r.rows || []).sort(function (x, y) { return String(y.upd || "") < String(x.upd || "") ? -1 : 1; }); S.dmsAt = Date.now(); }
     });
@@ -270,7 +270,7 @@
 
   function loadMembers(force) {
     var u = GML.current(); if (!u) return Promise.resolve();
-    if (!force && S.members.length && S.membersAt && Date.now() - S.membersAt < 600000) return Promise.resolve();
+    if (!force && S.members.length && S.membersAt && Date.now() - S.membersAt < 1800000) return Promise.resolve();
     return q("members", { lim: 100 }).then(function (r) {
       if (r.ok) { S.members = r.rows || []; S.membersAt = Date.now(); }
     }).catch(function () { });
@@ -279,9 +279,10 @@
     var p = convoPath();
     var room = S.room || "";
     var last = "";
-    if (!room && S.msgs.length) { var _l = S.msgs[S.msgs.length - 1]; last = String((_l && _l.ts) || ""); }
-    var opt = room ? { order: "ts", lim: 50 }
-      : (last ? { order: "ts", dir: "ASCENDING", gt: ["ts", last], lim: 20 } : { order: "ts", lim: 40 });
+    if (S.msgs.length) { var _l = S.msgs[S.msgs.length - 1]; last = String((_l && _l.ts) || ""); }
+    /* قراءة تدريجية في الروم كمان: بنجيب الجديد بس (gt ts) بدل ما نسحب ٥٠ مستند كل ٣٠ ثانية */
+    var opt = last ? { order: "ts", dir: "ASCENDING", gt: ["ts", last], lim: 20 }
+      : { order: "ts", lim: 40 };
     return q("messages", opt, p).then(function (r) {
       /* لو استعلام التحديث الجزئي اترفض، ارجع لقراءة كاملة بدل ما نعرض خطأ */
       if (!r.ok && last && (r.status === 400 || r.status === 403)) {
@@ -442,19 +443,19 @@
       return loadMsgs().then(function () { return true; });
     }).catch(function () { S.busy = false; S.err = "تعذر الإرسال"; return false; });
   }
-  function pollSlow() { S.pollDelay = Math.min(60000, Math.max(30000, (S.pollDelay || 30000) * 2)); }
-  function pollFast() { S.pollDelay = 30000; }
+  function pollSlow() { S.pollDelay = Math.min(120000, Math.max(60000, (S.pollDelay || 60000) * 2)); }
+  function pollFast() { S.pollDelay = 60000; }
   function startPoll(fn) {
     stopPoll();
     S.pollFn = fn;
     function tick() {
       if (!S.poll) return;
-      S.poll = setTimeout(tick, S.pollDelay || 30000);
+      if (!document.querySelector("#chatmsgs")) { stopPoll(); return; }
+      S.poll = setTimeout(tick, S.pollDelay || 60000);
       if (document.hidden) return;
-      if (!document.querySelector("#chatmsgs")) return;
       fn();
     }
-    S.poll = setTimeout(tick, S.pollDelay || 30000);
+    S.poll = setTimeout(tick, S.pollDelay || 60000);
   }
   function stopPoll() { if (S.poll) { clearTimeout(S.poll); S.poll = null; } }
 
