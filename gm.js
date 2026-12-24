@@ -1442,7 +1442,7 @@
     }
     if (a === "back") {
       if (GMC.S.viewUid) { GMC.backProfile(); GMC.render(box); nav(GMC.S.room ? "#/chat/r/" + encodeURIComponent(GMC.S.room) : (GMC.S.dm ? "#/chat/d/" + encodeURIComponent(GMC.S.dm) : "#/chat")); return; }
-      if (GMC.S.room || GMC.S.dm) { GMC.back().then(function () { GMC.render(box); }); nav("#/chat"); return; }
+      if (GMC.S.room || GMC.S.dm || GMC.S.general) { GMC.back().then(function () { GMC.render(box); }); nav("#/chat"); return; }
       goBack(); return;
     }
     if (a === "open-g") { GMC.openRoom("").then(function () { GMC.render(box); }); return; }

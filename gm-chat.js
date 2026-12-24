@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   if (window.GMC) return;
-  var S = { rooms: [], dms: [], msgs: [], room: "", dm: "", busy: false, poll: null, err: "", friends: [], dir: [], members: [], viewUid: "", viewAt: "", viewBusy: false, passRoom: "", reply: null, blocks: [], mchosen: {}, pendingImg: "", pendingImgs: [], membersAt: 0, roomsAt: 0, dmsAt: 0, frAt: 0, pollDelay: 30000, newCount: 0, mq: "" };
+  var S = { rooms: [], dms: [], msgs: [], room: "", dm: "", general: false, busy: false, poll: null, err: "", friends: [], dir: [], members: [], viewUid: "", viewAt: "", viewBusy: false, passRoom: "", reply: null, blocks: [], mchosen: {}, pendingImg: "", pendingImgs: [], membersAt: 0, roomsAt: 0, dmsAt: 0, frAt: 0, pollDelay: 30000, newCount: 0, mq: "" };
   var esc = function (s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -1031,7 +1031,7 @@
   function render(mount) {
     if (!mount) return;
     var wide = !!(window.matchMedia && window.matchMedia("(min-width:900px)").matches);
-    var inConvo = !!(S.room || S.dm || S.viewUid || S.passRoom);
+    var inConvo = !!(S.room || S.dm || S.viewUid || S.passRoom || S.general);
     if (wide && inConvo) {
       var _v = S.viewUid; S.viewUid = "";
       var _left = listHTML();
@@ -1039,7 +1039,7 @@
       mount.innerHTML = '<section class="b chatwrap"><div class="chat2col"><div class="chatcol"><header class="chatcolh">المحادثات</header>' + _left + '</div>' +
         '<div class="chatcol2">' + (S.passRoom ? passHTML() : (S.viewUid ? profileHTML() : convoHTML())) + '</div></div></section>';
     } else {
-      mount.innerHTML = '<section class="b chatwrap">' + (S.passRoom ? passHTML() : (S.viewUid ? profileHTML() : (S.room || S.dm ? convoHTML() : listHTML()))) + '</section>';
+      mount.innerHTML = '<section class="b chatwrap">' + (S.passRoom ? passHTML() : (S.viewUid ? profileHTML() : (S.room || S.dm || S.general ? convoHTML() : listHTML()))) + '</section>';
     }
     var box = document.querySelector("#chatmsgs");
     if (box) box.scrollTop = box.scrollHeight;
@@ -1053,14 +1053,14 @@
   function openDmWith(uid) {
     var u = GML.current(); if (!u || !uid) return Promise.resolve();
     var id = [u.uid, uid].sort().join("_");
-    S.dm = id; S.room = ""; S.msgs = []; S.err = "";
+    S.dm = id; S.room = ""; S.general = false; S.msgs = []; S.err = "";
     return loadMsgs();
   }
 
   function openRoom(id) {
     var r = id ? roomById(id) : null;
-    if (r && needPass(r)) { S.passRoom = id; S.room = ""; S.dm = ""; S.msgs = []; S.err = ""; return Promise.resolve(); }
-    S.passRoom = ""; S.room = id || ""; S.dm = ""; S.msgs = []; S.err = ""; return loadMsgs();
+    if (r && needPass(r)) { S.passRoom = id; S.room = ""; S.dm = ""; S.general = false; S.msgs = []; S.err = ""; return Promise.resolve(); }
+    S.passRoom = ""; S.room = id || ""; S.dm = ""; S.general = !id; S.msgs = []; S.err = ""; return loadMsgs();
   }
   function tryPass(pw) {
     var rid = S.passRoom, r = roomById(rid);
@@ -1072,8 +1072,8 @@
       return false;
     });
   }
-  function openDm(id) { S.dm = id || ""; S.room = ""; S.msgs = []; S.err = ""; return loadMsgs(); }
-  function back() { S.room = ""; S.dm = ""; S.msgs = []; S.err = ""; return Promise.all([loadRooms(), loadDms()]); }
+  function openDm(id) { S.dm = id || ""; S.room = ""; S.general = false; S.msgs = []; S.err = ""; return loadMsgs(); }
+  function back() { S.room = ""; S.dm = ""; S.general = false; S.msgs = []; S.err = ""; return Promise.all([loadRooms(), loadDms()]); }
 
   // ---------- شيت الرسالة: رد / تعديل / حذف / نسخ ----------
   function openMsgSheet(id) {
@@ -1513,6 +1513,6 @@
     pickImg: pickImg, onImgFile: onImgFile, openFull: openFull, clearImg: function () { S.pendingImg = ""; S.pendingImgs = []; },
     dropImg: function (i) { if (S.pendingImgs) S.pendingImgs.splice(i, 1); },
     onRoomImgFile: onRoomImgFile, backProfile: function () { S.viewUid = ""; }, uids: function () { var a = []; S.msgs.forEach(function (m) { a.push(m.uid); }); S.dms.forEach(function (d) { a.push(d.other || d.uid); }); S.members.forEach(function (m) { a.push(m.id); }); return a.filter(Boolean); },
-    inConvo: function () { return !!(S.room || S.dm); }
+    inConvo: function () { return !!(S.room || S.dm || S.general); }
   };
 })();
