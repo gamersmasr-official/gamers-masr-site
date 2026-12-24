@@ -37,7 +37,7 @@
     });
   }
 
-  function convoPath() { return S.dm ? "dms/" + S.dm : ""; }   /* رسائل الغرف بقت في messages مع حقل room */
+  function convoPath() { return S.dm ? "dms/" + S.dm : (S.room ? "rooms/" + S.room : ""); }
 
   function replyOf(m) {
     var r = m && m.replyTo;
@@ -280,7 +280,7 @@
     var room = S.room || "";
     var last = "";
     if (!room && S.msgs.length) { var _l = S.msgs[S.msgs.length - 1]; last = String((_l && _l.ts) || ""); }
-    var opt = room ? { eq: ["room", room], lim: 50 }
+    var opt = room ? { order: "ts", lim: 50 }
       : (last ? { order: "ts", dir: "ASCENDING", gt: ["ts", last], lim: 20 } : { order: "ts", lim: 40 });
     return q("messages", opt, p).then(function (r) {
       /* لو استعلام التحديث الجزئي اترفض، ارجع لقراءة كاملة بدل ما نعرض خطأ */
@@ -295,7 +295,7 @@
       }
       pollFast();
       var rows = (r.rows || []).filter(function (m) { return !isBlocked(m.uid); })
-        .filter(function (m) { return room ? (m.room === room) : !m.room; });
+        .filter(function (m) { return room ? true : !m.room; });
       var added = 0, _u = [];
       if (last) {
         var seen = {};
@@ -388,23 +388,31 @@
     var docPath = p ? p + "/messages/" + id : "messages/" + id;
     var nm = String(nameOf(u.uid) || "عضو").slice(0, 40); if (!nm || nm.indexOf("@") >= 0) nm = "عضو";
     var writes = [{
-      update: { name: GML.dn(docPath), fields: Object.assign({ uid: GML.sv(u.uid), name: GML.sv(nm), text: GML.sv(text) }, S.room ? { room: GML.sv(S.room) } : {}) },
+      update: { name: GML.dn(docPath), fields: { uid: GML.sv(u.uid), name: GML.sv(nm), text: GML.sv(text) } },
       updateTransforms: [{ fieldPath: "ts", setToServerValue: "REQUEST_TIME" }],
       currentDocument: { exists: false }
     }];
+    var _mw = writes[0];
+    if (S.dm) {
+      var _us = String(S.dm).split("_").slice(0, 2);
+      writes.unshift({
+        update: { name: GML.dn("dms/" + S.dm), fields: { users: { arrayValue: { values: _us.map(function (x) { return GML.sv(x); }) } } } },
+        updateTransforms: [{ fieldPath: "upd", setToServerValue: "REQUEST_TIME" }]
+      });
+    }
     var _mn = [];
     Object.keys(S.mchosen || {}).forEach(function (nm) {
       if (text.indexOf("@" + nm) >= 0 && _mn.indexOf(S.mchosen[nm]) < 0) _mn.push(S.mchosen[nm]);
     });
     if (S.pendingImgs && S.pendingImgs.length) {
-      writes[0].update.fields.imgs = { arrayValue: { values: S.pendingImgs.map(function (x) { return GML.sv(x); }) } };
-      if (S.pendingImgs.length === 1) writes[0].update.fields.img = GML.sv(S.pendingImgs[0]);
-    } else if (S.pendingImg) { writes[0].update.fields.img = GML.sv(S.pendingImg); }
+      _mw.update.fields.imgs = { arrayValue: { values: S.pendingImgs.map(function (x) { return GML.sv(x); }) } };
+      if (S.pendingImgs.length === 1) _mw.update.fields.img = GML.sv(S.pendingImgs[0]);
+    } else if (S.pendingImg) { _mw.update.fields.img = GML.sv(S.pendingImg); }
     if (_mn.length) {
-      writes[0].update.fields.mentions = { arrayValue: { values: _mn.map(function (x) { return GML.sv(x); }) } };
+      _mw.update.fields.mentions = { arrayValue: { values: _mn.map(function (x) { return GML.sv(x); }) } };
     }
     if (S.reply && S.reply.id) {
-      writes[0].update.fields.replyTo = { mapValue: { fields: {
+      _mw.update.fields.replyTo = { mapValue: { fields: {
         id: GML.sv(S.reply.id), uid: GML.sv(S.reply.uid || ""),
         text: GML.sv(String(S.reply.text || "").slice(0, 120)), name: GML.sv(String(S.reply.name || "عضو").slice(0, 40))
       } } };
@@ -419,6 +427,9 @@
         updateTransforms: [{ fieldPath: "upd", setToServerValue: "REQUEST_TIME" }]
       }]).catch(function () { });
       return res;
+    }
+    if (S.dm && (_mw.update.fields.img || _mw.update.fields.imgs || _mw.update.fields.mentions || _mw.update.fields.replyTo)) {
+      S.busy = false; S.err = "الصور والردود مش متاحة في الرسايل الخاصة"; return Promise.resolve(false);
     }
     return GML.commit(writes).then(afterDmDoc).then(function (r) {
       S.busy = false;
