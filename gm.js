@@ -12,7 +12,7 @@
     posts: [], mods: [], progs: [],
     covers: {}, mcovers: {}, thumbs: {}, ex: {}, photos: {}, theme: {}, mtu: null,
     cat: "", q: "", screen: "home", backTo: "#/home",
-    ny: false, saved: [], ready: false, loading: null, depth: 0, photos2: {}, games: {},
+    ny: false, saved: [], ready: false, loading: null, depth: 0, photos2: {}, games: {}, secs: null,
     gtype: "", catalogGames: [], roleUid: "",
     auth: { user: null, err: "", busy: false, mode: "in", ready: false, mem: null, memBusy: false },
     shown: { home: 18, mods: 40, progs: 40, games: 40 }
@@ -144,7 +144,15 @@
   }
   function hashId(id) { var h = 0, s = String(id || ""); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h; }
   function catLabel(t) { return t || "المجلة"; }
-  function catOf(p) { return (p && S.games && S.games[p.id]) ? "ألعاب" : catLabel(p && p.tag); }
+  function secLabel(t) {
+    if (S.secs) for (var i = 0; i < S.secs.length; i++) { if (S.secs[i].tag && S.secs[i].tag === t) return S.secs[i].label || t; }
+    return t;
+  }
+  function secHidden(t) {
+    if (S.secs) for (var i = 0; i < S.secs.length; i++) { if (S.secs[i].tag && S.secs[i].tag === t) return !!S.secs[i].hidden; }
+    return false;
+  }
+  function catOf(p) { return (p && S.games && S.games[p.id]) ? "ألعاب" : secLabel(catLabel(p && p.tag)); }
 
   /* ---------------- سحب لتحت = تحديث (PTR) ---------------- */
   function refreshAll() {
@@ -152,6 +160,7 @@
     toast("بيحدّث…");
     return load().then(function () {
       if (window.GMMODA && GMMODA.load) { try { GMMODA.load(true); } catch (e) { } }
+      if (window.GMCAT && GMCAT.load) { try { GMCAT.load(true); } catch (e) { } }
       var h = location.hash || "#/";
       nav(h);
       setTimeout(function () { toast("اتحدّث ✓"); }, 400);
@@ -323,6 +332,8 @@
     d.className = "kebabmenu";
     d.innerHTML = '<div class="kbh">' + E(String(it.title || "").slice(0, 60)) + '</div>' +
       '<button class="kbi" data-kact="edit" data-kid="' + E(id) + '" data-kkind="' + (isMod ? "m" : "p") + '">تعديل</button>' +
+      '<button class="kbi" data-kact="up" data-kid="' + E(id) + '" data-kkind="' + (isMod ? "m" : "p") + '">طلّعه فوق</button>' +
+      '<button class="kbi" data-kact="down" data-kid="' + E(id) + '" data-kkind="' + (isMod ? "m" : "p") + '">نزّله تحت</button>' +
       '<button class="kbi" data-kact="pin" data-kid="' + E(id) + '" data-kkind="' + (isMod ? "m" : "p") + '">' + (pinned ? "إلغاء التثبيت" : "تثبيت") + '</button>' +
       '<button class="kbi" data-kact="hide" data-kid="' + E(id) + '" data-kkind="' + (isMod ? "m" : "p") + '">' + (hidden ? "إظهار" : "إخفاء") + '</button>' +
       '<button class="kbi bad" data-kact="del" data-kid="' + E(id) + '" data-kkind="' + (isMod ? "m" : "p") + '">حذف</button>' +
@@ -342,7 +353,7 @@
   }
   function feed() {
     var ps = allPosts();
-    if (!S.cat) return ps;
+    if (!S.cat) return ps.filter(function (p) { return isOwner() || !secHidden(p.tag); });
     return ps.filter(function (p) { return catOf(p) === S.cat; });
   }
   function heroPick(ps) {
@@ -372,6 +383,20 @@
 
   function catsList() {
     var seen = {}, out = [];
+    if (S.secs && S.secs.length) {
+      S.secs.forEach(function (x) {
+        if (x.hidden && !isOwner()) return;
+        var lb = x.label || x.tag;
+        if (!lb || seen[lb]) return;
+        seen[lb] = 1; out.push(lb);
+      });
+      allPosts().forEach(function (p) {
+        var c = catOf(p);
+        if (c === "مودات" || seen[c]) return;
+        seen[c] = 1; out.push(c);
+      });
+      return out;
+    }
     allPosts().forEach(function (p) {
       var c = catOf(p);
       if (c === "مودات") return;   /* المودات لها تاب لوحدها */
@@ -499,7 +524,9 @@
     return orderFeed(allPosts().filter(function (p) { return catOf(p) === "ألعاب"; }));
   }
   var GTYPES = [["", "الكل"], ["free", "مجاني"], ["paid", "مدفوع"], ["store", "متاجر"], ["subscription", "اشتراكات"], ["news", "أخبار الألعاب"]];
-  function catGames() { return (S.catalogGames || []); }
+  function catGames() {
+    return (S.catalogGames || []).filter(function (g) { return isOwner() || !g.hidden; });
+  }
   var GTYPE_AR = { free: "مجاني", paid: "مدفوع", store: "متجر", subscription: "اشتراك" };
   function roomForGame(nm) {
     if (!window.GMC || !GMC.S || !GMC.S.rooms) return null;
@@ -508,14 +535,18 @@
   }
   function catGameCard(g) {
     var nm = g.name || "";
+    var lbl = g.nameAr || nm;
     var _rm = roomForGame(nm);
     var _rbtn = _rm ? '<button class="groombtn" data-openroom="' + E(_rm.id) + '">' + ((_rm.locked || _rm.passHash) ? "🔒 " : "") + 'الغرفة</button>' : '';
+    var _ico = g.cover
+      ? '<span class="pico" style="padding:0;overflow:hidden;background:#141a24"><img src="' + E(g.cover) + '" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block"></span>'
+      : '<span class="pico">' + E(String(nm).slice(0, 2)) + '</span>';
     return '<article class="pcard">' + _rbtn +
       '<a class="cardlink" href="#/g/' + encodeURIComponent(nm) + '" style="display:flex;gap:11px;min-width:0;width:100%">' +
-      '<span class="pico">' + E(String(nm).slice(0, 2)) + '</span>' +
-      '<span class="pbody"><h3>' + E(nm) + '</h3>' +
+      _ico +
+      '<span class="pbody"><h3>' + E(lbl) + '</h3>' +
       (g.desc ? '<span class="pdesc" style="display:-webkit-box">' + E(dek(g.desc, 110)) + '</span>' : '') +
-      '<span class="pmeta">' + E([g.store, GTYPE_AR[g.type]].filter(Boolean).join(" · ")) + '</span></span></a></article>';
+      '<span class="pmeta">' + E([g.store, g.platforms, GTYPE_AR[g.type]].filter(Boolean).join(" · ")) + '</span></span></a></article>';
   }
   function gkey(v) {
     return String(v == null ? "" : v).toLowerCase()
@@ -538,8 +569,9 @@
     var h = '<section class="b">' +
       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">' +
       '<button class="chatback" data-go="#/games" aria-label="رجوع">›</button><b>لعبة</b></div>' +
-      '<header class="sech"><h2>' + E(nm) + '</h2><span class="line"></span></header>' +
-      (g ? '<div class="pmeta">' + E([g.store, GTYPE_AR[g.type]].filter(Boolean).join(" · ")) + '</div>' : '') +
+      '<header class="sech"><h2>' + E((g && g.nameAr) || nm) + '</h2><span class="line"></span></header>' +
+      (g && g.cover ? '<img src="' + E(g.cover) + '" alt="' + E((g && g.nameAr) || nm) + '" loading="lazy" decoding="async" style="width:100%;max-height:230px;object-fit:cover;border-radius:14px;margin:8px 0">' : '') +
+      (g ? '<div class="pmeta">' + E([g.store, g.platforms, GTYPE_AR[g.type]].filter(Boolean).join(" · ")) + '</div>' : '') +
       (g && g.desc ? '<p style="line-height:1.9;color:#c9d2e3">' + E(g.desc) + '</p>' : '') +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">' +
       (_rm ? '<button class="btn" data-openroom="' + E(_rm.id) + '">الغرفة</button>' : '') +
@@ -701,7 +733,12 @@
   }
   function modsVisible() {
     return (S.mods || []).filter(function (m) { return isOwner() || !m.hidden; })
-      .sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
+      .sort(function (a, b) {
+        var pd = (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+        if (pd) return pd;
+        var ao = (a.order == null ? 1e9 : Number(a.order)), bo = (b.order == null ? 1e9 : Number(b.order));
+        return ao - bo;
+      });
   }
   function modsGrid() {
     var q = nz(S.q);
@@ -1091,7 +1128,14 @@
         var rows = [];
         var parts = ex.filter(function (x) { return x.kind !== "alt"; });
         var mirr = ex.filter(function (x) { return x.kind === "alt"; });
-        if (parts.length) {
+        if (m.parts && m.parts.length) {
+          m.parts.forEach(function (x, i) {
+            rows.push({ label: "جزء " + ar(i + 1), u: x.u, note: [x.name, x.size].filter(Boolean).join(" · ") || LN[x.u] || hostOf(x.u) });
+          });
+          (alts.length ? alts : mirr).forEach(function (a, i) {
+            rows.push({ label: "لينك بديل " + ar(i + 1), u: a.u, note: LN[a.u] || a.note || hostOf(a.u) });
+          });
+        } else if (parts.length) {
           rows.push({ label: "جزء " + ar(1), u: m.link, note: LN[m.link] || hostOf(m.link) });
           parts.forEach(function (x, i) { rows.push({ label: "جزء " + ar(i + 2), u: x.u, note: LN[x.u] || x.note }); });
           mirr.forEach(function (x, i) { rows.push({ label: "لينك بديل " + ar(i + 1), u: x.u, note: LN[x.u] || x.note }); });

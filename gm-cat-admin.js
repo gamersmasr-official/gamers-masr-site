@@ -1,0 +1,451 @@
+/* Gamers Masr — gm-cat-admin.js
+   إدارة الأقسام والألعاب من اللوحة. الكتابة بتروح لـ posts_ov
+   (قراءة عامة + كتابة للأدمن صاحب الحساب بس)، والدمج بيحصل وقت العرض
+   فوق data/catalog.json و data/posts.json — فمفيش حاجة قديمة بتضيع. */
+(function () {
+  if (window.GMCAT) return;
+  var OWNER = "ppEZaSIqYFSHMKjey1Rd8c453ZY2";
+  var COLL = "posts_ov";
+  var OV = { games: {}, secs: {} };
+  var LOADED = false, BUSY = false, ERR = "", NOTE = "";
+  var QG = "", SHOWG = 24;
+
+  function G() { return window.GM; }
+  function St() { var g = G(); return g && g.S; }
+  function owner() { var s = St(); return !!(s && s.auth && s.auth.user && s.auth.user.uid === OWNER); }
+  function esc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  var ARD = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+  function ar(n) { return String(n).replace(/\d/g, function (d) { return ARD[+d]; }); }
+  /* نفس دالة المفاتيح اللي في gm.js بالحرف */
+  function gkey(v) {
+    return String(v == null ? "" : v).toLowerCase()
+      .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+      .replace(/[\u064B-\u0652\u0640]/g, "")
+      .replace(/\b(ea|sports|official|store|game)\b/g, " ")
+      .replace(/[^a-z0-9\u0600-\u06FF]+/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function fnv(s) {
+    var h = 0x811c9dc5; s = String(s || "");
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
+    return h.toString(36);
+  }
+  function docId(pre, k) { return pre + fnv(k); }
+  function fs(m, p, b) { return window.GML ? GML.fs(m, p, b) : Promise.resolve({ ok: false, status: 0 }); }
+  function toast(m) { var g = G(); if (g && g.toast) g.toast(m); }
+  function fields(d) {
+    var f = d.fields || {}, out = { id: (d.name || "").split("/").pop() };
+    Object.keys(f).forEach(function (k) {
+      if ("stringValue" in f[k]) out[k] = f[k].stringValue;
+      else if ("booleanValue" in f[k]) out[k] = f[k].booleanValue;
+      else if ("integerValue" in f[k]) out[k] = Number(f[k].integerValue);
+    });
+    return out;
+  }
+
+  /* ---------------- تحميل + دمج ---------------- */
+  function load(force) {
+    if (BUSY || (LOADED && !force)) return Promise.resolve();
+    BUSY = true;
+    return fs("GET", "/" + COLL + "?pageSize=300").then(function (r) {
+      BUSY = false;
+      if (!r || !r.ok) { if (r && r.status === 403) ERR = "مش قادر أقرأ بيانات اللوحة (رمز ٤٠٣)"; return; }
+      var docs = ((r.j && r.j.documents) || []).map(fields);
+      var g = {}, s = {};
+      docs.forEach(function (d) {
+        if (d.kind === "game") g[d.id] = d;
+        else if (d.kind === "section") s[d.id] = d;
+      });
+      OV.games = g; OV.secs = s; LOADED = true; ERR = "";
+      apply(); refresh();
+    }).catch(function () { BUSY = false; });
+  }
+
+  function mergeGames() {
+    var s = St(); if (!s) return;
+    var stat = s.catalogGames || [];
+    var byKey = {};
+    Object.keys(OV.games).forEach(function (id) { var d = OV.games[id]; if (d.k) byKey[d.k] = d; });
+    var out = [], used = {};
+    stat.forEach(function (g, i) {
+      var k = g._k || gkey(g.name || "");
+      var d = byKey[k];
+      var it = {};
+      Object.keys(g).forEach(function (f) { it[f] = g[f]; });
+      it._k = k; it._ord = (g._ord != null ? g._ord : i);
+      if (d) {
+        used[k] = 1;
+        if (d.deleted) return;
+        ["name", "nameAr", "cover", "platforms", "store", "url", "desc", "type"].forEach(function (f) {
+          if (d[f] != null && d[f] !== "") it[f] = d[f];
+        });
+        it.hidden = !!d.hidden;
+        if (d.order != null && d.order !== "") it._ord = Number(d.order);
+        it._ov = true;
+      }
+      out.push(it);
+    });
+    Object.keys(byKey).forEach(function (k) {
+      var d = byKey[k];
+      if (used[k] || d.deleted || !d.name) return;
+      out.push({
+        _k: k, _ord: (d.order != null && d.order !== "") ? Number(d.order) : -1, _new: true, _ov: true,
+        name: d.name || "", nameAr: d.nameAr || "", cover: d.cover || "", platforms: d.platforms || "",
+        store: d.store || "", url: d.url || "", desc: d.desc || "", type: d.type || "", hidden: !!d.hidden
+      });
+    });
+    out.sort(function (a, b) { return a._ord - b._ord; });
+    s.catalogGames = out;
+  }
+
+  function mergeSecs() {
+    var s = St(); if (!s) return;
+    var posts = s.posts || [], seen = {}, base = [];
+    posts.forEach(function (p) {
+      var t = p.tag || "";
+      if (!t || t === "مودات") return;
+      if (seen[t]) return; seen[t] = 1; base.push(t);
+    });
+    var byTag = {};
+    Object.keys(OV.secs).forEach(function (id) { var d = OV.secs[id]; if (d.tag) byTag[gkey(d.tag)] = d; });
+    var out = [], usedTag = {};
+    base.forEach(function (t, i) {
+      var d = byTag[gkey(t)];
+      if (d && d.deleted) { usedTag[gkey(t)] = 1; return; }
+      var o = { tag: t, label: (d && d.label) || t, hidden: !!(d && d.hidden), _ov: !!d };
+      o._ord = (d && d.order != null && d.order !== "") ? Number(d.order) : i;
+      if (d) usedTag[gkey(t)] = 1;
+      out.push(o);
+    });
+    Object.keys(OV.secs).forEach(function (id) {
+      var d = OV.secs[id];
+      if (d.deleted) return;
+      if (d.tag && usedTag[gkey(d.tag)]) return;
+      if (!d.tag && !d.label) return;
+      out.push({
+        tag: d.tag || "", label: d.label || d.tag || "", hidden: !!d.hidden, _ov: true, _new: true,
+        _ord: (d.order != null && d.order !== "") ? Number(d.order) : 900
+      });
+    });
+    out.sort(function (a, b) { return a._ord - b._ord; });
+    s.secs = out;
+  }
+
+  function apply() { try { mergeGames(); mergeSecs(); } catch (e) { } }
+  function refresh() {
+    var s = St();
+    if (s && s.screen === "admin") return;
+    try { G().nav(location.hash || "#/"); } catch (e) { }
+  }
+
+  /* ---------------- كتابة ---------------- */
+  function saveDoc(id, data) {
+    if (!owner()) return Promise.resolve({ ok: false, status: 403 });
+    var f = {};
+    Object.keys(data).forEach(function (k) {
+      var v = data[k];
+      if (v === undefined) return;
+      if (typeof v === "boolean") f[k] = { booleanValue: v };
+      else if (typeof v === "number") f[k] = { integerValue: String(Math.round(v)) };
+      else f[k] = { stringValue: v == null ? "" : String(v) };
+    });
+    return fs("PATCH", "/" + COLL + "/" + encodeURIComponent(id), { fields: f });
+  }
+  function delDoc(id) { if (!owner()) return Promise.resolve({ ok: false, status: 403 }); return fs("DELETE", "/" + COLL + "/" + encodeURIComponent(id)); }
+
+  function gameDoc(o) {
+    return {
+      kind: "game", k: o.k || gkey(o.name), name: o.name || "", nameAr: o.nameAr || "",
+      cover: o.cover || "", platforms: o.platforms || "", store: o.store || "", url: o.url || "",
+      desc: o.desc || "", type: o.type || "", order: (o.order == null || o.order === "") ? 0 : Number(o.order),
+      hidden: !!o.hidden, deleted: !!o.deleted, updatedAt: new Date().toISOString()
+    };
+  }
+  function secDoc(o) {
+    return {
+      kind: "section", tag: o.tag || "", label: o.label || "", order: (o.order == null || o.order === "") ? 900 : Number(o.order),
+      hidden: !!o.hidden, deleted: !!o.deleted, updatedAt: new Date().toISOString()
+    };
+  }
+  function after(msg) { NOTE = msg; toast(msg); paint(); return load(true).then(paint); }
+
+  /* ---------------- أدوات ---------------- */
+  function gamesList() { var s = St(); return (s && s.catalogGames) || []; }
+  function secsList() { var s = St(); return (s && s.secs) || []; }
+  function gameById(k) { return gamesList().filter(function (g) { return g._k === k; })[0] || null; }
+  function secById(k) { return secsList().filter(function (x) { return gkey(x.tag || x.label) === k; })[0] || null; }
+  function paint() { var b = document.getElementById("adminwrap"); if (b && window.GMA) { try { GMA.render(b); } catch (e) { } } }
+  function btn(act, id, label, cls) {
+    return '<button data-catact="' + act + '" data-cid="' + esc(id) + '" style="border:1px solid #26304a;background:#0f1729;color:#c9d2e3;border-radius:9px;padding:6px 9px;font:inherit;font-size:11.5px;cursor:pointer' + (cls === "bad" ? ';color:#ff8f8f;border-color:rgba(255,120,120,.4)' : (cls === "on" ? ';color:#e6b95c;border-color:rgba(240,199,94,.5)' : '')) + '">' + label + '</button>';
+  }
+  function row(inner) {
+    return '<div style="display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid #16203a;flex-wrap:wrap">' + inner + '</div>';
+  }
+
+  /* ---------------- الواجهة ---------------- */
+  function render() {
+    if (!window.GML) return '<div class="empty">لازم تسجل دخول الأول.</div>';
+    if (!owner()) return '<div class="empty">الأقسام والألعاب بتتعدل من حساب صاحب الموقع بس.</div>';
+    if (!LOADED && !BUSY) load();
+    var s = St();
+    var h = '';
+    if (ERR) h += '<div class="chatnote bad" style="margin:6px 0">' + esc(ERR) + '</div>';
+    if (NOTE) h += '<div class="chatnote" style="margin:6px 0">' + esc(NOTE) + '</div>';
+
+    /* الأقسام */
+    var secs = secsList();
+    h += '<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px">' +
+      '<b style="color:#e6b95c;font-size:13.5px">الأقسام (' + ar(secs.length) + ')</b>' +
+      btn("newsec", "", "+ قسم جديد") + '</div>';
+    if (!secs.length) h += '<div class="empty">مفيش أقسام بعد.</div>';
+    secs.forEach(function (x, i) {
+      var k = gkey(x.tag || x.label);
+      h += row(
+        '<div style="flex:1;min-width:120px"><b style="font-size:13px">' + esc(x.label || x.tag || "—") + '</b>' +
+        '<div style="font-size:11px;color:#7d8aa5;margin-top:2px">' + (x.tag ? "تاج: " + esc(x.tag) : "قسم فاضي") + (x.hidden ? ' · <span style="color:#ff9c9c">مخفي</span>' : '') + '</div></div>' +
+        btn("upsec", k, "▲") + btn("downsec", k, "▼") +
+        btn("hidesec", k, x.hidden ? "إظهار" : "إخفاء", x.hidden ? "on" : "") +
+        btn("editsec", k, "تعديل") + btn("delsec", k, "حذف", "bad")
+      );
+    });
+
+    /* الألعاب */
+    var all = gamesList();
+    h += '<div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 4px">' +
+      '<b style="color:#e6b95c;font-size:13.5px">الألعاب (' + ar(all.length) + ')</b>' +
+      btn("newgame", "", "+ لعبة جديدة") + '</div>' +
+      '<div class="searchbox" style="margin:6px 0"><input id="catgq" type="search" placeholder="دوّر على لعبة…" value="' + esc(QG) + '"></div>' +
+      '<div id="catglist">' + gamesHTML() + '</div>';
+    return h;
+  }
+
+  function gamesHTML() {
+    var q = String(QG || "").trim().toLowerCase();
+    var list = gamesList().filter(function (g) {
+      if (!q) return true;
+      return (String(g.name || "") + " " + String(g.nameAr || "") + " " + String(g.store || "") + " " + String(g._k || "")).toLowerCase().indexOf(q) >= 0;
+    });
+    if (!list.length) return '<div class="empty">مفيش نتايج.</div>';
+    var shown = list.slice(0, SHOWG);
+    var h = shown.map(function (g) {
+      var k = g._k || gkey(g.name);
+      return row(
+        (g.cover ? '<img src="' + esc(g.cover) + '" alt="" style="width:38px;height:38px;border-radius:9px;object-fit:cover">' : '<span style="width:38px;height:38px;border-radius:9px;background:#141a24;display:flex;align-items:center;justify-content:center;font-size:11px;color:#7d8aa5">' + esc(String(g.name || "?").slice(0, 2)) + '</span>') +
+        '<div style="flex:1;min-width:110px"><b style="font-size:12.5px">' + esc(g.nameAr || g.name || "—") + '</b>' +
+        '<div style="font-size:11px;color:#7d8aa5;margin-top:2px">' + esc([g.name, g.store, g.platforms].filter(Boolean).join(" · ")) + (g.hidden ? ' · <span style="color:#ff9c9c">مخفي</span>' : '') + '</div></div>' +
+        btn("upg", k, "▲") + btn("downg", k, "▼") +
+        btn("hideg", k, g.hidden ? "إظهار" : "إخفاء", g.hidden ? "on" : "") +
+        btn("editg", k, "تعديل") + btn("delg", k, "حذف", "bad")
+      );
+    }).join("");
+    if (list.length > SHOWG) h += '<button data-catact="moreg" style="width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1px solid #26304a;background:#0f1729;color:#c9d2e3;font:inherit;font-size:12px;cursor:pointer">شوف المزيد (' + ar(list.length - SHOWG) + ')</button>';
+    return h;
+  }
+
+  /* ---------------- نافذة التعديل ---------------- */
+  function sheet(html) {
+    var d = document.createElement("div");
+    d.id = "catEdit";
+    d.style.cssText = "position:fixed;inset:0;z-index:320;background:rgba(3,5,10,.72);display:flex;align-items:flex-end;justify-content:center";
+    d.innerHTML = '<div style="width:100%;max-width:560px;max-height:92vh;overflow:auto;background:#0b1220;border:1px solid #23304d;border-radius:18px 18px 0 0;padding:14px">' + html + '</div>';
+    document.body.appendChild(d);
+    return d;
+  }
+  function closeSheet() { var d = document.getElementById("catEdit"); if (d && d.parentNode) d.parentNode.removeChild(d); }
+  function lab(t) { return '<label style="display:block;margin-top:10px;font-size:12px;color:#9aa6bd">' + t + '</label>'; }
+  function inp(id, label, val, ph, type) {
+    return lab(label) + '<input id="' + id + '" type="' + (type || "text") + '" value="' + esc(val) + '" placeholder="' + esc(ph || "") + '" style="width:100%;margin-top:5px;height:40px;border-radius:10px;border:1px solid #26304a;background:#0a0c12;color:#fff;font:inherit;padding:0 10px">';
+  }
+  function area(id, label, val, ph) {
+    return lab(label) + '<textarea id="' + id + '" rows="4" placeholder="' + esc(ph || "") + '" style="width:100%;margin-top:5px;border-radius:10px;border:1px solid #26304a;background:#0a0c12;color:#fff;font:inherit;padding:9px 10px">' + esc(val) + '</textarea>';
+  }
+
+  function openGame(g) {
+    var isNew = !g;
+    var o = g || { name: "", nameAr: "", cover: "", platforms: "", store: "", url: "", desc: "", type: "", order: 0, hidden: false };
+    var html = '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#e6b95c">' + (isNew ? "لعبة جديدة" : "تعديل لعبة") + '</b>' +
+      '<button id="catClose" style="background:none;border:0;color:#9aa6bd;font-size:20px;cursor:pointer">×</button></div>' +
+      inp("cgName", "الاسم (زي ما هو في الكتالوج)", o.name, "EA SPORTS FC 27") +
+      inp("cgAr", "الاسم العربي (اختياري)", o.nameAr, "إي إيه سبورتس إف سي ٢٧") +
+      inp("cgStore", "المتجر", o.store, "EA") +
+      inp("cgPlat", "المنصات (بفاصلة)", o.platforms, "PC, PS5, Xbox") +
+      inp("cgUrl", "لينك المتجر", o.url, "https://") +
+      lab("النوع") + '<select id="cgType" style="width:100%;margin-top:5px;height:40px;border-radius:10px;border:1px solid #26304a;background:#0a0c12;color:#fff;font:inherit;padding:0 8px">' +
+      [["", "بدون"], ["free", "مجاني"], ["paid", "مدفوع"], ["store", "متجر"], ["subscription", "اشتراك"]].map(function (t) {
+        return '<option value="' + t[0] + '"' + (String(o.type || "") === t[0] ? " selected" : "") + '>' + t[1] + '</option>';
+      }).join("") + '</select>' +
+      area("cgDesc", "الوصف", o.desc, "سطرين عن اللعبة") +
+      inp("cgOrd", "الترتيب (الأصغر يطلع الأول)", o._ord != null ? o._ord : (o.order || 0), "0", "number") +
+      lab("الكوفر (صورة)") + '<input id="cgFile" type="file" accept="image/*" style="margin-top:6px;font-size:12px">' +
+      '<div id="cgPrev" style="margin-top:8px">' + (o.cover ? '<img src="' + esc(o.cover) + '" style="width:100%;max-height:170px;object-fit:cover;border-radius:12px">' : '') + '</div>' +
+      '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:#c9d2e3"><input id="cgHide" type="checkbox"' + (o.hidden ? " checked" : "") + '> مخفية عن الزوار</label>' +
+      '<div id="cgNote" style="font-size:11.5px;color:#7d8aa5;margin-top:8px"></div>' +
+      '<button id="cgSave" class="btn" style="width:100%;margin-top:14px">حفظ</button>';
+    var d = sheet(html);
+    var cover = o.cover || "";
+    d.querySelector("#catClose").onclick = closeSheet;
+    d.querySelector("#cgFile").onchange = function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      var img = new Image(), fr = new FileReader();
+      fr.onload = function () {
+        img.onload = function () {
+          var c = document.createElement("canvas"), w = img.width, h = img.height, mx = 900;
+          if (w > mx) { h = Math.round(h * mx / w); w = mx; }
+          c.width = w; c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          cover = c.toDataURL("image/webp", 0.72);
+          d.querySelector("#cgPrev").innerHTML = '<img src="' + cover + '" style="width:100%;max-height:170px;object-fit:cover;border-radius:12px">';
+          d.querySelector("#cgNote").textContent = "الكوفر جاهز · " + Math.round(cover.length / 1024) + "KB";
+        };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(f);
+    };
+    d.querySelector("#cgSave").onclick = function () {
+      var o2 = {
+        k: o._k || gkey(d.querySelector("#cgName").value),
+        name: d.querySelector("#cgName").value.trim(),
+        nameAr: d.querySelector("#cgAr").value.trim(),
+        store: d.querySelector("#cgStore").value.trim(),
+        platforms: d.querySelector("#cgPlat").value.trim(),
+        url: d.querySelector("#cgUrl").value.trim(),
+        type: d.querySelector("#cgType").value,
+        desc: d.querySelector("#cgDesc").value,
+        order: d.querySelector("#cgOrd").value,
+        hidden: d.querySelector("#cgHide").checked,
+        cover: cover
+      };
+      if (!o2.name) { d.querySelector("#cgNote").textContent = "اكتب اسم اللعبة"; return; }
+      if (o2.url && !/^https?:\/\//i.test(o2.url)) { d.querySelector("#cgNote").textContent = "لينك المتجر لازم يبدأ بـ http"; return; }
+      if (o2.cover.length > 900000) { d.querySelector("#cgNote").textContent = "الكوفر كبير — جرّب صورة أصغر"; return; }
+      d.querySelector("#cgNote").textContent = "بيتحفظ…";
+      saveDoc(docId("cg_", o2.k), gameDoc(o2)).then(function (r) {
+        if (r && r.ok) { closeSheet(); after("اللعبة اتحفظت"); }
+        else d.querySelector("#cgNote").textContent = "مش قادر أحفظ (رمز " + ((r && r.status) || "?") + ")";
+      });
+    };
+  }
+
+  function openSec(x) {
+    var isNew = !x;
+    var o = x || { tag: "", label: "", order: 900, hidden: false };
+    var tags = [];
+    var s = St();
+    (s && s.posts || []).forEach(function (p) { if (p.tag && p.tag !== "مودات" && tags.indexOf(p.tag) < 0) tags.push(p.tag); });
+    var html = '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#e6b95c">' + (isNew ? "قسم جديد" : "تعديل قسم") + '</b>' +
+      '<button id="catClose" style="background:none;border:0;color:#9aa6bd;font-size:20px;cursor:pointer">×</button></div>' +
+      inp("csLabel", "اسم القسم (اللي بيظهر للناس)", o.label || o.tag || "", "رياضة") +
+      inp("csTag", "التاج المرتبط (سيبه فاضي لقسم جديد فاضي)", o.tag || "", "رياضة") +
+      '<div style="font-size:11px;color:#7d8aa5;margin-top:6px">تاجات موجودة: ' + esc(tags.join(" · ")) + '</div>' +
+      inp("csOrd", "الترتيب", o._ord != null ? o._ord : (o.order || 900), "0", "number") +
+      '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:#c9d2e3"><input id="csHide" type="checkbox"' + (o.hidden ? " checked" : "") + '> مخفي عن الزوار</label>' +
+      '<div id="csNote" style="font-size:11.5px;color:#7d8aa5;margin-top:8px"></div>' +
+      '<button id="csSave" class="btn" style="width:100%;margin-top:14px">حفظ</button>';
+    var d = sheet(html);
+    d.querySelector("#catClose").onclick = closeSheet;
+    d.querySelector("#csSave").onclick = function () {
+      var o2 = {
+        label: d.querySelector("#csLabel").value.trim(),
+        tag: d.querySelector("#csTag").value.trim(),
+        order: d.querySelector("#csOrd").value,
+        hidden: d.querySelector("#csHide").checked
+      };
+      if (!o2.label && !o2.tag) { d.querySelector("#csNote").textContent = "اكتب اسم القسم"; return; }
+      d.querySelector("#csNote").textContent = "بيتحفظ…";
+      var id = docId("cs_", gkey(o2.tag || o2.label));
+      saveDoc(id, secDoc(o2)).then(function (r) {
+        if (r && r.ok) { closeSheet(); after("القسم اتحفظ"); }
+        else d.querySelector("#csNote").textContent = "مش قادر أحفظ (رمز " + ((r && r.status) || "?") + ")";
+      });
+    };
+  }
+
+  /* ---------------- الحركة والأوامر ---------------- */
+  function moveGame(k, dir) {
+    var list = gamesList(), i = -1;
+    list.forEach(function (g, j) { if (g._k === k) i = j; });
+    if (i < 0) return;
+    var j = i + dir;
+    if (j < 0 || j >= list.length) return;
+    var a = list[i], b = list[j];
+    var oa = a._ord, ob = b._ord;
+    if (oa === ob) { ob = ob + dir; }
+    var pa = saveDoc(docId("cg_", a._k), gameDoc({ k: a._k, name: a.name, nameAr: a.nameAr, cover: a.cover, platforms: a.platforms, store: a.store, url: a.url, desc: a.desc, type: a.type, order: ob, hidden: !!a.hidden }));
+    var pb = saveDoc(docId("cg_", b._k), gameDoc({ k: b._k, name: b.name, nameAr: b.nameAr, cover: b.cover, platforms: b.platforms, store: b.store, url: b.url, desc: b.desc, type: b.type, order: oa, hidden: !!b.hidden }));
+    Promise.all([pa, pb]).then(function (rs) {
+      if (rs[0] && rs[0].ok && rs[1] && rs[1].ok) after("اتظبط الترتيب");
+      else toast("مش قادر أحفظ الترتيب (رمز " + ((rs[0] && rs[0].status) || (rs[1] && rs[1].status) || "?") + ")");
+    });
+  }
+  function moveSec(k, dir) {
+    var list = secsList(), i = -1;
+    list.forEach(function (x, j) { if (gkey(x.tag || x.label) === k) i = j; });
+    if (i < 0) return;
+    var j = i + dir;
+    if (j < 0 || j >= list.length) return;
+    var a = list[i], b = list[j], oa = a._ord, ob = b._ord;
+    if (oa === ob) { ob = ob + dir; }
+    var pa = saveDoc(docId("cs_", gkey(a.tag || a.label)), secDoc({ tag: a.tag, label: a.label, order: ob, hidden: !!a.hidden }));
+    var pb = saveDoc(docId("cs_", gkey(b.tag || b.label)), secDoc({ tag: b.tag, label: b.label, order: oa, hidden: !!b.hidden }));
+    Promise.all([pa, pb]).then(function (rs) {
+      if (rs[0] && rs[0].ok && rs[1] && rs[1].ok) after("اتظبط ترتيب الأقسام");
+      else toast("مش قادر أحفظ الترتيب (رمز " + ((rs[0] && rs[0].status) || (rs[1] && rs[1].status) || "?") + ")");
+    });
+  }
+
+  function act(a, k) {
+    if (!owner()) { toast("التعديل من حساب صاحب الموقع بس"); return; }
+    if (a === "newgame") return openGame(null);
+    if (a === "newsec") return openSec(null);
+    if (a === "moreg") { SHOWG += 40; paint(); return; }
+    var g = gameById(k), x = secById(k);
+    if (a === "editg" && g) return openGame(g);
+    if (a === "editsec" && x) return openSec(x);
+    if (a === "upg") return moveGame(k, -1);
+    if (a === "downg") return moveGame(k, 1);
+    if (a === "upsec") return moveSec(k, -1);
+    if (a === "downsec") return moveSec(k, 1);
+    if (a === "hideg" && g) {
+      return saveDoc(docId("cg_", g._k), gameDoc({ k: g._k, name: g.name, nameAr: g.nameAr, cover: g.cover, platforms: g.platforms, store: g.store, url: g.url, desc: g.desc, type: g.type, order: g._ord, hidden: !g.hidden }))
+        .then(function (r) { if (r && r.ok) after(g.hidden ? "بقت ظاهرة" : "اتخفت"); else toast("مش قادر أحفظ (رمز " + ((r && r.status) || "?") + ")"); });
+    }
+    if (a === "hidesec" && x) {
+      return saveDoc(docId("cs_", gkey(x.tag || x.label)), secDoc({ tag: x.tag, label: x.label, order: x._ord, hidden: !x.hidden }))
+        .then(function (r) { if (r && r.ok) after(x.hidden ? "القسم بقى ظاهر" : "القسم اتخفي"); else toast("مش قادر أحفظ (رمز " + ((r && r.status) || "?") + ")"); });
+    }
+    if (a === "delg" && g) {
+      if (!confirm("حذف اللعبة «" + (g.nameAr || g.name) + "» من القايمة؟")) return;
+      return delDoc(docId("cg_", g._k)).then(function (r) {
+        if (!r || !r.ok) return toast("مش قادر أحذف (رمز " + ((r && r.status) || "?") + ")");
+        after("اللعبة اتشالت");
+      });
+    }
+    if (a === "delsec" && x) {
+      if (x.tag) {
+        if (!confirm("القسم «" + (x.label || x.tag) + "» فيه مقالات — هيختفي زراره ومقالاته من الرئيسية من غير ما يتمسحوا. تمام؟")) return;
+        return saveDoc(docId("cs_", gkey(x.tag || x.label)), secDoc({ tag: x.tag, label: x.label, order: x._ord, hidden: true, deleted: true }))
+          .then(function (r) { if (r && r.ok) after("القسم اتخفي"); else toast("مش قادر أحفظ (رمز " + ((r && r.status) || "?") + ")"); });
+      }
+      if (!confirm("حذف القسم؟")) return;
+      return delDoc(docId("cs_", gkey(x.tag || x.label))).then(function (r) {
+        if (!r || !r.ok) return toast("مش قادر أحذف (رمز " + ((r && r.status) || "?") + ")");
+        after("القسم اتشال");
+      });
+    }
+  }
+
+  document.addEventListener("click", function (ev) {
+    var t = ev.target && ev.target.closest && ev.target.closest("[data-catact]");
+    if (!t) return;
+    ev.preventDefault();
+    act(t.getAttribute("data-catact"), t.getAttribute("data-cid") || "");
+  });
+  document.addEventListener("input", function (ev) {
+    if (!ev.target || ev.target.id !== "catgq") return;
+    QG = ev.target.value;
+    var box = document.getElementById("catglist");
+    if (box) box.innerHTML = gamesHTML();
+  });
+
+  window.GMCAT = { load: load, render: render, apply: apply, openGame: openGame, openSec: openSec, owner: owner, OV: OV };
+  setTimeout(function () { try { load(); } catch (e) { } }, 1500);
+})();

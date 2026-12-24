@@ -29,14 +29,17 @@
       createdAt: d.createdAt || new Date().toISOString(), tu2: null,
       cover: d.cover || "", pinned: !!d.pinned, hidden: !!d.hidden, _ov: true
     };
+    if (d.order != null && d.order !== "") m.order = Number(d.order);
     try { if (d.alts) m.alts = JSON.parse(d.alts); } catch (e) { }
     try { if (d.linkNotes) m.linkNotes = JSON.parse(d.linkNotes); } catch (e) { }
+    try { if (d.parts) m.parts = JSON.parse(d.parts); } catch (e) { }
     return m;
   }
   function merge(kind, ovDocs) {
     var S = GM.S;
     var key = kind === "mods" ? "mods" : "posts";
     var staticList = S[key] || [];
+    ovDocs = ovDocs.filter(function (d) { return d.kind !== "game" && d.kind !== "section"; });
     var dead = {}; ovDocs.forEach(function (d) { if (d.deleted) dead[d.id] = 1; });
     var out = [], seen = {}, overrides = {};
     staticList.forEach(function (x) { if (!dead[x.id]) out.push(x); seen[x.id] = 1; });
@@ -54,6 +57,7 @@
         }
       } else { out.push(o); seen[o.id] = 1; }
     });
+    out.forEach(function (x, i) { if (x.order == null || x.order === "") x.order = i * 10; });
     S[key] = out;
   }
   function refresh() {
@@ -94,6 +98,8 @@
       doc.link = it.link || ""; doc.license = it.license || ""; doc.cover = it.cover || "";
       if (it.alts) { try { doc.alts = JSON.stringify(it.alts); } catch (e) { } }
       if (it.linkNotes) { try { doc.linkNotes = JSON.stringify(it.linkNotes); } catch (e) { } }
+      if (it.parts) { try { doc.parts = JSON.stringify(it.parts); } catch (e) { } }
+      if (it.order != null) doc.order = String(it.order);
       doc.pinned = !!it.pinned; doc.hidden = !!it.hidden; doc.deleted = !!it.deleted;
     } else {
       doc.tag = it.tag || "أخبار"; doc.body = it.body || "";
@@ -130,9 +136,57 @@
         after(r && r.ok ? "اتحذف" : "مش قادر أحذف — القواعد لسه مش مفعّلة");
       });
     }
+    if (action === "up" || action === "down") return move(kind, id, action === "up" ? -1 : 1);
     if (action === "edit") return openForm(kind, it);
   }
 
+  function move(kind, id, dir) {
+    var list = kind === "mods" ? (GM.S.mods || []) : (GM.S.posts || []);
+    if (kind === "mods") {
+      list = (GM.S.mods || []).filter(function (m) { return isOwn() || !m.hidden; })
+        .sort(function (a, b) {
+          var pd = (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+          if (pd) return pd;
+          return (a.order == null ? 1e9 : Number(a.order)) - (b.order == null ? 1e9 : Number(b.order));
+        });
+    } else {
+      list = (GM.S.posts || []).slice().sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
+    }
+    var i = -1;
+    list.forEach(function (x, j) { if (x.id === id) i = j; });
+    if (i < 0) return;
+    var j = i + dir;
+    if (j < 0 || j >= list.length) return;
+    var a = list[i], b = list[j];
+    var ao = (a.order == null ? i * 10 : Number(a.order)), bo = (b.order == null ? j * 10 : Number(b.order));
+    if (ao === bo) bo = ao + dir;
+    var pa = saveOne(kind, a, ao), pb = saveOne(kind, b, bo);
+    return Promise.all([pa, pb]).then(function (rs) {
+      if (rs[0] && rs[0].ok && rs[1] && rs[1].ok) after("اتظبط الترتيب");
+      else toast("مش قادر أحفظ الترتيب (رمز " + ((rs[0] && rs[0].status) || (rs[1] && rs[1].status) || "?") + ")");
+    });
+  }
+  function isOwn() {
+    var S = G() && GM.S;
+    return !!(S && S.auth && S.auth.user && S.auth.user.uid === OWNER);
+  }
+  function saveOne(kind, it, order) {
+    var doc;
+    if (kind === "mods") {
+      doc = {
+        title: it.title || "", game: it.game || "", tu: it.tu || "", desc: it.desc || "",
+        link: it.link || "", license: it.license || "", cover: it.cover || "",
+        createdAt: it.createdAt || new Date().toISOString(), pinned: !!it.pinned, hidden: !!it.hidden,
+        deleted: !!it.deleted, order: String(order)
+      };
+      if (it.alts) { try { doc.alts = JSON.stringify(it.alts); } catch (e) { } }
+      if (it.linkNotes) { try { doc.linkNotes = JSON.stringify(it.linkNotes); } catch (e) { } }
+      if (it.parts) { try { doc.parts = JSON.stringify(it.parts); } catch (e) { } }
+    } else {
+      doc = { title: it.title || "", tag: it.tag || "أخبار", body: it.body || "", createdAt: it.createdAt || new Date().toISOString(), pinned: !!it.pinned, hidden: !!it.hidden, deleted: !!it.deleted, order: String(order) };
+    }
+    return saveDoc(coll(kind), it.id, doc);
+  }
   function sheet(html) {
     var d = document.createElement("div");
     d.id = "modEdit";
@@ -151,7 +205,13 @@
     var isNew = !it;
     var html = '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#e6b95c">' + (isNew ? "مود جديد" : "تعديل مود") + '</b><button id="meClose" style="background:none;border:0;color:#9aa6bd;font-size:20px;cursor:pointer">×</button></div>' +
       inp("meTitle", "العنوان", m.title) + inp("meGame", "اللعبة", m.game, "FC 27") + inp("meTu", "رقم التحديث", m.tu, "1.3.1") +
-      inp("meLink", "اللينك الأساسي", m.link) + inp("meDesc", "الوصف", m.desc) +
+      inp("meLink", "اللينك الأساسي", m.link) +
+      inp("meOrd", "الترتيب (الأصغر الأول)", m.order != null ? m.order : "", "0", ) +
+      inp("meDesc", "الوصف", m.desc) +
+      '<label style="display:block;margin-top:10px;font-size:12px;color:#9aa6bd">أجزاء (كل سطر: اللينك | اسم الملف | الحجم)</label>' +
+      '<textarea id="meParts" rows="3" style="width:100%;margin-top:5px;border-radius:10px;border:1px solid #26304a;background:#0a0c12;color:#fff;font:inherit;padding:9px" placeholder="https://... | part1.rar | 1.2 GB">' + String((m.parts || []).map(function (x) { return [x.u, x.name, x.size].filter(Boolean).join(" | "); }).join("\n")).replace(/</g, "&lt;") + '</textarea>' +
+      '<label style="display:block;margin-top:10px;font-size:12px;color:#9aa6bd">روابط بديلة (كل سطر: اللينك | ملاحظة)</label>' +
+      '<textarea id="meAlts" rows="3" style="width:100%;margin-top:5px;border-radius:10px;border:1px solid #26304a;background:#0a0c12;color:#fff;font:inherit;padding:9px" placeholder="https://... | mediafire">' + String((m.alts || []).map(function (x) { return [x.u, x.note].filter(Boolean).join(" | "); }).join("\n")).replace(/</g, "&lt;") + '</textarea>' +
       '<label style="display:block;margin-top:10px;font-size:12px;color:#9aa6bd">الكوفر (صورة)</label>' +
       '<input id="meCover" type="file" accept="image/*" style="margin-top:6px;font-size:12px">' +
       '<div id="meNote" style="font-size:11.5px;color:#7d8aa5;margin-top:8px"></div>' +
@@ -173,15 +233,38 @@
       fr.readAsDataURL(f);
     };
     d.querySelector("#meSave").onclick = function () {
+      function lines(id2, keys) {
+        var out = [];
+        String((d.querySelector(id2) || {}).value || "").split("\n").forEach(function (ln) {
+          ln = ln.trim(); if (!ln) return;
+          var ps = ln.split("|").map(function (x) { return x.trim(); });
+          if (!/^https?:\/\//i.test(ps[0])) return;
+          var o2 = {}; o2[keys[0]] = ps[0];
+          for (var q = 1; q < keys.length; q++) { if (ps[q]) o2[keys[q]] = ps[q]; }
+          out.push(o2);
+        });
+        return out;
+      }
       var o = {
         id: m.id, title: d.querySelector("#meTitle").value.trim(), game: d.querySelector("#meGame").value.trim(),
         tu: d.querySelector("#meTu").value.trim(), link: d.querySelector("#meLink").value.trim(),
         desc: d.querySelector("#meDesc").value, cover: cover,
-        createdAt: m.createdAt || new Date().toISOString()
+        createdAt: m.createdAt || new Date().toISOString(),
+        order: (d.querySelector("#meOrd") || {}).value || "",
+        parts: lines("#meParts", ["u", "name", "size"]),
+        alts: lines("#meAlts", ["u", "note"])
       };
       if (!o.title || !o.game) { d.querySelector("#meNote").textContent = "العنوان واللعبة مطلوبين"; return; }
       if (o.cover.length > 900000) { d.querySelector("#meNote").textContent = "الكوفر كبير — جرّب صورة أصغر"; return; }
-      saveDoc(coll(kind), o.id, o).then(function (r) {
+      var doc = {
+        title: o.title, game: o.game, tu: o.tu, link: o.link, desc: o.desc, cover: o.cover,
+        license: m.license || "", createdAt: o.createdAt,
+        pinned: !!m.pinned, hidden: !!m.hidden, deleted: !!m.deleted,
+        order: String(o.order === "" ? (m.order != null ? m.order : 0) : o.order),
+        parts: JSON.stringify(o.parts || []), alts: JSON.stringify(o.alts || [])
+      };
+      if (m.linkNotes) { try { doc.linkNotes = JSON.stringify(m.linkNotes); } catch (e) { } }
+      saveDoc(coll(kind), o.id, doc).then(function (r) {
         if (r && r.ok) { closeSheet(); after("اتحفظ ونزل لايف"); }
         else { d.querySelector("#meNote").textContent = "مش قادر أحفظ (رمز " + ((r && r.status) || "?") + ") — القواعد لسه مش مفعّلة"; }
       });

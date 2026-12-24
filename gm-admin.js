@@ -389,7 +389,10 @@
     return edHTML();
   }
   function secSections() {
-    return '<div class="empty">إدارة الأقسام والألعاب في النسخة الجديدة بتتم من ملفات البيانات (data/games.json و data/posts.json) اللي بيولّدها البوت — مفيش كتابة من اللوحة.</div>';
+    if (window.GMCAT && GMCAT.render) {
+      try { return GMCAT.render(); } catch (e) { }
+    }
+    return '<div class="empty">الأقسام والألعاب بتتعدل من اللوحة — استنى ثانية وجرّب تاني.</div>';
   }
 
   var SECS = ["الأعضاء", "الغرف", "المحتوى", "الإعلانات والبلاغات", "الأقسام والألعاب"];
