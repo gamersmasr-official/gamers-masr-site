@@ -12,7 +12,7 @@
     posts: [], mods: [], progs: [],
     covers: {}, mcovers: {}, thumbs: {}, ex: {}, photos: {}, theme: {}, mtu: null,
     cat: "", q: "", screen: "home", backTo: "#/home",
-    ny: false, saved: [], ready: false, loading: null, depth: 0, photos2: {}, games: {}, secs: null, mall: 0,
+    ny: false, saved: [], ready: false, loading: null, depth: 0, photos2: {}, games: {}, secs: null, mall: 0, ann: [],
     gtype: "", catalogGames: [], roleUid: "",
     auth: { user: null, err: "", busy: false, mode: "in", ready: false, mem: null, memBusy: false },
     shown: { home: 18, mods: 40, progs: 40, games: 40 }
@@ -513,16 +513,30 @@
       '</div>';
   }
 
+  function annList() { return (S.ann || []).filter(function (a) { return a && a.active !== false && a.title; }); }
+  function annHTML() {
+    var list = annList();
+    if (!list.length) return "";
+    return list.slice(0, 2).map(function (a) {
+      return '<section class="b"><div style="border:1px solid rgba(240,199,94,.38);background:rgba(240,199,94,.07);border-radius:14px;padding:12px 14px;margin:6px 0">' +
+        '<div style="color:var(--gold);font-weight:800;font-size:11.5px;margin-bottom:4px">إعلان</div>' +
+        '<div style="font-weight:800;font-size:15px;margin-bottom:4px">' + E(a.title) + '</div>' +
+        (a.body ? '<div style="font-size:13px;line-height:1.9;color:#c9d2e3">' + E(a.body) + '</div>' : '') +
+        '</div></section>';
+    }).join("");
+  }
   function tickerHTML() {
     var ps = allPosts().slice(0, 6);
-    if (!ps.length) return "";
-    var items = ps.map(function (p) { return '<span>' + E(p.title) + '</span>'; }).join("");
+    var anns = annList().map(function (a) { return a.title; });
+    if (!ps.length && !anns.length) return "";
+    var items = anns.map(function (t) { return '<span>إعلان: ' + E(t) + '</span>'; }).join("") +
+      ps.map(function (p) { return '<span>' + E(p.title) + '</span>'; }).join("");
     return '<div class="ticker"><span class="tlabel">عاجل</span>' +
       '<div class="tclip" data-xscroll><div class="trow">' + items + items + '</div></div></div>';
   }
   function homeHTML() {
     var ps = allPosts();
-    return nybarHTML() + tickerHTML() + heroHTML(feed()) + chipsHTML() + latestHTML() + gamesHTML() + episodesHTML() + modsRailHTML() + progsRailHTML() + footHTML();
+    return nybarHTML() + annHTML() + tickerHTML() + heroHTML(feed()) + chipsHTML() + latestHTML() + gamesHTML() + episodesHTML() + modsRailHTML() + progsRailHTML() + footHTML();
   }
 
   /* ---------------- mods / progs / saved / me / search ---------------- */

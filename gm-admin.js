@@ -180,7 +180,10 @@
   }
   function secReports() {
     var a = A.rpts || [];
-    return '<header class="sech"><h2>البلاغات (' + ar(a.length) + ')</h2><span class="line"></span></header>' +
+    var _ann = "";
+    try { if (window.GMCAT && GMCAT.annPanel) _ann = GMCAT.annPanel(); } catch (e) { }
+    return _ann +
+      '<header class="sech" style="margin-top:14px"><h2>البلاغات (' + ar(a.length) + ')</h2><span class="line"></span></header>' +
       (a.length ? a.map(function (r) {
         return '<div class="admcard"><b>' + esc(r.reason || r.type || "بلاغ") + '</b>' +
           '<p class="admp">' + esc((r.text || "").slice(0, 160)) + '</p>' +

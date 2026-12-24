@@ -7,7 +7,7 @@
   var OWNER = "ppEZaSIqYFSHMKjey1Rd8c453ZY2";
   var COLLS = ["posts_ov", "mods_ov"];
   var WRITE_COLL = "posts_ov";
-  var OV = { games: {}, secs: {} };
+  var OV = { games: {}, secs: {}, ann: {} };
   var LOADED = false, BUSY = false, ERR = "", NOTE = "";
   var QG = "", SHOWG = 24, GT = "game";
 
@@ -55,15 +55,16 @@
     });
     return Promise.all(jobs).then(function (all) {
       BUSY = false;
-      var g = {}, s = {}, n = 0;
+      var g = {}, s = {}, ann = {}, n = 0;
       all.forEach(function (docs) {
         docs.forEach(function (d) {
           n++;
           if (d.kind === "game") g[d.id] = d;
           else if (d.kind === "section") s[d.id] = d;
+          else if (d.kind === "announce") ann[d.id] = d;
         });
       });
-      OV.games = g; OV.secs = s; LOADED = true; ERR = "";
+      OV.games = g; OV.secs = s; OV.ann = ann; LOADED = true; ERR = "";
       if (!n && !(GM && GM.S && GM.S.auth && GM.S.auth.user)) ERR = "";
       apply(); refresh();
     }).catch(function () { BUSY = false; });
@@ -140,7 +141,19 @@
     s.secs = out;
   }
 
-  function apply() { try { mergeGames(); mergeSecs(); } catch (e) { } }
+  function mergeAnn() {
+    var s = St(); if (!s) return;
+    var out = [];
+    Object.keys(OV.ann).forEach(function (id) {
+      var d = OV.ann[id];
+      if (d.deleted || !d.title) return;
+      out.push({ id: id, title: d.title || "", body: d.body || "", active: d.active !== false,
+                 _ord: (d.order != null && d.order !== "") ? Number(d.order) : 900, _coll: d._coll });
+    });
+    out.sort(function (a, b) { return a._ord - b._ord; });
+    s.ann = out;
+  }
+  function apply() { try { mergeGames(); mergeSecs(); mergeAnn(); } catch (e) { } }
   function refresh() {
     var s = St();
     if (s && s.screen === "admin") return;
@@ -426,6 +439,18 @@
   function act(a, k) {
     if (!owner()) { toast("التعديل من حساب صاحب الموقع بس"); return; }
     if (a === "gtype") { GT = k || "game"; paint(); return; }
+    if (a === "newann") return openAnn(null);
+    if (a === "editann") { var _a = (((St() || {}).ann) || []).filter(function (x) { return x.id === k; })[0]; if (_a) return openAnn(_a); return; }
+    if (a === "toggleann") {
+      var _t = (((St() || {}).ann) || []).filter(function (x) { return x.id === k; })[0];
+      if (!_t) return;
+      return saveDoc(k, annDoc({ title: _t.title, body: _t.body, order: _t._ord, active: !_t.active }))
+        .then(function (r) { if (r && r.ok) after(_t.active ? "الإعلان اتوقف" : "الإعلان بقى ظاهر"); else toast("مش قادر أحفظ (رمز " + ((r && r.status) || "?") + ")"); });
+    }
+    if (a === "delann") {
+      if (!confirm("حذف الإعلان؟")) return;
+      return delDoc(k).then(function (r) { if (r && r.ok) after("الإعلان اتشال"); else toast("مش قادر أحذف (رمز " + ((r && r.status) || "?") + ")"); });
+    }
     if (a === "newgame") return openGame(null);
     if (a === "newsec") return openSec(null);
     if (a === "moreg") { SHOWG += 40; paint(); return; }
@@ -478,6 +503,45 @@
     if (box) box.innerHTML = gamesHTML();
   });
 
-  window.GMCAT = { load: load, render: render, apply: apply, openGame: openGame, openSec: openSec, owner: owner, OV: OV };
+  function annDoc(o) { return { kind: "announce", title: o.title || "", body: o.body || "", active: o.active !== false, order: (o.order == null || o.order === "") ? 900 : Number(o.order), updatedAt: new Date().toISOString() }; }
+  function annPanel() {
+    if (!owner()) return "";
+    var list = (St() && St().ann) || [];
+    var h = '<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 8px">' +
+      '<b style="color:#e6b95c;font-size:13.5px">الإعلانات (' + list.length + ')</b>' + btn("newann", "", "+ إعلان جديد") + '</div>';
+    if (!list.length) h += '<div class="empty">مفيش إعلانات — أي إعلان بيتكتب هنا بيظهر لكل الناس في الرئيسية وفي شريط «عاجل».</div>';
+    list.forEach(function (a) {
+      h += row('<div style="flex:1;min-width:120px"><b style="font-size:13px">' + esc(a.title) + '</b>' +
+        '<div style="font-size:11px;color:#7d8aa5;margin-top:2px">' + (a.active ? "ظاهر للناس" : '<span style="color:#ff9c9c">موقوف</span>') + '</div></div>' +
+        btn("editann", a.id, "تعديل") + btn("toggleann", a.id, a.active ? "إيقاف" : "تشغيل", a.active ? "" : "on") + btn("delann", a.id, "حذف", "bad"));
+    });
+    return h;
+  }
+  function openAnn(a) {
+    var o = a || { title: "", body: "", active: true, order: 900 };
+    var html = '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#e6b95c">' + (a ? "تعديل إعلان" : "إعلان جديد") + '</b>' +
+      '<button id="catClose" style="background:none;border:0;color:#9aa6bd;font-size:20px;cursor:pointer">×</button></div>' +
+      inp("anTitle", "العنوان", o.title, "أهلاً بكل إخواتي الجيمرز") +
+      area("anBody", "نص الإعلان", o.body, "اكتب الإعلان هنا…") +
+      inp("anOrd", "الترتيب (الأصغر الأول)", o._ord != null ? o._ord : (o.order || 900), "900", "number") +
+      '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:#c9d2e3"><input id="anActive" type="checkbox"' + (o.active !== false ? " checked" : "") + '> ظاهر للناس</label>' +
+      '<div id="anNote" style="font-size:11.5px;color:#7d8aa5;margin-top:8px"></div>' +
+      '<button id="anSave" class="btn" style="width:100%;margin-top:14px;position:sticky;bottom:4px;z-index:3;box-shadow:0 -10px 20px rgba(4,6,12,.85)">حفظ الإعلان</button>';
+    var d = sheet(html);
+    d.querySelector("#catClose").onclick = closeSheet;
+    d.querySelector("#anSave").onclick = function () {
+      var o2 = { title: d.querySelector("#anTitle").value.trim(), body: d.querySelector("#anBody").value.trim(),
+                 order: d.querySelector("#anOrd").value, active: d.querySelector("#anActive").checked };
+      if (!o2.title) { d.querySelector("#anNote").textContent = "اكتب عنوان الإعلان"; return; }
+      d.querySelector("#anNote").textContent = "بيتحفظ…";
+      var id = a ? a.id : docId("an_", o2.title + Date.now());
+      saveDoc(id, annDoc(o2)).then(function (r) {
+        if (r && r.ok) { closeSheet(); after("الإعلان اتحفظ"); }
+        else d.querySelector("#anNote").textContent = "مش قادر أحفظ (رمز " + ((r && r.status) || "?") + ")";
+      });
+    };
+  }
+
+  window.GMCAT = { annPanel: annPanel, load: load, render: render, apply: apply, openGame: openGame, openSec: openSec, owner: owner, OV: OV };
   setTimeout(function () { try { load(); } catch (e) { } }, 1500);
 })();
