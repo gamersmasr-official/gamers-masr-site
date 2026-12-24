@@ -391,11 +391,11 @@
       var _qn = String(S.reply.name || "عضو").replace(/\s+/g, " ").slice(0, 30);
       var _qt = String(S.reply.text || "").replace(/^\s*\u21aa[^\n]*\n?/, "").replace(/\s+/g, " ");
       _qt = _qt.replace(/^[^:]{1,30}:\s*/, "").slice(0, 60);
-      var _pre = "\u21aa " + _qn + ": " + _qt;
+      var _pre = _qt ? ("\u21aa " + _qn + ": " + _qt) : "";
       var _room = _lim - (text ? text.length + 1 : 0);
       if (_room < 0) _room = 0;
       if (_pre.length > _room) _pre = _pre.slice(0, _room);
-      text = (_pre + (text ? "\n" + text : "")).slice(0, _lim);
+      text = ((_pre ? _pre + "\n" : "") + text).slice(0, _lim);
     }
     var id = newId(), p = convoPath();
     var docPath = p ? p + "/messages/" + id : "messages/" + id;
