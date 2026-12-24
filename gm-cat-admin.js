@@ -5,7 +5,8 @@
 (function () {
   if (window.GMCAT) return;
   var OWNER = "ppEZaSIqYFSHMKjey1Rd8c453ZY2";
-  var COLL = "posts_ov";
+  var COLLS = ["posts_ov", "mods_ov"];
+  var WRITE_COLL = "posts_ov";
   var OV = { games: {}, secs: {} };
   var LOADED = false, BUSY = false, ERR = "", NOTE = "";
   var QG = "", SHOWG = 24;
@@ -46,16 +47,24 @@
   function load(force) {
     if (BUSY || (LOADED && !force)) return Promise.resolve();
     BUSY = true;
-    return fs("GET", "/" + COLL + "?pageSize=300").then(function (r) {
+    var jobs = COLLS.map(function (c) {
+      return fs("GET", "/" + c + "?pageSize=300").then(function (r) {
+        if (!r || !r.ok) return [];
+        return ((r.j && r.j.documents) || []).map(fields).map(function (d) { d._coll = c; return d; });
+      }).catch(function () { return []; });
+    });
+    return Promise.all(jobs).then(function (all) {
       BUSY = false;
-      if (!r || !r.ok) { if (r && r.status === 403) ERR = "مش قادر أقرأ بيانات اللوحة (رمز ٤٠٣)"; return; }
-      var docs = ((r.j && r.j.documents) || []).map(fields);
-      var g = {}, s = {};
-      docs.forEach(function (d) {
-        if (d.kind === "game") g[d.id] = d;
-        else if (d.kind === "section") s[d.id] = d;
+      var g = {}, s = {}, n = 0;
+      all.forEach(function (docs) {
+        docs.forEach(function (d) {
+          n++;
+          if (d.kind === "game") g[d.id] = d;
+          else if (d.kind === "section") s[d.id] = d;
+        });
       });
       OV.games = g; OV.secs = s; LOADED = true; ERR = "";
+      if (!n && !(GM && GM.S && GM.S.auth && GM.S.auth.user)) ERR = "";
       apply(); refresh();
     }).catch(function () { BUSY = false; });
   }
@@ -74,6 +83,7 @@
       it._k = k; it._ord = (g._ord != null ? g._ord : i);
       if (d) {
         used[k] = 1;
+        it._coll = d._coll;
         if (d.deleted) return;
         ["name", "nameAr", "cover", "platforms", "store", "url", "desc", "type"].forEach(function (f) {
           if (d[f] != null && d[f] !== "") it[f] = d[f];
@@ -88,7 +98,7 @@
       var d = byKey[k];
       if (used[k] || d.deleted || !d.name) return;
       out.push({
-        _k: k, _ord: (d.order != null && d.order !== "") ? Number(d.order) : -1, _new: true, _ov: true,
+        _k: k, _ord: (d.order != null && d.order !== "") ? Number(d.order) : -1, _new: true, _ov: true, _coll: d._coll,
         name: d.name || "", nameAr: d.nameAr || "", cover: d.cover || "", platforms: d.platforms || "",
         store: d.store || "", url: d.url || "", desc: d.desc || "", type: d.type || "", hidden: !!d.hidden
       });
@@ -111,7 +121,7 @@
     base.forEach(function (t, i) {
       var d = byTag[gkey(t)];
       if (d && d.deleted) { usedTag[gkey(t)] = 1; return; }
-      var o = { tag: t, label: (d && d.label) || t, hidden: !!(d && d.hidden), _ov: !!d };
+      var o = { tag: t, label: (d && d.label) || t, hidden: !!(d && d.hidden), _ov: !!d, _coll: d ? d._coll : "" };
       o._ord = (d && d.order != null && d.order !== "") ? Number(d.order) : i;
       if (d) usedTag[gkey(t)] = 1;
       out.push(o);
@@ -122,7 +132,7 @@
       if (d.tag && usedTag[gkey(d.tag)]) return;
       if (!d.tag && !d.label) return;
       out.push({
-        tag: d.tag || "", label: d.label || d.tag || "", hidden: !!d.hidden, _ov: true, _new: true,
+        tag: d.tag || "", label: d.label || d.tag || "", hidden: !!d.hidden, _ov: true, _new: true, _coll: d._coll,
         _ord: (d.order != null && d.order !== "") ? Number(d.order) : 900
       });
     });
@@ -148,9 +158,23 @@
       else if (typeof v === "number") f[k] = { integerValue: String(Math.round(v)) };
       else f[k] = { stringValue: v == null ? "" : String(v) };
     });
-    return fs("PATCH", "/" + COLL + "/" + encodeURIComponent(id), { fields: f });
+    function put(c) { return fs("PATCH", "/" + c + "/" + encodeURIComponent(id), { fields: f }); }
+    return put(WRITE_COLL).then(function (r) {
+      if (r && (r.ok || r.status !== 403)) return r;
+      var other = WRITE_COLL === "posts_ov" ? "mods_ov" : "posts_ov";
+      return put(other).then(function (r2) { if (r2 && r2.ok) WRITE_COLL = other; return r2; });
+    });
   }
-  function delDoc(id) { if (!owner()) return Promise.resolve({ ok: false, status: 403 }); return fs("DELETE", "/" + COLL + "/" + encodeURIComponent(id)); }
+  function delDoc(id, coll) {
+    if (!owner()) return Promise.resolve({ ok: false, status: 403 });
+    var list = coll ? [coll] : COLLS.slice();
+    return Promise.all(list.map(function (c) {
+      return fs("DELETE", "/" + c + "/" + encodeURIComponent(id)).catch(function () { return { ok: true }; });
+    })).then(function (rs) {
+      for (var i = 0; i < rs.length; i++) if (rs[i] && rs[i].ok) return rs[i];
+      return rs[0] || { ok: false, status: 0 };
+    });
+  }
 
   function gameDoc(o) {
     return {
@@ -414,7 +438,7 @@
     }
     if (a === "delg" && g) {
       if (!confirm("حذف اللعبة «" + (g.nameAr || g.name) + "» من القايمة؟")) return;
-      return delDoc(docId("cg_", g._k)).then(function (r) {
+      return delDoc(docId("cg_", g._k), g._coll).then(function (r) {
         if (!r || !r.ok) return toast("مش قادر أحذف (رمز " + ((r && r.status) || "?") + ")");
         after("اللعبة اتشالت");
       });
@@ -426,7 +450,7 @@
           .then(function (r) { if (r && r.ok) after("القسم اتخفي"); else toast("مش قادر أحفظ (رمز " + ((r && r.status) || "?") + ")"); });
       }
       if (!confirm("حذف القسم؟")) return;
-      return delDoc(docId("cs_", gkey(x.tag || x.label))).then(function (r) {
+      return delDoc(docId("cs_", gkey(x.tag || x.label)), x._coll).then(function (r) {
         if (!r || !r.ok) return toast("مش قادر أحذف (رمز " + ((r && r.status) || "?") + ")");
         after("القسم اتشال");
       });
