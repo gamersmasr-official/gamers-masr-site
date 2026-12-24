@@ -277,7 +277,7 @@
     var d = document.createElement("div");
     d.id = "catEdit";
     d.style.cssText = "position:fixed;inset:0;z-index:320;background:rgba(3,5,10,.72);display:flex;align-items:flex-end;justify-content:center";
-    d.innerHTML = '<div style="width:100%;max-width:560px;max-height:92vh;overflow:auto;background:#0b1220;border:1px solid #23304d;border-radius:18px 18px 0 0;padding:14px">' + html + '</div>';
+    d.innerHTML = '<div style="width:100%;max-width:560px;max-height:92vh;overflow:auto;-webkit-overflow-scrolling:touch;background:#0b1220;border:1px solid #23304d;border-radius:18px 18px 0 0;padding:14px 14px calc(104px + env(safe-area-inset-bottom, 0px))">' + html + '</div>';
     document.body.appendChild(d);
     return d;
   }
@@ -310,7 +310,7 @@
       '<div id="cgPrev" style="margin-top:8px">' + (o.cover ? '<img src="' + esc(o.cover) + '" style="width:100%;max-height:170px;object-fit:cover;border-radius:12px">' : '') + '</div>' +
       '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:#c9d2e3"><input id="cgHide" type="checkbox"' + (o.hidden ? " checked" : "") + '> مخفية عن الزوار</label>' +
       '<div id="cgNote" style="font-size:11.5px;color:#7d8aa5;margin-top:8px"></div>' +
-      '<button id="cgSave" class="btn" style="width:100%;margin-top:14px">حفظ</button>';
+      '<button id="cgSave" class="btn" style="width:100%;margin-top:14px;position:sticky;bottom:4px;z-index:3;box-shadow:0 -10px 20px rgba(4,6,12,.85)">حفظ اللعبة</button>';
     var d = sheet(html);
     var cover = o.cover || "";
     d.querySelector("#catClose").onclick = closeSheet;
@@ -370,7 +370,7 @@
       inp("csOrd", "الترتيب", o._ord != null ? o._ord : (o.order || 900), "0", "number") +
       '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:#c9d2e3"><input id="csHide" type="checkbox"' + (o.hidden ? " checked" : "") + '> مخفي عن الزوار</label>' +
       '<div id="csNote" style="font-size:11.5px;color:#7d8aa5;margin-top:8px"></div>' +
-      '<button id="csSave" class="btn" style="width:100%;margin-top:14px">حفظ</button>';
+      '<button id="csSave" class="btn" style="width:100%;margin-top:14px;position:sticky;bottom:4px;z-index:3;box-shadow:0 -10px 20px rgba(4,6,12,.85)">حفظ القسم</button>';
     var d = sheet(html);
     d.querySelector("#catClose").onclick = closeSheet;
     d.querySelector("#csSave").onclick = function () {

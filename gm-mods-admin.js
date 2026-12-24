@@ -192,7 +192,7 @@
     var d = document.createElement("div");
     d.id = "modEdit";
     d.style.cssText = "position:fixed;inset:0;z-index:300;background:rgba(3,5,10,.72);display:flex;align-items:flex-end;justify-content:center;padding:0";
-    d.innerHTML = '<div style="width:100%;max-width:560px;max-height:92vh;overflow:auto;background:#0b1220;border:1px solid #23304d;border-radius:18px 18px 0 0;padding:14px">' + html + '</div>';
+    d.innerHTML = '<div style="width:100%;max-width:560px;max-height:92vh;overflow:auto;-webkit-overflow-scrolling:touch;background:#0b1220;border:1px solid #23304d;border-radius:18px 18px 0 0;padding:14px 14px calc(104px + env(safe-area-inset-bottom, 0px))">' + html + '</div>';
     document.body.appendChild(d);
     return d;
   }
@@ -201,11 +201,29 @@
     return '<label style="display:block;margin-top:10px;font-size:12px;color:#9aa6bd">' + label + '</label>' +
       '<input id="' + id + '" value="' + String(val == null ? "" : val).replace(/"/g, "&quot;") + '" placeholder="' + (ph || "") + '" style="width:100%;margin-top:5px;height:40px;border-radius:10px;border:1px solid #26304a;background:#0a0c12;color:#fff;font:inherit;padding:0 10px">';
   }
+  function gameOptions(sel) {
+    var seen = {}, names = [];
+    function add(n) { n = String(n || "").trim(); if (!n || seen[n]) return; seen[n] = 1; names.push(n); }
+    try { (GM.catalogGames() || []).forEach(function (g) { add(g && g.name); }); } catch (e) { }
+    (GM.S.mods || []).forEach(function (m) { add(m.game); });
+    names.sort(function (a, b) { return a.localeCompare(b, "ar"); });
+    return '<option value="">— اختار اللعبة —</option>' + names.map(function (n) {
+      return '<option value="' + esc2(n) + '"' + (n === sel ? " selected" : "") + '>' + esc2(n) + '</option>';
+    }).join("");
+  }
+  function gamePicker(m) {
+    var cur = m.game || "";
+    if (!cur) { try { cur = (GM.S.cat && GM.S.cat !== "مودات") ? GM.S.cat : (GM.S.gname || ""); } catch (e) { } }
+    return '<label style="display:block;margin-top:10px;font-size:12px;color:#9aa6bd">اللعبة</label>' +
+      '<select id="meGame" style="width:100%;margin-top:5px;height:44px;border-radius:10px;border:1px solid #26304a;background:#0a0c12;color:#fff;font:inherit;padding:0 10px">' + gameOptions(cur) + '</select>' +
+      '<input id="meGameNew" placeholder="أو اكتب اسم لعبة جديدة" style="width:100%;margin-top:6px;height:38px;border-radius:10px;border:1px solid #26304a;background:#0a0c12;color:#fff;font:inherit;padding:0 10px;font-size:12px">';
+  }
+
   function openForm(kind, it) {
     var m = it || { id: "ov" + Date.now().toString(36), title: "", game: "", tu: "", link: "", desc: "" };
     var isNew = !it;
     var html = '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#e6b95c">' + (isNew ? "مود جديد" : "تعديل مود") + '</b><button id="meClose" style="background:none;border:0;color:#9aa6bd;font-size:20px;cursor:pointer">×</button></div>' +
-      inp("meTitle", "العنوان", m.title) + inp("meGame", "اللعبة", m.game, "FC 27") + inp("meTu", "رقم التحديث", m.tu, "1.3.1") +
+      inp("meTitle", "العنوان", m.title) + gamePicker(m) + inp("meTu", "رقم التحديث", m.tu, "1.3.1") +
       inp("meLink", "اللينك الأساسي", m.link) +
       inp("meOrd", "الترتيب (الأصغر الأول)", m.order != null ? m.order : "", "0", ) +
       inp("meDesc", "الوصف", m.desc) +
@@ -216,7 +234,7 @@
       '<label style="display:block;margin-top:10px;font-size:12px;color:#9aa6bd">الكوفر (صورة)</label>' +
       '<input id="meCover" type="file" accept="image/*" style="margin-top:6px;font-size:12px">' +
       '<div id="meNote" style="font-size:11.5px;color:#7d8aa5;margin-top:8px"></div>' +
-      '<button id="meSave" class="btn" style="width:100%;margin-top:14px">حفظ</button>';
+      '<button id="meSave" class="btn" style="width:100%;margin-top:14px;position:sticky;bottom:4px;z-index:3;box-shadow:0 -10px 20px rgba(4,6,12,.85)">حفظ المود</button>';
     var d = sheet(html);
     var cover = m.cover || "";
     d.querySelector("#meClose").onclick = closeSheet;
@@ -247,7 +265,8 @@
         return out;
       }
       var o = {
-        id: m.id, title: d.querySelector("#meTitle").value.trim(), game: d.querySelector("#meGame").value.trim(),
+        id: m.id, title: d.querySelector("#meTitle").value.trim(),
+        game: (d.querySelector("#meGameNew").value.trim() || d.querySelector("#meGame").value || "").trim(),
         tu: d.querySelector("#meTu").value.trim(), link: d.querySelector("#meLink").value.trim(),
         desc: d.querySelector("#meDesc").value, cover: cover,
         createdAt: m.createdAt || new Date().toISOString(),
