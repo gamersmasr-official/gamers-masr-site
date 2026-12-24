@@ -1218,7 +1218,8 @@ body.ny .nyband{display:flex}
 /* ⋯ الرسالة: جنب الفقاعة ومش بيزحزحها */
 .cm{position:relative}
 .cmmore{position:absolute;top:2px;inset-inline-end:2px;opacity:0;pointer-events:none;transition:opacity .15s;background:rgba(7,8,13,.7);border-radius:8px}
-@media (hover:hover){ .cm:hover .cmmore{opacity:1;pointer-events:auto} }
+@media (hover:hover){ .cmmore{opacity:0;pointer-events:none} .cm:hover .cmmore{opacity:1;pointer-events:auto} }
+@media (hover:none){ .cmmore{opacity:.8;pointer-events:auto} }
 .cm:active .cmmore,.cm.menu-open .cmmore{opacity:1;pointer-events:auto}
 /* زرار إعدادات الغرفة (⚙) */
 .chathead .chatmgr{font-size:16px;line-height:1;padding:6px 10px;border-radius:10px}
