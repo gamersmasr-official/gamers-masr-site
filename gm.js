@@ -708,7 +708,7 @@
     if (S.cat) h += tuChipsHTML(_mlist, S.mtu, "data-mtu");
     if (isOwner()) h += '<div style="padding:6px 0 0"><button class="btn sm" data-kadd="1">+ مود جديد</button></div>';
     h += '</section>';
-    if (!S.cat && !nz(S.q)) {
+    if (!S.cat && !nz(S.q) && !S.mall) {
       h += '<section class="b sec"><div class="empty" style="padding:26px 16px;line-height:2">' +
         '<div style="font-weight:800;color:var(--gold);margin-bottom:6px">اختار اللعبة الأول</div>' +
         '<div style="font-size:12.5px;opacity:.8">اختار لعبة من فوق (وبعدها رقم التحديث لو عايز) عشان تظهرلك المودات.</div>' +
