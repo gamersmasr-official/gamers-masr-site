@@ -413,11 +413,16 @@
 
   function catsList() {
     var seen = {}, out = [];
+    function isChild(lb) {
+      var m = secMetaByLabel(lb);
+      return !!(m && m.parent);
+    }
     if (S.secs && S.secs.length) {
       S.secs.forEach(function (x) {
         if (x.hidden && !isOwner()) return;
         var lb = x.label || x.tag;
         if (!lb || seen[lb]) return;
+        if (isChild(lb)) return;
         seen[lb] = 1; out.push(lb);
       });
       allPosts().forEach(function (p) {
@@ -436,13 +441,46 @@
     if (gi > 0) { out.splice(gi, 1); out.unshift("ألعاب"); }
     return out;
   }
+  function secMetaByLabel(lb) {
+    if (!S.secs) return null;
+    for (var i = 0; i < S.secs.length; i++) {
+      var x = S.secs[i];
+      if ((x.label || x.tag) === lb || x.tag === lb) return x;
+    }
+    return null;
+  }
+  function secChildren(lb) {
+    if (!S.secs) return [];
+    var me = secMetaByLabel(lb);
+    if (!me) return [];
+    var key = String(me.tag || me.label || "").toLowerCase();
+    var out = [];
+    S.secs.forEach(function (x) {
+      if (!x.parent) return;
+      if (String(x.parent).toLowerCase() === key) out.push(x.label || x.tag);
+    });
+    return out.filter(Boolean);
+  }
+  function secIcon(lb) {
+    var m = secMetaByLabel(lb);
+    return (m && m.icon) ? String(m.icon) + " " : "";
+  }
   function chipsHTML() {
     var cs = catsList();
     var h = '<div class="chips" data-xscroll><button data-cat="" class="' + (S.cat ? "" : "on") + '">الكل</button>';
     cs.forEach(function (c) {
-      h += '<button data-cat="' + E(c) + '" class="' + (S.cat === c ? "on" : "") + '">' + E(c) + '</button>';
+      h += '<button data-cat="' + E(c) + '" class="' + (S.cat === c ? "on" : "") + '">' + E(secIcon(c)) + E(c) + '</button>';
     });
-    return h + '</div>';
+    h += '</div>';
+    var kids = S.cat ? secChildren(S.cat) : [];
+    if (kids.length) {
+      h += '<div class="chips subchips" data-xscroll style="margin-top:6px">';
+      kids.forEach(function (c) {
+        h += '<button data-cat="' + E(c) + '" class="' + (S.cat === c ? "on" : "") + '">' + E(secIcon(c)) + E(c) + '</button>';
+      });
+      h += '</div>';
+    }
+    return h;
   }
 
   function moreBtn(kind, rest) {

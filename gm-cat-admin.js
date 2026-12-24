@@ -123,7 +123,7 @@
     base.forEach(function (t, i) {
       var d = byTag[gkey(t)];
       if (d && d.deleted) { usedTag[gkey(t)] = 1; return; }
-      var o = { tag: t, label: (d && d.label) || t, hidden: !!(d && d.hidden), _ov: !!d, _coll: d ? d._coll : "" };
+      var o = { tag: t, label: (d && d.label) || t, hidden: !!(d && d.hidden), _ov: !!d, _coll: d ? d._coll : "", icon: (d && d.icon) || "", parent: (d && d.parent) || "", deleted: !!(d && d.deleted) };
       o._ord = (d && d.order != null && d.order !== "") ? Number(d.order) : i;
       if (d) usedTag[gkey(t)] = 1;
       out.push(o);
@@ -135,6 +135,7 @@
       if (!d.tag && !d.label) return;
       out.push({
         tag: d.tag || "", label: d.label || d.tag || "", hidden: !!d.hidden, _ov: true, _new: true, _coll: d._coll,
+        icon: d.icon || "", parent: d.parent || "", deleted: !!d.deleted,
         _ord: (d.order != null && d.order !== "") ? Number(d.order) : 900
       });
     });
@@ -234,7 +235,8 @@
   function secDoc(o) {
     return {
       kind: "section", tag: o.tag || "", label: o.label || "", order: (o.order == null || o.order === "") ? 900 : Number(o.order),
-      hidden: !!o.hidden, deleted: !!o.deleted, updatedAt: new Date().toISOString()
+      hidden: !!o.hidden, deleted: !!o.deleted, icon: o.icon || "", parent: o.parent || "",
+      updatedAt: new Date().toISOString()
     };
   }
   function after(msg) { NOTE = msg; toast(msg); paint(); return load(true).then(paint); }
@@ -262,22 +264,8 @@
     if (ERR) h += '<div class="chatnote bad" style="margin:6px 0">' + esc(ERR) + '</div>';
     if (NOTE) h += '<div class="chatnote" style="margin:6px 0">' + esc(NOTE) + '</div>';
 
-    /* الأقسام */
-    var secs = secsList();
-    h += '<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px">' +
-      '<b style="color:#e6b95c;font-size:13.5px">الأقسام (' + secs.length + ')</b>' +
-      btn("newsec", "", "+ قسم جديد") + '</div>';
-    if (!secs.length) h += '<div class="empty">مفيش أقسام بعد.</div>';
-    secs.forEach(function (x, i) {
-      var k = gkey(x.tag || x.label);
-      h += row(
-        '<div style="flex:1;min-width:120px"><b style="font-size:13px">' + esc(x.label || x.tag || "—") + '</b>' +
-        '<div style="font-size:11px;color:#7d8aa5;margin-top:2px">' + (x.tag ? "تاج: " + esc(x.tag) : "قسم فاضي") + (x.hidden ? ' · <span style="color:#ff9c9c">مخفي</span>' : '') + '</div></div>' +
-        btn("upsec", k, "▲") + btn("downsec", k, "▼") +
-        btn("hidesec", k, x.hidden ? "إظهار" : "إخفاء", x.hidden ? "on" : "") +
-        btn("editsec", k, "تعديل") + btn("delsec", k, "حذف", "bad")
-      );
-    });
+    /* هيكل الموقع */
+    h += structHTML();
 
     /* الألعاب */
     var all = gamesList();
@@ -292,6 +280,87 @@
       }).join("") + '</div>' +
       '<div class="searchbox" style="margin:6px 0"><input id="catgq" type="search" placeholder="دوّر على لعبة…" value="' + esc(QG) + '"></div>' +
       '<div id="catglist">' + gamesHTML() + '</div>';
+    return h;
+  }
+
+  /* ---------------- هيكل الموقع ---------------- */
+  var ST_OPEN = {};
+  function postCountOf(x) {
+    var s = St(); var n = 0;
+    (s && s.posts || []).forEach(function (p) { if ((p.tag || "") === (x.tag || "__none__")) n++; });
+    return n;
+  }
+  function secKey(x) { return gkey(x.tag || x.label); }
+  function secRow(x, depth, hasKids) {
+    var k = secKey(x);
+    var n = postCountOf(x);
+    var open = !!ST_OPEN[k];
+    var pad = 10 + depth * 16;
+    var h = '<div style="display:flex;align-items:center;gap:6px;padding:7px 0 7px ' + pad + 'px;border-bottom:1px solid #16203a;flex-wrap:wrap">';
+    h += '<button data-catact="stfold" data-cid="' + esc(k) + '" style="background:none;border:0;color:#7d8aa5;font-size:13px;width:16px;cursor:pointer">' + (hasKids ? (open ? "▾" : "▸") : "·") + '</button>';
+    h += '<div style="flex:1;min-width:110px"><b style="font-size:13px">' + (x.icon ? esc(x.icon) + " " : "") + esc(x.label || x.tag || "—") + '</b>' +
+      '<div style="font-size:11px;color:#7d8aa5;margin-top:2px">' + (x.tag ? "تاج: " + esc(x.tag) : "قسم فاضي") +
+      ' · ' + ar(n) + ' مقال' + (x.hidden ? ' · <span style="color:#ff9c9c">مخفي</span>' : '') + (depth ? ' · فرعي' : '') + '</div></div>';
+    h += btn("upsec", k, "▲") + btn("downsec", k, "▼");
+    h += btn("stsub", k, depth ? "للمستوى الأعلى" : "فرعي") ;
+    h += btn("stadd", k, "+ فرعي");
+    h += btn("editsec", k, "تعديل");
+    h += btn("hidesec", k, x.hidden ? "إظهار" : "إخفاء", x.hidden ? "on" : "");
+    h += btn("delsec", k, "حذف", "bad");
+    return h + '</div>';
+  }
+  function structHTML() {
+    var secs = secsList();
+    var byParent = {};
+    var keys = {};
+    secs.forEach(function (x) { keys[secKey(x)] = 1; });
+    secs.forEach(function (x) {
+      var par = (x.parent && keys[gkey(x.parent)]) ? gkey(x.parent) : "";
+      (byParent[par] = byParent[par] || []).push(x);
+    });
+    function kids(par, depth) {
+      var list = byParent[par] || [];
+      var out = "";
+      list.forEach(function (x) {
+        var k = secKey(x);
+        var has = !!(byParent[k] && byParent[k].length);
+        out += secRow(x, depth, has);
+        if (has && ST_OPEN[k]) out += kids(k, depth + 1);
+      });
+      return out;
+    }
+    var vis = secs.filter(function (x) { return !x.hidden; }).length;
+    var hid = secs.length - vis;
+    var h = '<div style="margin:14px 0 6px;padding:10px 12px;border:1px solid #23304d;border-radius:14px;background:linear-gradient(180deg,rgba(230,185,92,.07),rgba(255,255,255,.02))">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+      '<b style="color:#e6b95c;font-size:14px">هيكل الموقع</b>' +
+      '<span style="font-size:11.5px;color:#9aa6bd">' + ar(secs.length) + ' قسم · ' + ar(vis) + ' ظاهر · ' + ar(hid) + ' مخفي</span>' +
+      '</div>' +
+      '<div style="font-size:11.5px;color:#7d8aa5;margin:4px 0 8px;line-height:1.7">الشجرة دي هي أقسام الموقع زي ما بتظهر للناس. الترتيب والهيكل بيتحفظوا في السيرفر على طول.</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">' + btn("newsec", "", "+ قسم جديد") +
+      (hid ? btn("stshowhidden", "", "استرجاع الأقسام المخفية (" + ar(hid) + ")", "on") : '') + '</div>' +
+      (secs.length ? kids("", 0) : '<div class="empty">مفيش أقسام بعد.</div>') +
+      '</div>';
+    /* أقسام المودات */
+    var games = {};
+    var s = St();
+    (s && s.mods || []).forEach(function (m) { var g = m.game || ""; if (g) games[g] = (games[g] || 0) + 1; });
+    var gl = Object.keys(games).sort(function (a, b) { return games[b] - games[a]; });
+    h += '<div style="margin:14px 0 6px;padding:10px 12px;border:1px solid #23304d;border-radius:14px;background:rgba(255,255,255,.02)">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="color:#e6b95c;font-size:14px">هيكل أقسام المودات</b>' +
+      '<span style="font-size:11.5px;color:#9aa6bd">' + ar(gl.length) + ' لعبة</span></div>' +
+      '<div style="font-size:11.5px;color:#7d8aa5;margin:4px 0 8px">ده ترتيب الألعاب اللي بيظهر في بوابة المودات.</div>';
+    gl.forEach(function (g) {
+      var n = games[g];
+      var gd = gameById(gkey(g));
+      h += '<div style="display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #16203a;flex-wrap:wrap">' +
+        '<div style="flex:1;min-width:110px"><b style="font-size:13px">' + esc(g) + '</b><div style="font-size:11px;color:#7d8aa5">' + ar(n) + ' مود</div></div>' +
+        btn("upg", gkey(g), "▲") + btn("downg", gkey(g), "▼") +
+        btn("hideg", gkey(g), (gd && gd.hidden) ? "إظهار" : "إخفاء", (gd && gd.hidden) ? "on" : "") +
+        '</div>';
+    });
+    if (!gl.length) h += '<div class="empty">مفيش مودات.</div>';
+    h += '</div>';
     return h;
   }
 
@@ -403,15 +472,16 @@
     };
   }
 
-  function openSec(x) {
+  function openSec(x, parentKey) {
     var isNew = !x;
-    var o = x || { tag: "", label: "", order: 900, hidden: false };
+    var o = x || { tag: "", label: "", order: 900, hidden: false, icon: "", parent: parentKey || "" };
     var tags = [];
     var s = St();
     (s && s.posts || []).forEach(function (p) { if (p.tag && p.tag !== "مودات" && tags.indexOf(p.tag) < 0) tags.push(p.tag); });
     var html = '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#e6b95c">' + (isNew ? "قسم جديد" : "تعديل قسم") + '</b>' +
       '<button id="catClose" style="background:none;border:0;color:#9aa6bd;font-size:20px;cursor:pointer">×</button></div>' +
       inp("csLabel", "اسم القسم (اللي بيظهر للناس)", o.label || o.tag || "", "رياضة") +
+      inp("csIcon", "أيقونة (إيموجي أو حرف — اختياري)", o.icon || "", "⚽") +
       inp("csTag", "التاج المرتبط (سيبه فاضي لقسم جديد فاضي)", o.tag || "", "رياضة") +
       '<div style="font-size:11px;color:#7d8aa5;margin-top:6px">تاجات موجودة: ' + esc(tags.join(" · ")) + '</div>' +
       inp("csOrd", "الترتيب", o._ord != null ? o._ord : (o.order || 900), "0", "number") +
@@ -424,8 +494,10 @@
       var o2 = {
         label: d.querySelector("#csLabel").value.trim(),
         tag: d.querySelector("#csTag").value.trim(),
+        icon: (d.querySelector("#csIcon") || {}).value ? d.querySelector("#csIcon").value.trim().slice(0, 4) : "",
         order: d.querySelector("#csOrd").value,
-        hidden: d.querySelector("#csHide").checked
+        hidden: d.querySelector("#csHide").checked,
+        parent: o.parent || ""
       };
       if (!o2.label && !o2.tag) { d.querySelector("#csNote").textContent = "اكتب اسم القسم"; return; }
       d.querySelector("#csNote").textContent = "بيتحفظ…";
@@ -462,8 +534,8 @@
     if (j < 0 || j >= list.length) return;
     var a = list[i], b = list[j], oa = a._ord, ob = b._ord;
     if (oa === ob) { ob = ob + dir; }
-    var pa = saveDoc(docId("cs_", gkey(a.tag || a.label)), secDoc({ tag: a.tag, label: a.label, order: ob, hidden: !!a.hidden }));
-    var pb = saveDoc(docId("cs_", gkey(b.tag || b.label)), secDoc({ tag: b.tag, label: b.label, order: oa, hidden: !!b.hidden }));
+    var pa = saveDoc(docId("cs_", gkey(a.tag || a.label)), secDoc({ tag: a.tag, label: a.label, order: ob, hidden: !!a.hidden, icon: a.icon, parent: a.parent }));
+    var pb = saveDoc(docId("cs_", gkey(b.tag || b.label)), secDoc({ tag: b.tag, label: b.label, order: oa, hidden: !!b.hidden, icon: b.icon, parent: b.parent }));
     Promise.all([pa, pb]).then(function (rs) {
       if (rs[0] && rs[0].ok && rs[1] && rs[1].ok) after("اتظبط ترتيب الأقسام");
       else toast("مش قادر أحفظ الترتيب (رمز " + ((rs[0] && rs[0].status) || (rs[1] && rs[1].status) || "?") + ")");
@@ -503,6 +575,42 @@
       if (!confirm("حذف الإعلان؟")) return;
       return delDoc(k).then(function (r) { if (r && r.ok) after("الإعلان اتشال"); else toast("مش قادر أحذف (رمز " + ((r && r.status) || "?") + ")"); });
     }
+    if (a === "stfold") { ST_OPEN[k] = !ST_OPEN[k]; paint(); return; }
+    if (a === "stadd" && x) return openSec(null, secKey(x));
+    if (a === "stsub" && x) {
+      var _par = x.parent || "";
+      if (_par) {
+        return saveDoc(docId("cs_", gkey(x.tag || x.label)), secDoc({ tag: x.tag, label: x.label, order: x._ord, hidden: !!x.hidden, icon: x.icon, parent: "" }))
+          .then(function (r) { if (r && r.ok) after("رجع لمستوى رئيسي"); else toast("مش قادر أحفظ (رمز " + ((r && r.status) || "?") + ")"); });
+      }
+      var _cands = secsList().filter(function (y) { return secKey(y) !== secKey(x) && !y.parent; });
+      if (!_cands.length) { toast("مفيش قسم تاني يبقى أب"); return; }
+      var _names = _cands.map(function (y, i) { return (i + 1) + ") " + (y.label || y.tag); }).join("\n");
+      var _pick = prompt("ينزل تحت أنهي قسم؟ اكتب الرقم:\n" + _names, "1");
+      if (!_pick) return;
+      var _idx = parseInt(_pick, 10) - 1;
+      if (!(_idx >= 0 && _idx < _cands.length)) { toast("رقم غلط"); return; }
+      var _p = _cands[_idx];
+      return saveDoc(docId("cs_", gkey(x.tag || x.label)), secDoc({ tag: x.tag, label: x.label, order: x._ord, hidden: !!x.hidden, icon: x.icon, parent: secKey(_p) }))
+        .then(function (r) { if (r && r.ok) { ST_OPEN[secKey(_p)] = true; after("بقى فرعي تحت " + (_p.label || _p.tag)); } else toast("مش قادر أحفظ (رمز " + ((r && r.status) || "?") + ")"); });
+    }
+    if (a === "stshowhidden") {
+      var _hid = secsList().filter(function (y) { return y.hidden; });
+      if (!_hid.length) { toast("مفيش أقسام مخفية"); return; }
+      var _ln = _hid.map(function (y, i) { return (i + 1) + ") " + (y.label || y.tag); }).join("\n");
+      var _pk = prompt("أي قسم ترجعه؟ اكتب الرقم (أو اكتب 0 لترجيع الكل):\n" + _ln, "0");
+      if (_pk === null || _pk === "") return;
+      var _all = String(_pk).trim() === "0";
+      var _i2 = parseInt(_pk, 10) - 1;
+      var _targets = _all ? _hid : (_i2 >= 0 && _i2 < _hid.length ? [_hid[_i2]] : []);
+      if (!_targets.length) { toast("رقم غلط"); return; }
+      return Promise.all(_targets.map(function (y) {
+        return saveDoc(docId("cs_", gkey(y.tag || y.label)), secDoc({ tag: y.tag, label: y.label, order: y._ord, hidden: false, deleted: false, icon: y.icon, parent: y.parent }));
+      })).then(function (rs) {
+        var ok = rs.filter(function (r) { return r && r.ok; }).length;
+        after(ok === _targets.length ? "اترجّع " + ar(ok) + " قسم" : "اترجّع " + ar(ok) + " من " + ar(_targets.length));
+      });
+    }
     if (a === "newgame") return openGame(null);
     if (a === "newsec") return openSec(null);
     if (a === "moreg") { SHOWG += 40; paint(); return; }
@@ -518,7 +626,7 @@
         .then(function (r) { if (r && r.ok) after(g.hidden ? "بقت ظاهرة" : "اتخفت"); else toast("مش قادر أحفظ (رمز " + ((r && r.status) || "?") + ")"); });
     }
     if (a === "hidesec" && x) {
-      return saveDoc(docId("cs_", gkey(x.tag || x.label)), secDoc({ tag: x.tag, label: x.label, order: x._ord, hidden: !x.hidden }))
+      return saveDoc(docId("cs_", gkey(x.tag || x.label)), secDoc({ tag: x.tag, label: x.label, order: x._ord, hidden: !x.hidden, icon: x.icon, parent: x.parent }))
         .then(function (r) { if (r && r.ok) after(x.hidden ? "القسم بقى ظاهر" : "القسم اتخفي"); else toast("مش قادر أحفظ (رمز " + ((r && r.status) || "?") + ")"); });
     }
     if (a === "delg" && g) {
@@ -530,9 +638,13 @@
     }
     if (a === "delsec" && x) {
       if (x.tag) {
-        if (!confirm("القسم «" + (x.label || x.tag) + "» فيه مقالات — هيختفي زراره ومقالاته من الرئيسية من غير ما يتمسحوا. تمام؟")) return;
-        return saveDoc(docId("cs_", gkey(x.tag || x.label)), secDoc({ tag: x.tag, label: x.label, order: x._ord, hidden: true, deleted: true }))
-          .then(function (r) { if (r && r.ok) after("القسم اتخفي"); else toast("مش قادر أحفظ (رمز " + ((r && r.status) || "?") + ")"); });
+        var _n = postCountOf(x);
+        var _msg = "إخفاء القسم «" + (x.label || x.tag) + "»؟\n\n" +
+          (_n ? ("فيه " + _n + " مقال — هيختفوا من الموقع مع القسم.\n") : "مفيش مقالات فيه.\n") +
+          "مفيش أي حاجة بتتمسح: المقالات تفضل موجودة ولينكاتها المباشرة شغالة، وتقدر ترجع القسم في أي وقت من «استرجاع الأقسام المخفية».";
+        if (!confirm(_msg)) return;
+        return saveDoc(docId("cs_", gkey(x.tag || x.label)), secDoc({ tag: x.tag, label: x.label, order: x._ord, hidden: true, deleted: true, icon: x.icon, parent: x.parent }))
+          .then(function (r) { if (r && r.ok) after("القسم اتخفي — تقدر ترجعه من استرجاع الأقسام المخفية"); else toast("مش قادر أحفظ (رمز " + ((r && r.status) || "?") + ")"); });
       }
       if (!confirm("حذف القسم؟")) return;
       return delDoc(docId("cs_", gkey(x.tag || x.label)), x._coll).then(function (r) {
