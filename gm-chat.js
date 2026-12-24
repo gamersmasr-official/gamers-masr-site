@@ -281,6 +281,12 @@
     if (S.msgs.length) { var _l = S.msgs[S.msgs.length - 1]; last = String((_l && _l.ts) || ""); }
     var opt = last ? { order: "ts", dir: "ASCENDING", gt: ["ts", last], lim: 20 } : { order: "ts", lim: 30 };
     return q("messages", opt, p).then(function (r) {
+      /* لو استعلام التحديث الجزئي اترفض، ارجع لقراءة كاملة بدل ما نعرض خطأ */
+      if (!r.ok && last && (r.status === 400 || r.status === 403)) {
+        return q("messages", { order: "ts", lim: 30 }, p).then(function (r2) { if (r2 && r2.ok) { last = ""; return r2; } return r; });
+      }
+      return r;
+    }).then(function (r) {
       if (!r.ok) {
         if (r.status === 429) { pollSlow(); S.err = S.msgs.length ? "الخدمة مشغولة — بنعرض آخر نسخة" : "الخدمة مشغولة، جرّب بعد شوية"; return; }
         S.err = "تعذر تحميل الرسائل (" + r.status + ")"; if (!S.msgs.length) S.msgs = []; return;
