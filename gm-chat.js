@@ -387,10 +387,15 @@
     S.busy = true;
     /* الرد في الخاص بيتبعت جوه النص (قاعدة dms بتسمح بـ uid/name/text/ts بس) */
     if (S.dm && S.reply && S.reply.id) {
+      var _lim = msgLimit();
       var _qn = String(S.reply.name || "عضو").replace(/\s+/g, " ").slice(0, 30);
-      var _qt = String(S.reply.text || "").replace(/\s+/g, " ").slice(0, 80);
+      var _qt = String(S.reply.text || "").replace(/^\s*\u21aa[^\n]*\n?/, "").replace(/\s+/g, " ");
+      _qt = _qt.replace(/^[^:]{1,30}:\s*/, "").slice(0, 60);
       var _pre = "\u21aa " + _qn + ": " + _qt;
-      text = (_pre + (text ? "\n" + text : "")).slice(0, msgLimit());
+      var _room = _lim - (text ? text.length + 1 : 0);
+      if (_room < 0) _room = 0;
+      if (_pre.length > _room) _pre = _pre.slice(0, _room);
+      text = (_pre + (text ? "\n" + text : "")).slice(0, _lim);
     }
     var id = newId(), p = convoPath();
     var docPath = p ? p + "/messages/" + id : "messages/" + id;
@@ -441,14 +446,14 @@
     }
     return GML.commit(writes).then(afterDmDoc).then(function (r) {
       S.busy = false;
-      if (!r.ok) { S.err = "تعذر إرسال الرسالة (رمز " + r.status + ")" + (S.dm ? " — الرسائل الخاصة محتاجة تفعيل في قواعد السيرفر" : ""); return false; }
+      if (!r.ok) { S.reply = null; S.err = "تعذر إرسال الرسالة (رمز " + r.status + ")" + (S.dm ? " — الرسائل الخاصة محتاجة تفعيل في قواعد السيرفر" : ""); return false; }
       S.reply = null;
       S.mchosen = {};
       S.pendingImg = "";
       S.pendingImgs = [];
       S.msgs = [];
       return loadMsgs().then(function () { return true; });
-    }).catch(function () { S.busy = false; S.err = "تعذر الإرسال"; return false; });
+    }).catch(function () { S.busy = false; S.reply = null; S.err = "تعذر الإرسال"; return false; });
   }
   function pollSlow() { S.pollDelay = Math.min(120000, Math.max(60000, (S.pollDelay || 60000) * 2)); }
   function pollFast() { S.pollDelay = 60000; }
@@ -1093,14 +1098,14 @@
   function openDmWith(uid) {
     var u = GML.current(); if (!u || !uid) return Promise.resolve();
     var id = [u.uid, uid].sort().join("_");
-    S.dm = id; S.room = ""; S.general = false; S.msgs = []; S.err = "";
+    S.dm = id; S.room = ""; S.general = false; S.msgs = []; S.err = ""; S.reply = null;
     return loadMsgs();
   }
 
   function openRoom(id) {
     var r = id ? roomById(id) : null;
     if (r && needPass(r)) { S.passRoom = id; S.room = ""; S.dm = ""; S.general = false; S.msgs = []; S.err = ""; return Promise.resolve(); }
-    S.passRoom = ""; S.room = id || ""; S.dm = ""; S.general = !id; S.msgs = []; S.err = ""; return loadMsgs();
+    S.passRoom = ""; S.room = id || ""; S.dm = ""; S.general = !id; S.msgs = []; S.err = ""; S.reply = null; return loadMsgs();
   }
   function tryPass(pw) {
     var rid = S.passRoom, r = roomById(rid);
