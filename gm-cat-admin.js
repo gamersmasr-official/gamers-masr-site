@@ -9,7 +9,7 @@
   var WRITE_COLL = "posts_ov";
   var OV = { games: {}, secs: {} };
   var LOADED = false, BUSY = false, ERR = "", NOTE = "";
-  var QG = "", SHOWG = 24;
+  var QG = "", SHOWG = 24, GT = "game";
 
   function G() { return window.GM; }
   function St() { var g = G(); return g && g.S; }
@@ -218,7 +218,7 @@
     /* الأقسام */
     var secs = secsList();
     h += '<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px">' +
-      '<b style="color:#e6b95c;font-size:13.5px">الأقسام (' + ar(secs.length) + ')</b>' +
+      '<b style="color:#e6b95c;font-size:13.5px">الأقسام (' + secs.length + ')</b>' +
       btn("newsec", "", "+ قسم جديد") + '</div>';
     if (!secs.length) h += '<div class="empty">مفيش أقسام بعد.</div>';
     secs.forEach(function (x, i) {
@@ -234,9 +234,15 @@
 
     /* الألعاب */
     var all = gamesList();
+    var shown = all.filter(function (g) { return GT === "all" || ((g.type || "") === "store" ? "store" : "game") === GT; });
+    var nStore = all.filter(function (g) { return (g.type || "") === "store"; }).length;
     h += '<div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 4px">' +
-      '<b style="color:#e6b95c;font-size:13.5px">الألعاب (' + ar(all.length) + ')</b>' +
+      '<b style="color:#e6b95c;font-size:13.5px">' + (GT === "store" ? "المتاجر" : (GT === "all" ? "الألعاب والمتاجر" : "الألعاب")) + ' (' + shown.length + ')</b>' +
       btn("newgame", "", "+ لعبة جديدة") + '</div>' +
+      '<div class="chips" data-xscroll style="margin:2px 0 6px">' +
+      [["game", "ألعاب (" + (all.length - nStore) + ")"], ["store", "متاجر (" + nStore + ")"], ["all", "الكل (" + all.length + ")"]].map(function (t) {
+        return '<button data-catact="gtype" data-cid="' + t[0] + '" class="' + (GT === t[0] ? "on" : "") + '">' + t[1] + '</button>';
+      }).join("") + '</div>' +
       '<div class="searchbox" style="margin:6px 0"><input id="catgq" type="search" placeholder="دوّر على لعبة…" value="' + esc(QG) + '"></div>' +
       '<div id="catglist">' + gamesHTML() + '</div>';
     return h;
@@ -245,6 +251,7 @@
   function gamesHTML() {
     var q = String(QG || "").trim().toLowerCase();
     var list = gamesList().filter(function (g) {
+      if (GT !== "all" && ((g.type || "") === "store" ? "store" : "game") !== GT) return false;
       if (!q) return true;
       return (String(g.name || "") + " " + String(g.nameAr || "") + " " + String(g.store || "") + " " + String(g._k || "")).toLowerCase().indexOf(q) >= 0;
     });
@@ -418,6 +425,7 @@
 
   function act(a, k) {
     if (!owner()) { toast("التعديل من حساب صاحب الموقع بس"); return; }
+    if (a === "gtype") { GT = k || "game"; paint(); return; }
     if (a === "newgame") return openGame(null);
     if (a === "newsec") return openSec(null);
     if (a === "moreg") { SHOWG += 40; paint(); return; }
