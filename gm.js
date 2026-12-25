@@ -154,6 +154,7 @@
     "ألعاب": ["#ffb020", "#2a1a05", "🎮"]
   };
   function hue(t) { return HUES[t] || ["#7a88a8", "#141a24", "✦"]; }
+  var MODCOV = { "مودات": 1, "FC 27": 1 };
   var ART = { "أخبار": "news", "رياضة": "sport", "ترفيه": "fun", "شروحات": "howto", "مودات": "mods", "FC 27": "mods", "ألعاب": "games", "برامج": "apps", "ويندوز": "win", "يوتيوب": "yt" };
   var LASTV = {};
   function artOf(tag, hh) {
@@ -272,6 +273,7 @@
     var p2 = S.photos2 && S.photos2[p.id];
     if (p2 && p2.u) return p2.u;
     if (CLEAN[p.id] && S.photos && S.photos[p.id]) return S.photos[p.id];
+    if (MODCOV[p.tag] && S.covers && S.covers[p.id]) return S.covers[p.id];
     return "";
   }
   function topCrop(p) { var p2 = S.photos2 && S.photos2[p.id]; return !!(p2 && p2.c); }
