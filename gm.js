@@ -1241,7 +1241,13 @@
   }
   function isOpen() { return readerEl().classList.contains("on"); }
 
+  /* خريطة alias: أي id بوست اتغيّر، اللينك القديم يفضل يفتح نفس البوست (٢٥ ديسمبر) */
+  var PID_ALIAS = { hek28static: "botphek28static", launch2027: "botplaunch2027" };
+  function aliasId(id) { return PID_ALIAS[id] || id; }
   function openPost(id) {
+    var _oldId = id;
+    id = aliasId(id);
+    if (_oldId !== id) { try { history.replaceState(null, "", "#/p/" + id); } catch (e) { } }
     var p = allPosts().filter(function (x) { return x.id === id; })[0];
     if (!p) { closeReader(true); toast("المقال مش موجود"); return; }
     var src = covOf(p);
