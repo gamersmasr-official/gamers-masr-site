@@ -739,7 +739,7 @@ main{display:block;padding-top:14px;padding-bottom:18px}
   align-items:center;
   gap:9px;
   padding:9px var(--pad);
-  background:rgba(7,8,13,.92);
+  background:#07080d;
   -webkit-backdrop-filter:blur(14px);
   backdrop-filter:blur(14px);
   border-bottom:1px solid var(--line);
