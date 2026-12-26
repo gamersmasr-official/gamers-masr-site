@@ -1249,6 +1249,12 @@
     return String(html || "").replace(/href="([A-Za-z0-9_-]{11})"/g, 'href="https://youtu.be/$1" target="_blank" rel="noopener"')
       .replace(/href="(www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11})"/g, 'href="https://$1" target="_blank" rel="noopener"');
   }
+  /* لينكات التحميل جوه نص البوست تبقى قابلة للضغط (٢٦ ديسمبر ٢٠٢٦) */
+  function linkifyText(t) {
+    return E(t).replace(/(https?:\/\/[^\s<>"'&]+)/g, function (u) {
+      return '<a href="' + u + '" target="_blank" rel="noopener" style="color:var(--gold,#f0c75e);text-decoration:underline;word-break:break-all">' + u + '</a>';
+    });
+  }
   function openReader(html, title) {
     var r = readerEl();
     $("#rBody").innerHTML = fixHrefs(html);
@@ -1288,7 +1294,7 @@
       '<div class="meta"><span>' + E(fdate(p.createdAt)) + '</span><i></i><span>' + ar(rtime(p.title + " " + d)) + ' دقايق قراءة</span></div>' +
       (src ? '<img class="rcov" src="' + E(src) + '" alt="' + E(p.title) + '" style="margin-top:14px" loading="lazy" decoding="async">' : '') +
       (d ? '<div class="rdek">' + E(d) + '</div>' : '') +
-      (body && !isBlogStub(body) ? '<div class="rdesc">' + E(body) + '</div>' : '') +
+      (body && !isBlogStub(body) ? '<div class="rdesc">' + linkifyText(body) + '</div>' : '') +
       (body && isBlogStub(body) ? '<div class="rnote">المقال كامل على مدونة جيمرز مصر. اضغط الزرار تحت تكمّل القراءة هناك.</div>' : '') +
       '<div class="btnrow" style="margin-top:16px">' +
       (body && isBlogStub(body) ? '<a class="btn" href="' + E(body) + '" target="_blank" rel="noopener">اقرأ المقال كامل ↗</a>' : '') +
