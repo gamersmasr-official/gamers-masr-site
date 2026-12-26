@@ -7,7 +7,7 @@
   "use strict";
   if (window.GMPC) return;
 
-  var VER = "2026-12-26-1";
+  var VER = "2026-12-26-2";
   var D = { gpus: null, cpus: null, games: null, err: "" };
   var SEL = { g: -1, c: -1, r: 16, v: 0, gi: -1 };
   try {
@@ -173,8 +173,32 @@
   }
   function row(k, label, ph) {
     return '<div class="pcfr"><span class="pcfl">' + label + '</span>' +
-      '<button type="button" class="pcpick" data-pick="' + k + '" id="pcPick_' + k + '" disabled>' +
+      '<button type="button" class="pcpick" data-pick="' + k + '" id="pcPick_' + k + '">' +
       '<span class="pcpv">' + ph + '</span><span class="pcpc">⌄</span></button></div>';
+  }
+
+  /* الأزرار بتتقفل بس طول ما البيانات لسه بتتحمّل — ومبتفضلش مقفولة بعدها أبدًا */
+  function ready() { return !!(D.gpus && D.cpus && D.games); }
+  function picks(on) {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-pick]"), function (b) { b.disabled = !on; });
+  }
+  function note(txt, isErr) {
+    var el = $("#pcLoad");
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "pcload";
+      el.id = "pcLoad";
+      var host = $("#pcMount") || document.body;
+      host.appendChild(el);
+    }
+    el.className = "pcload" + (isErr ? " pcloaderr" : "");
+    el.innerHTML = txt;
+    return el;
+  }
+  function clearNote() { var el = $("#pcLoad"); if (el && el.parentNode) el.parentNode.removeChild(el); }
+  function count() {
+    var cnt = $("#pcCount");
+    if (cnt && ready()) cnt.innerHTML = '<span>' + ar(D.gpus.length) + ' كارت</span><i>·</i><span>' + ar(D.cpus.length) + ' بروسيسور</span><i>·</i><span>' + ar(D.games.length) + ' لعبة</span>';
   }
 
   function sheetHTML(kind) {
@@ -305,6 +329,7 @@
     host.appendChild(w.firstChild);
     var sh = $("#pcSheet");
     sh.classList.add("on");
+    document.body.classList.add("pcshopen");
     var inp = $("#pcSearch");
     inp.value = "";
     fillList(kind, "");
@@ -317,6 +342,7 @@
   function closeSheet() {
     var sh = $("#pcSheet");
     if (sh) { sh.classList.remove("on"); sh.parentNode.removeChild(sh); }
+    document.body.classList.remove("pcshopen");
     curKind = null;
   }
   function fillList(kind, q) {
@@ -371,7 +397,18 @@
   }
   function bind() {
     Array.prototype.forEach.call(document.querySelectorAll("[data-pick]"), function (b) {
-      b.addEventListener("click", function () { openSheet(b.getAttribute("data-pick")); });
+      b.addEventListener("click", function () {
+        var k = b.getAttribute("data-pick");
+        if (ready()) { openSheet(k); return; }
+        picks(false);
+        note("بنجهّز قاعدة القطع والألعاب…");
+        load().then(function () {
+          clearNote(); picks(true); count(); syncButtons(); renderResult(); openSheet(k);
+        }).catch(function () {
+          picks(true);
+          note('<b>مش قادر أحمّل البيانات.</b> اتأكد من النت واضغط الخانة تاني.', true);
+        });
+      });
     });
     Array.prototype.forEach.call(document.querySelectorAll(".pcrb"), function (b) {
       b.addEventListener("click", function () {
@@ -384,18 +421,16 @@
 
   function mount(el) {
     if (!el) return;
-    if (D.gpus && D.cpus && D.games) { el.innerHTML = shell(); bind(); syncButtons(); renderResult(); return; }
-    el.innerHTML = shell() + '<div class="pcload" id="pcLoad">بنجهّز قاعدة القطع والألعاب…</div>';
-    bind();
+    el.innerHTML = shell();
+    bind(); syncButtons(); renderResult();
+    if (ready()) { picks(true); count(); return; }
+    picks(false);
+    note("بنجهّز قاعدة القطع والألعاب…");
     load().then(function () {
-      var l = $("#pcLoad"); if (l) l.parentNode.removeChild(l);
-      Array.prototype.forEach.call(document.querySelectorAll("[data-pick]"), function (b) { b.disabled = false; });
-      var cnt = $("#pcCount");
-      if (cnt) cnt.innerHTML = '<span>' + ar(D.gpus.length) + ' كارت</span><i>·</i><span>' + ar(D.cpus.length) + ' بروسيسور</span><i>·</i><span>' + ar(D.games.length) + ' لعبة</span>';
-      syncButtons(); renderResult();
-    }).catch(function (e) {
-      var l = $("#pcLoad");
-      if (l) l.innerHTML = '<b>مش قادر أحمّل البيانات.</b> اتأكد من النت وجرّب تاني.';
+      clearNote(); picks(true); count(); syncButtons(); renderResult();
+    }).catch(function () {
+      picks(true);
+      note('<b>مش قادر أحمّل البيانات.</b> اتأكد من النت واضغط الخانة تاني.', true);
     });
   }
 
