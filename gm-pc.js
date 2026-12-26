@@ -9,10 +9,10 @@
 
   var VER = "2026-12-26-1";
   var D = { gpus: null, cpus: null, games: null, err: "" };
-  var SEL = { g: -1, c: -1, r: 16, gi: -1 };
+  var SEL = { g: -1, c: -1, r: 16, v: 0, gi: -1 };
   try {
     var sv = JSON.parse(localStorage.getItem("gm_pc_sel") || "null");
-    if (sv && typeof sv === "object") SEL = { g: sv.g | 0, c: sv.c | 0, r: sv.r | 0, gi: sv.gi | 0 };
+    if (sv && typeof sv === "object") SEL = { g: sv.g | 0, c: sv.c | 0, r: sv.r | 0, v: sv.v | 0, gi: sv.gi | 0 };
     if (!SEL.r) SEL.r = 16;
   } catch (e) { }
 
@@ -97,19 +97,24 @@
     var recG = gmax ? gmax.s : (gmin ? Math.round(gmin.s * 1.9) : 0);
     var recC = cmax ? cmax.s : (cmin ? Math.round(cmin.s * 1.6) : 0);
     var minR = game.mr || 0, recR = game.rr || (minR ? minR * 2 : 0);
+    var minV = game.mv || 0, recV = game.rv || (minV ? Math.round(minV * 1.5 * 2) / 2 : 0);
+    var lv = 3, vknown = (SEL.v > 0 && minV > 0);
 
     var lg = g && gmin ? lvl(g.s, gmin.s, recG) : 3;
     var lc = c && cmin ? lvl(c.s, cmin.s, recC) : 3;
     var lr = minR ? (SEL.r >= recR ? 3 : SEL.r >= minR ? 2 : SEL.r >= minR * 0.75 ? 1 : 0) : 3;
 
-    var worst = Math.min(lg, lc, lr);
+    if (vknown) lv = SEL.v >= (recV || minV * 1.5) ? 3 : SEL.v >= minV ? 2 : SEL.v >= minV * 0.75 ? 1 : 0;
+    var worst = Math.min(lg, lc, lr, lv);
     var why = "gpu";
     if (lc < lg) why = "cpu";
     if (lr < Math.min(lg, lc)) why = "ram";
+    if (vknown && lv < Math.min(lg, lc, lr)) why = "vram";
 
     return {
       game: game, gpu: g, cpu: c, gmin: gmin, gmax: gmax, cmin: cmin, cmax: cmax,
-      lg: lg, lc: lc, lr: lr, worst: worst, why: why,
+      lg: lg, lc: lc, lr: lr, lv: lv, worst: worst, why: why, vknown: vknown,
+      minV: minV, recV: recV,
       recG: recG, recC: recC, minR: minR, recR: recR
     };
   }
@@ -132,6 +137,10 @@
       if (r.lc <= 0.5) return "البروسيسور هو اللي واقف: اللعبة عايزة " + needc + " على الأقل، واللي عندك " + havec + ".";
       return "البروسيسور هو أضعف حاجة: عندك " + havec + "، والمريح محتاج " + (r.cmax ? r.cmax.n : needc) + ".";
     }
+    if (r.why === "vram") {
+      if (SEL.v < r.minV) return "الـVRAM هي اللي واقفة: اللعبة عايزة " + ar(r.minV) + " جيجا على الأقل وأنت مختار " + ar(SEL.v) + " جيجا.";
+      return "الـVRAM على الحد الأدنى (" + ar(SEL.v) + " جيجا)، والموصى بيه " + ar(r.recV || r.minV * 1.5) + " جيجا.";
+    }
     if (SEL.r < r.minR) return "الرام أقل من الحد الأدنى: اللعبة محتاجة " + ar(r.minR) + " جيجا على الأقل وأنت مختار " + ar(SEL.r) + " جيجا.";
     return "الرام على الحد الأدنى بالظبط (" + ar(SEL.r) + " جيجا)، والموصى بيه " + ar(r.recR || r.minR * 2) + " جيجا — لو زوّدتها هتفرق في السلوثنس.";
   }
@@ -151,6 +160,11 @@
       '<div class="pcfr"><span class="pcfl">الرام</span><div class="pcram" id="pcRam">' +
       [4, 8, 12, 16, 24, 32].map(function (n) {
         return '<button type="button" class="pcrb" data-ram="' + n + '">' + ar(n) + ' جيجا</button>';
+      }).join("") + '</div></div>' +
+      '<div class="pcfr"><span class="pcfl">الـVRAM<small class="pcfopt">اختياري</small></span><div class="pcram" id="pcVram">' +
+      '<button type="button" class="pcrb pcvb" data-vram="0">مش عارف</button>' +
+      [4, 6, 8, 12, 16].map(function (n) {
+        return '<button type="button" class="pcrb pcvb" data-vram="' + n + '">' + ar(n) + ' جيجا</button>';
       }).join("") + '</div></div>' +
       row("game", "اللعبة", "اختار اللعبة") +
       '</div>' +
@@ -260,6 +274,7 @@
       (r.gpu && r.gmin ? bar("الكارت", r.gpu.s, Math.max(r.recG, r.gmin.s), r.lg) : "") +
       (r.cpu && r.cmin ? bar("البروسيسور", r.cpu.s, Math.max(r.recC, r.cmin.s), r.lc) : "") +
       bar("الرام", SEL.r, r.recR || r.minR, r.lr) +
+      (r.vknown ? bar("VRAM", SEL.v, r.recV || r.minV, r.lv) : "") +
       '</div>' +
       '<div class="pcspecs">' +
       spec("الحد الأدنى — كارت", r.gmin ? r.gmin.n : "—") +
@@ -267,9 +282,12 @@
       spec("الحد الأدنى — بروسيسور", r.cmin ? r.cmin.n : "—") +
       spec("الموصى بيه — بروسيسور", r.cmax ? r.cmax.n : "—") +
       spec("الرام", r.minR ? ar(r.minR) + " جيجا (الموصى بيه " + ar(r.recR || r.minR * 2) + ")" : "—") +
+      spec("الـVRAM المطلوبة", r.minV ? ar(r.minV) + " جيجا" + (r.recV ? " (الموصى بيه " + ar(r.recV) + ")" : "") : "مش معروفة عندنا") +
       spec("كرت الشاشة عندك", r.gpu ? r.gpu.n + (r.gpu.y ? " · " + ar(r.gpu.y) : "") : "—") +
       spec("البروسيسور عندك", r.cpu ? r.cpu.n + (r.cpu.y ? " · " + ar(r.cpu.y) : "") : "—") +
       '</div>' +
+      (SEL.v > 0 && !r.minV ? '<div class="pcnv2">اللعبة دي مش عندها رقم VRAM في مصدرنا، فمش قادر أفحص الـVRAM بتاعتك عليها.</div>' : "") +
+      (SEL.v === 0 ? '<div class="pcnv2">مختارتيش الـVRAM، ففحصها متعطّل. لو عارف كام جيجا كارتك اختارها فوق.</div>' : "") +
       '<div class="pcn">النتيجة تقديرية على أساس أداء نسبي ومتطلبات الناشر. الألعاب بتتحدّث وحاجات زي الـDLSS ودرايفرات الكارت بتفرق.</div>' +
       '</div>';
     out.innerHTML = html;
@@ -347,7 +365,8 @@
     if (SEL.c >= 0 && D.cpus[SEL.c]) setBtn("cpu", D.cpus[SEL.c].n);
     if (SEL.gi >= 0 && D.games[SEL.gi]) setBtn("game", D.games[SEL.gi].n);
     Array.prototype.forEach.call(document.querySelectorAll(".pcrb"), function (b) {
-      b.classList.toggle("on", +b.getAttribute("data-ram") === SEL.r);
+      if (b.getAttribute("data-vram") != null) b.classList.toggle("on", +b.getAttribute("data-vram") === SEL.v);
+      else b.classList.toggle("on", +b.getAttribute("data-ram") === SEL.r);
     });
   }
   function bind() {
@@ -356,7 +375,9 @@
     });
     Array.prototype.forEach.call(document.querySelectorAll(".pcrb"), function (b) {
       b.addEventListener("click", function () {
-        SEL.r = +b.getAttribute("data-ram"); save(); syncButtons(); renderResult();
+        if (b.getAttribute("data-vram") != null) SEL.v = +b.getAttribute("data-vram");
+        else SEL.r = +b.getAttribute("data-ram");
+        save(); syncButtons(); renderResult();
       });
     });
   }
@@ -380,7 +401,7 @@
 
   function setSel(o) {
     if (!o) return;
-    ["g", "c", "r", "gi"].forEach(function (k) {
+    ["g", "c", "r", "v", "gi"].forEach(function (k) {
       if (o[k] != null && o[k] !== "" && !isNaN(+o[k])) SEL[k] = +o[k];
     });
     save(); syncButtons(); renderResult();
