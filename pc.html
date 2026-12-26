@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>هل جهازي يشغّل اللعبة؟ | جيمرز مصر</title>
+<meta name="description" content="أداة جيمرز مصر: اختار كارت الشاشة والبروسيسور والرام واللعبة، واعرف هتشتغل على أنهي إعداد وإيه اللي واقف في سكتك.">
+<meta name="theme-color" content="#07080d">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="gm.css?v=2557">
+<link rel="stylesheet" href="gm-pc.css?v=2557">
+</head>
+<body class="pcpage">
+<div class="pchead">
+  <img src="icon-192.png" alt="جيمرز مصر" width="38" height="38">
+  <b>هل جهازي يشغّل اللعبة؟</b>
+  <a href="app.html">المجلة ↗</a>
+</div>
+<main id="main">
+  <section class="b pcsec"><div class="pcwrapIn" id="pcMount"></div></section>
+</main>
+<noscript><div style="padding:24px;font-family:Tahoma,sans-serif;color:#e8edf7">لازم تشغّل JavaScript عشان الأداة تشتغل.</div></noscript>
+<script src="gm-pc.js?v=2557"></script>
+<script>
+(function () {
+  function go() {
+    var el = document.getElementById("pcMount");
+    if (window.GMPC && GMPC.mount) GMPC.mount(el);
+    else el.innerHTML = '<div class="pcempty">الأداة مش قادرة تحمّل. حدّث الصفحة.</div>';
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+})();
+</script>
+</body>
+</html>

@@ -39,7 +39,7 @@
   var CHOOSE_GAME_BTN = 'اختار اللعبة';
   var HOME_CTA_T = 'اختار اللعبة الأول';
   var HOME_CTA_S = 'اختار اللعبة والإصدار عشان تشوف المودات المناسبة.';
-  var SCREENS = [["home", "الرئيسية"], ["games", "ألعاب"], ["mods", "المودات"], ["progs", "البرامج"], ["chat", "الشات"], ["me", "حسابي"]];
+  var SCREENS = [["home", "الرئيسية"], ["games", "ألعاب"], ["mods", "المودات"], ["progs", "البرامج"], ["pc", "جهازي"], ["chat", "الشات"], ["me", "حسابي"]];
   var ELMA_URL = "https://gamersmasr-official.github.io/gamers-masr-app/elma/";
 
   /* ---------------- helpers ---------------- */
@@ -611,6 +611,24 @@
       '</div>' +
     '</div></section>';
   }
+  function pcTeaserHTML() {
+    return '<section class="b pcteaser"><button type="button" class="pctcard" data-go="#/pc">' +
+      '<span class="pcti">🖥️</span>' +
+      '<span class="pctt"><b>هل جهازي يشغّل اللعبة؟</b>' +
+      '<small>اختار كارتك وبروسيسورك واللعبة — ونقولك هتشتغل على أنهي إعداد.</small></span>' +
+      '<span class="pctg">جرّب ‹</span></button></section>';
+  }
+  function pcScreenHTML() {
+    return '<section class="b pcsec" id="pcwrap">' +
+      '<div class="pcwrapIn" id="pcMount"></div></section>';
+  }
+  function pcMount() {
+    var el = document.getElementById("pcMount");
+    if (!el) return;
+    if (window.GMPC && GMPC.mount) GMPC.mount(el);
+    else el.innerHTML = '<div class="pcempty">الأداة لسه بتحمّل… جرّب تحديث الصفحة.</div>';
+  }
+
   function elmaScreenHTML() {
     return '<section class="b elmaSec">' +
       '<div class="elmabar">' +
@@ -641,7 +659,7 @@
   }
   function homeHTML() {
     var ps = allPosts();
-    return nybarHTML() + annHTML() + tickerHTML() + elmaHTML() + heroHTML(feed()) + chipsHTML() + latestHTML() + gamesHTML() + episodesHTML() + modsRailHTML() + progsRailHTML() + footHTML();
+    return nybarHTML() + annHTML() + tickerHTML() + elmaHTML() + pcTeaserHTML() + heroHTML(feed()) + chipsHTML() + latestHTML() + gamesHTML() + episodesHTML() + modsRailHTML() + progsRailHTML() + footHTML();
   }
 
   /* ---------------- mods / progs / saved / me / search ---------------- */
@@ -1405,6 +1423,7 @@
     else if (r === "chat") { m.innerHTML = '<section class="b" id="chatwrap"></section>'; chatMount(); }
     else if (r === "admin") { m.innerHTML = '<section class="b" id="adminwrap"></section>'; adminMount(); }
     else if (r === "elma") { m.innerHTML = elmaScreenHTML(); elmaMount(); }
+    else if (r === "pc") { m.innerHTML = pcScreenHTML(); pcMount(); }
     else if (r === "search") m.innerHTML = searchHTML();
     else { S.screen = "home"; m.innerHTML = homeHTML(); }
     renderTabs();
@@ -1485,7 +1504,7 @@
     if (h === "#/admin/role") { setScreen("roleedit"); return; }
     var r = h.replace(/^#\//, "").replace(/\/$/, "");
     if (r.indexOf("search") === 0) { setScreen("search", "", decodeURIComponent((r.split("/")[1] || "").replace(/\+/g, " "))); return; }
-    if (["home", "games", "mods", "progs", "saved", "me", "chat", "admin", "elma"].indexOf(r) < 0) r = "home";
+    if (["home", "games", "mods", "progs", "saved", "me", "chat", "admin", "elma", "pc"].indexOf(r) < 0) r = "home";
     if (r === "chat" && window.GMC && GMC.resetView) { try { GMC.resetView(); } catch (e) { } }
     setScreen(r);
   }
