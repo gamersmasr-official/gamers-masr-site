@@ -248,6 +248,7 @@
       S.ready = true;
       S.loading = null;
       initNY();
+      setTimeout(pcWarm, 3000);
       try {
         if (window.GMCAT && GMCAT.apply) GMCAT.apply();
         if (window.GMMODA && GMMODA.load) GMMODA.load();
@@ -621,6 +622,9 @@
   function pcScreenHTML() {
     return '<section class="b pcsec" id="pcwrap">' +
       '<div class="pcwrapIn" id="pcMount"></div></section>';
+  }
+  function pcWarm() {
+    if (window.GMPC && GMPC.warm) { try { GMPC.warm(); } catch (e) { } }
   }
   function pcMount() {
     var el = document.getElementById("pcMount");

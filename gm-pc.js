@@ -155,7 +155,7 @@
   }
   function row(k, label, ph) {
     return '<div class="pcfr"><span class="pcfl">' + label + '</span>' +
-      '<button type="button" class="pcpick" data-pick="' + k + '" id="pcPick_' + k + '">' +
+      '<button type="button" class="pcpick" data-pick="' + k + '" id="pcPick_' + k + '" disabled>' +
       '<span class="pcpv">' + ph + '</span><span class="pcpc">⌄</span></button></div>';
   }
 
@@ -362,6 +362,7 @@
     bind();
     load().then(function () {
       var l = $("#pcLoad"); if (l) l.parentNode.removeChild(l);
+      Array.prototype.forEach.call(document.querySelectorAll("[data-pick]"), function (b) { b.disabled = false; });
       var cnt = $("#pcCount");
       if (cnt) cnt.innerHTML = '<span>' + ar(D.gpus.length) + ' كارت</span><i>·</i><span>' + ar(D.cpus.length) + ' بروسيسور</span><i>·</i><span>' + ar(D.games.length) + ' لعبة</span>';
       syncButtons(); renderResult();
@@ -378,5 +379,6 @@
     });
     save(); syncButtons(); renderResult();
   }
-  window.GMPC = { mount: mount, set: setSel, ver: VER, _d: D, _s: SEL };
+  function warm() { try { load(); } catch (e) { } }
+  window.GMPC = { mount: mount, set: setSel, warm: warm, ver: VER, _d: D, _s: SEL };
 })();
