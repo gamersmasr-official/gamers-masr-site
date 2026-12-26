@@ -138,6 +138,7 @@
       '<div class="pckick">أداة جيمرز مصر</div>' +
       '<h1 class="pch1">هل جهازي يشغّل اللعبة؟</h1>' +
       '<p class="pcsub">اختار كارت الشاشة والبروسيسور والرام، وبعدين اللعبة — ونقولك هتشتغل على أنهي إعداد وإيه اللي واقف في سكتك.</p>' +
+      '<div class="pccount" id="pcCount"></div>' +
       '</div>' +
       '<div class="pcf" id="pcForm">' +
       row("gpu", "كارت الشاشة", "اختار الكارت") +
@@ -287,7 +288,13 @@
     if (!box) return;
     var rows = listFor(kind, q);
     if (!rows.length) {
-      box.innerHTML = '<div class="pcnone">مفيش نتايج. جرّب تكتب جزء من الاسم (مثال: 1060 أو i5-8400).</div>';
+      if (kind === "game" && String(q || "").trim().length > 1) {
+        box.innerHTML = '<div class="pcnf"><b>«' + E(String(q).trim()) + '» مش في القاعدة.</b>' +
+          '<span>القاعدة فيها ' + ar(D.games.length) + ' لعبة. لو لعبتك مش موجودة، ابعتلنا اسمها ونضيفها.</span>' +
+          '<a class="pcnfb" href="https://t.me/GamersMasrOfficial" target="_blank" rel="noopener">ابعتلنا اللعبة على تيليجرام ↗</a></div>';
+      } else {
+        box.innerHTML = '<div class="pcnone">مفيش نتايج. جرّب تكتب جزء من الاسم (مثال: 1060 أو i5-8400).</div>';
+      }
       return;
     }
     var h = rows.map(function (r) {
@@ -295,12 +302,10 @@
         var g = r.g, img = cover(g);
         return '<button type="button" class="pcrow" data-i="' + r.i + '">' +
           (img ? '<img class="pcric" src="' + E(img) + '" alt="" loading="lazy" decoding="async" onerror="this.style.visibility=\'hidden\'">' : '<span class="pcric"></span>') +
-          '<span class="pcrn">' + E(g.n) + '</span>' +
-          (g.y ? '<span class="pcry">' + ar(g.y) + '</span>' : '') + '</button>';
+          '<span class="pcrn">' + E(g.n) + '</span></button>';
       }
       var p = r.p;
-      return '<button type="button" class="pcrow" data-i="' + r.i + '"><span class="pcrn">' + E(p.n) + '</span>' +
-        (p.y ? '<span class="pcry">' + ar(p.y) + '</span>' : '') + '</button>';
+      return '<button type="button" class="pcrow" data-i="' + r.i + '"><span class="pcrn">' + E(p.n) + '</span></button>';
     }).join("");
     box.innerHTML = h;
     Array.prototype.forEach.call(box.querySelectorAll(".pcrow"), function (b) {
@@ -345,6 +350,8 @@
     bind();
     load().then(function () {
       var l = $("#pcLoad"); if (l) l.parentNode.removeChild(l);
+      var cnt = $("#pcCount");
+      if (cnt) cnt.innerHTML = '<span>' + ar(D.gpus.length) + ' كارت</span><i>·</i><span>' + ar(D.cpus.length) + ' بروسيسور</span><i>·</i><span>' + ar(D.games.length) + ' لعبة</span>';
       syncButtons(); renderResult();
     }).catch(function (e) {
       var l = $("#pcLoad");
