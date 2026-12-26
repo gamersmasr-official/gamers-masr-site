@@ -96,7 +96,7 @@
 
     var lg = g && gmin ? lvl(g.s, gmin.s, recG) : 3;
     var lc = c && cmin ? lvl(c.s, cmin.s, recC) : 3;
-    var lr = minR ? (SEL.r >= recR ? 3 : SEL.r >= minR ? 1 : 0) : 3;
+    var lr = minR ? (SEL.r >= recR ? 3 : SEL.r >= minR ? 2 : SEL.r >= minR * 0.75 ? 1 : 0) : 3;
 
     var worst = Math.min(lg, lc, lr);
     var why = "gpu";
@@ -128,7 +128,8 @@
       if (r.lc <= 0.5) return "البروسيسور هو اللي واقف: اللعبة عايزة " + needc + " على الأقل، واللي عندك " + havec + ".";
       return "البروسيسور هو أضعف حاجة: عندك " + havec + "، والمريح محتاج " + (r.cmax ? r.cmax.n : needc) + ".";
     }
-    return "الرام هي اللي واقفة: اللعبة محتاجة " + ar(r.minR) + " جيجا على الأقل وأنت مختار " + ar(SEL.r) + " جيجا.";
+    if (SEL.r < r.minR) return "الرام أقل من الحد الأدنى: اللعبة محتاجة " + ar(r.minR) + " جيجا على الأقل وأنت مختار " + ar(SEL.r) + " جيجا.";
+    return "الرام على الحد الأدنى بالظبط (" + ar(SEL.r) + " جيجا)، والموصى بيه " + ar(r.recR || r.minR * 2) + " جيجا — لو زوّدتها هتفرق في السلوثنس.";
   }
 
   /* ---------------- html ---------------- */
