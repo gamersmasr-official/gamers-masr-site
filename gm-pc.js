@@ -181,6 +181,8 @@
         if (out.length > 200) break;
       }
       out.sort(function (a, b) {
+        var at = tok(a.g.n, qn) ? 0 : 1, bt = tok(b.g.n, qn) ? 0 : 1;
+        if (at !== bt) return at - bt;
         var ai = a.g.k.indexOf(qn), bi = b.g.k.indexOf(qn);
         if (ai !== bi) return ai - bi;
         return b.g.own - a.g.own;
@@ -199,11 +201,20 @@
       if (out.length > 400) break;
     }
     out.sort(function (a, b) {
+      var at = tok(a.p.n, qn) ? 0 : 1, bt = tok(b.p.n, qn) ? 0 : 1;
+      if (at !== bt) return at - bt;
       var ai = a.p.k.indexOf(qs), bi = b.p.k.indexOf(qs);
       if (ai !== bi) return ai - bi;
       return b.p.s - a.p.s;
     });
     return out.slice(0, 60);
+  }
+
+  function tok(n, q) {
+    try {
+      var esc = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return new RegExp("(^|[^a-z0-9])" + esc + "([^a-z0-9]|$)").test(String(n).toLowerCase());
+    } catch (e) { return false; }
   }
 
   function cover(g) {
