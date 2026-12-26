@@ -38,10 +38,14 @@
   function save() { try { localStorage.setItem("gm_pc_sel", JSON.stringify(SEL)); } catch (e) { } }
 
   /* ---------------- data ---------------- */
-  function grab(u) {
+  function grab(u, tries) {
+    tries = tries || 2;
     return fetch(u, { cache: "no-store" }).then(function (r) {
       if (!r.ok) throw new Error(u + " " + r.status);
       return r.json();
+    }).catch(function (e) {
+      if (tries <= 1) throw e;
+      return new Promise(function (res) { setTimeout(res, 700); }).then(function () { return grab(u, tries - 1); });
     });
   }
   function load() {
