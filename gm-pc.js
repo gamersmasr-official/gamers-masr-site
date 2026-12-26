@@ -185,6 +185,7 @@
         if (at !== bt) return at - bt;
         var ai = a.g.k.indexOf(qn), bi = b.g.k.indexOf(qn);
         if (ai !== bi) return ai - bi;
+        if (a.g.n.length !== b.g.n.length) return a.g.n.length - b.g.n.length;
         return b.g.own - a.g.own;
       });
       return out.slice(0, 60);
