@@ -1836,7 +1836,15 @@ const AFR_CLUBS = [
   {id:'crbel',   name:'شباب بلوزداد',    short:'بلوزداد',  c1:'#d21f3c', c2:'#6f0f1e', str:77, country:'الجزائر'},
   {id:'enymba',  name:'إنييمبا',         short:'إنييمبا',  c1:'#0a7d3b', c2:'#05411f', str:75, country:'نيجيريا'},
   {id:'rivers',  name:'ريفرز يونايتد',   short:'ريفرز',    c1:'#7c3aed', c2:'#3f1d80', str:72, country:'نيجيريا'},
-  {id:'petro',   name:'بترو أتلتيكو',    short:'بترو',     c1:'#facc15', c2:'#8a6a04', str:78, country:'أنغولا'}
+  {id:'petro',   name:'بترو أتلتيكو',    short:'بترو',     c1:'#facc15', c2:'#8a6a04', str:78, country:'أنغولا'},
+  {id:'safaksi', name:'الصفاقسي',        short:'الصفاقسي', c1:'#111827', c2:'#000000', str:78, country:'تونس'},
+  {id:'etoile',  name:'النجم الساحلي',   short:'النجم',    c1:'#dc2626', c2:'#7a1010', str:77, country:'تونس'},
+  {id:'kcca',    name:'كامبالا سيتي',    short:'كامبالا',  c1:'#0ea5e9', c2:'#075985', str:73, country:'أوغندا'},
+  {id:'villa',   name:'فيلا أوغندا',     short:'فيلا',     c1:'#16a34a', c2:'#14532d', str:71, country:'أوغندا'},
+  {id:'zesco',   name:'زيسكو يونايتد',   short:'زيسكو',    c1:'#f59e0b', c2:'#7c4a03', str:74, country:'زامبيا'},
+  {id:'buffalo', name:'غرين بافالوز',    short:'بافالوز',  c1:'#22c55e', c2:'#0f5132', str:72, country:'زامبيا'},
+  {id:'pirates', name:'أورلاندو بايرتس', short:'بايرتس',   c1:'#111827', c2:'#1f2937', str:77, country:'جنوب أفريقيا'},
+  {id:'djoliba', name:'دجوليبا',         short:'دجوليبا',  c1:'#eab308', c2:'#7a5b03', str:73, country:'مالي'}
 ];
 const D2_CLUBS = [
   {id:'d2tirsana', name:'الترسانة',        short:'الترسانة', c1:'#eab308', c2:'#7a5b03', str:64},
@@ -1987,6 +1995,29 @@ function viewCup(st){
 const CAF_NAMES = ['دور الـ١٦','ربع النهائي','نصف النهائي','النهائي'];
 const CAF_DATES = [6,14,22,31];
 
+const CC_NAMES = ['ربع النهائي','نصف النهائي','النهائي'];
+const CC_DATES = [10,19,29];
+function ccQualifiers(st){
+  const prev = st.prevSeason;
+  if (prev && prev.qualCC && prev.qualCC.length) return prev.qualCC.slice(0,2);
+  return seedRank(st).slice(3,5);
+}
+function initCC(st){
+  const eg = ccQualifiers(st).filter(id=>st.league.includes(id) || id===st.club);
+  const clIds = (st.caf && st.caf.teams) ? st.caf.teams : [];
+  const others = AFR_CLUBS.map(c=>c.id).filter(id=>!eg.includes(id) && !clIds.includes(id));
+  const sh = shuffleSeeded(others, (st.seed||1)*631 + (st.season||1)*37);
+  const teams = eg.concat(sh.slice(0, 8-eg.length));
+  const ranked = teams.slice().sort((a,b)=> teamStrength(st,b).overall - teamStrength(st,a).overall);
+  const n = Math.pow(2, Math.max(2, Math.floor(Math.log2(Math.max(4, ranked.length)))));
+  const field = ranked.slice(0, n);
+  const ties = [];
+  for (let i=0;i<n/2;i++) ties.push({h:field[i], a:field[n-1-i], l1:null, l2:null, aggH:0, aggA:0, played:false, winner:null, pen:null});
+  const ccNames = n===8 ? CC_NAMES : (n===4 ? ['نصف النهائي','النهائي'] : ['النهائي']);
+  st.cc = {r:0, rounds:[ties], winner:null, runner:null, teams:field, done:false, names:ccNames,
+           dates: CC_DATES.slice(CC_DATES.length - ccNames.length), qualified: eg.includes(st.club), out:false};
+  return st.cc;
+}
 function cafQualifiers(st){
   const prev = st.prevSeason;
   if (prev && prev.qualCL && prev.qualCL.length) return prev.qualCL.slice(0,3);
@@ -2001,13 +2032,21 @@ function initCaf(st){
   const ties = [];
   for (let i=0;i<8;i++) ties.push({h:ranked[i], a:ranked[15-i], l1:null, l2:null, aggH:0, aggA:0, played:false, winner:null, pen:null});
   st.caf = {r:0, rounds:[ties], winner:null, runner:null, teams, done:false, names:CAF_NAMES, dates:CAF_DATES, qualified: eg.includes(st.club), out:false};
+  initCC(st);
   return st.caf;
 }
+function playCCRound(st){
+  if (!st.cc) initCC(st);
+  return playCompRound(st, st.cc);
+}
 function playCafRound(st){
-  const caf = st.caf;
+  if (!st.caf) initCaf(st);
+  return playCompRound(st, st.caf);
+}
+function playCompRound(st, caf){
   if (!caf || caf.done) return;
   const rd = caf.rounds[caf.r];
-  const isFinal = caf.r === CAF_NAMES.length-1;
+  const isFinal = caf.r === caf.names.length-1;
   rd.forEach((t,i)=>{
     if (t.played) return;
     const base = (st.seed||1)*4931 + (st.season||1)*167 + caf.r*71 + i*11 + 5;
@@ -2032,7 +2071,7 @@ function playCafRound(st){
     t.played = true;
     if ((t.h===st.club || t.a===st.club) && t.winner !== st.club) caf.out = true;
   });
-  if (caf.r < CAF_NAMES.length-1){
+  if (caf.r < caf.names.length-1){
     const winners = shuffleSeeded(rd.map(t=>t.winner), (st.seed||1)*409 + (st.season||1)*61 + caf.r*29);
     const next = [];
     for (let i=0;i<winners.length;i+=2) next.push({h:winners[i], a:winners[i+1], l1:null, l2:null, aggH:0, aggA:0, played:false, winner:null, pen:null});
@@ -2080,6 +2119,10 @@ function viewCaf(st){
       <div class="card-h"><h3 style="font-size:14px">${esc(CAF_NAMES[ri])}</h3><span class="sub">${ri<=caf.r-1||caf.done?'خلص':'مستني'} · الجولة ${AR(caf.dates[ri]||0)}</span></div>
       ${rd.map(t=>cafTieRow(st,t)).join('')}
     </div>`).join('')}
+    ${(st.cc ? `<div class="card"><div class="card-h"><div><div class="eyebrow">كأس الكونفدرالية</div><h3 style="font-size:14px;margin-top:2px">${st.cc.qualified?'متأهل':'مش متأهل'} · ٨ فرق</h3></div>
+        <span class="pill ${st.cc.winner===st.club?'win':''}">${st.cc.winner?esc(cshort(st.cc.winner))+' بطل':(st.cc.out?'خرجت':'لسه')}</span></div>
+      ${st.cc.rounds.map((rd,ri)=>`<div style="margin-top:8px"><div class="sub" style="margin-bottom:4px">${esc(st.cc.names[ri])}</div>${rd.map(t=>cafTieRow(st,t)).join('')}</div>`).join('')}
+      </div>` : '')}
     ${caf.winner ? `<div class="card"><div class="card-h"><h3 style="font-size:14px">البطل</h3></div>
       <div class="row" style="grid-template-columns:30px 1fr auto">${crest(caf.winner,30)}<div class="nm"><b>${esc(cname(caf.winner))}</b><small>${caf.winner===st.club?'لقب قاري في خزنة النادي':'الوصيف: '+esc(cname(caf.runner))}</small></div></div></div>`:''}
   </div>`;
@@ -2340,6 +2383,9 @@ function afterRoundPhase2(st){
   while (!st.cup.done && st.cup.r < CUP_DATES.length && st.round >= CUP_DATES[st.cup.r] && guard++ < 8) playCupRound(st);
   guard = 0;
   while (!st.caf.done && st.caf.r < CAF_DATES.length && st.round >= CAF_DATES[st.caf.r] && guard++ < 8) playCafRound(st);
+  if (!st.cc) initCC(st);
+  guard = 0;
+  while (!st.cc.done && st.cc.r < CC_DATES.length && st.round >= CC_DATES[st.cc.r] && guard++ < 8) playCCRound(st);
   if (st.round >= st.fixtures.length && !st.offseason) buildOffseason(st);
 }
 function p2repair(st){
@@ -2349,6 +2395,7 @@ function p2repair(st){
   if (!st.league) st.league = DB.clubs.filter(c=>!c.foreign && D2_CLUBS.every(d=>d.id!==c.id)).map(c=>c.id);
   if (!st.cup) initCup(st);
   if (!st.caf) initCaf(st);
+  if (!st.cc) initCC(st);
   return st;
 }
 
@@ -2793,6 +2840,7 @@ function runSelfTest(){
     for (let i=0;i<38;i++) playRound(s3);
     ok('cup complete', s3.cup.done && !!s3.cup.winner, s3.cup.winner);
     ok('caf complete', s3.caf.done && !!s3.caf.winner, s3.caf.winner);
+    ok('confederation complete', !!s3.cc && s3.cc.done && !!s3.cc.winner, s3.cc && s3.cc.winner);
     ok('offseason built', !!s3.offseason && s3.offseason.relegated.length===3 && s3.offseason.promoted.length===3);
     ok('qualifiers', !!s3.offseason && s3.offseason.qualCL.length===3);
     startNextSeason(s3);
