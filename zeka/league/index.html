@@ -971,6 +971,7 @@ function initCareer(st){
     tactics: null,          // {atk, def, label} for next match only
     staff: null,            // {name, bonus, cost}
     shortlist: [],          // player ids
+    walkLog: {}, walkRound: -1,
     promise: null,          // {text, rank, met}
     events: [],             // due events
     log: [],
@@ -1201,7 +1202,9 @@ function viewOffice(st){
       <div class="card-h"><h3>مركز اللعبة</h3><span class="sub">كل حاجة من هنا</span></div>
       <div class="tiles">
         ${[['match','الماتش','الماتش الجاي والجولة'],['table','الجدول','ترتيب الدوري'],['squad','الفريق','التشكيل واللاعبين'],
-           ['market','الانتقالات','السوق والميزانية'],['stats','الإحصائيات','الهدافين والدفاعات']].map(t=>`
+           ['market','الانتقالات','السوق والميزانية'],['stats','الإحصائيات','الهدافين والدفاعات'],
+           ['calendar','التقويم','كل جولات الموسم'],['teams','الفرق','كل أندية الدوري'],
+           ['walk','التمشي في النادي','قابل الناس'],['report','تقرير المجلس','أداؤك مكتوب']].map(t=>`
           <button class="tile" data-act="go" data-view="${t[0]}"><b>${t[1]}</b><small>${t[2]}</small></button>`).join('')}
       </div>
     </div>
@@ -1254,6 +1257,167 @@ function buildMail(st){
   c.inbox = mail;
   c.unread = mail.length;
   return mail;
+}
+
+/* ============ ZEKLEAGUE · extra screens ============ */
+function viewCalendar(st){
+  const rows = st.fixtures.map((rd, i) => {
+    const m = rd.find(x=>x.home===st.club||x.away===st.club);
+    if (!m) return '';
+    const isH = m.home===st.club;
+    const opp = isH ? m.away : m.home;
+    const played = m.played;
+    const gf = isH?m.gh:m.ga, ga = isH?m.ga:m.gh;
+    const cls = played ? (gf>ga?'win':(gf===ga?'draw':'loss')) : '';
+    const res = played ? `<span class="pill ${cls}" style="min-width:78px">${gf>ga?'فوز':gf===ga?'تعادل':'خسارة'} ${gf}-${ga}</span>` : (i===st.round ? '<span class="pill" style="border-color:rgba(52,211,153,.4);color:var(--accent)">الجاية</span>' : '<span class="val" style="color:var(--muted)">—</span>');
+    return `<div class="row" style="grid-template-columns:48px 26px 1fr auto auto" data-round="${i}" data-act="${i===st.round?'go':'noop'}" data-view="match">
+      <span class="val" style="color:var(--muted)">ج ${AR(i+1)}</span>
+      <i class="dot" style="background:${clubMeta(opp).c1}"></i>
+      <div class="nm"><b>${esc(cshort(opp))}</b><small>${isH?'على ملعبنا':'بره الأرض'}</small></div>
+      <span class="val" style="font-size:10.5px">${isH?'ض':'ب'}</span>
+      ${res}
+    </div>`;
+  }).join('');
+  return `<div class="view-in">
+    <div class="card">
+      <div class="card-h"><h3>تقويم الموسم</h3><span class="sub">${AR(st.round)} ماتش لعبته من ${AR(st.fixtures.length)}</span></div>
+      <div class="list" style="max-height:600px;overflow-y:auto">${rows}</div>
+    </div>
+  </div>`;
+}
+
+function viewTeams(st){
+  const rows = tableOf(st);
+  const rankOf = id => rows.find(r=>r.id===id).rank;
+  return `<div class="view-in">
+    <div class="card">
+      <div class="card-h"><h3>أندية الدوري</h3><span class="sub">${AR(DB.clubs.length)} نادي — دوس على أي فريق</span></div>
+      <div class="tiles">
+        ${DB.clubs.map(c=>{
+          const s = teamStrength(st, c.id);
+          return `<button class="tile" data-act="team" data-id="${c.id}" style="gap:6px">
+            <div style="display:flex;align-items:center;gap:8px">${crest(c.id,30)}<b style="font-size:12px">${esc(c.short)}</b></div>
+            <small>المركز ${AR(rankOf(c.id))} · ${AR(tableOf(st).find(r=>r.id===c.id).pts)} نقطة</small>
+            <div class="bar" style="margin-top:2px"><i style="width:${clamp((s.overall-45)*2.2,6,100)}%"></i></div>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function viewTeam(st){
+  const id = UI.teamId || st.club;
+  const c = clubMeta(id);
+  const squad = st.clubs[id];
+  const s = teamStrength(st, id);
+  const row = tableOf(st).find(r=>r.id===id);
+  const order = ['GK','CB','LB','RB','DM','CM','AM','LW','RW','ST'];
+  const list = squad.slice().sort((a,b)=> order.indexOf(a.pos)-order.indexOf(b.pos) || b.rating-a.rating);
+  return `<div class="view-in">
+    <div class="card" style="background:radial-gradient(700px 240px at 15% -10%,${c.c1}22,#0d151d)">
+      <div class="card-h">
+        <div style="display:flex;align-items:center;gap:10px">${crest(id,44)}<div><div class="eyebrow">${esc(c.city)} · ${esc(c.stadium)}</div><h3 style="font-size:16px;margin-top:2px">${esc(c.name)}</h3></div></div>
+        <button class="btn btn-ghost btn-sm" data-act="go" data-view="teams">كل الفرق</button>
+      </div>
+      <div class="grid g3" style="gap:10px;margin-top:6px">
+        <div class="kpi"><b>${AR(row.rank)}</b><small>المركز</small></div>
+        <div class="kpi"><b>${AR(row.pts)}</b><small>النقاط</small></div>
+        <div class="kpi"><b>${AR(Math.round(s.overall))}</b><small>قوة الفريق</small></div>
+      </div>
+      <div class="bars" style="margin-top:12px">
+        <div class="bar-row"><span class="lab">هجوم</span><div class="bar"><i style="width:${clamp((s.atk-45)*2.2,4,100)}%"></i></div><b>${AR(Math.round(s.atk))}</b></div>
+        <div class="bar-row"><span class="lab">وسط</span><div class="bar gold"><i style="width:${clamp((s.mid-45)*2.2,4,100)}%"></i></div><b>${AR(Math.round(s.mid))}</b></div>
+        <div class="bar-row"><span class="lab">دفاع</span><div class="bar red"><i style="width:${clamp((s.def-45)*2.2,4,100)}%"></i></div><b>${AR(Math.round(s.def))}</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>القايمة</h3><span class="sub">${AR(list.length)} لاعب</span></div>
+      <div class="list">
+        ${list.map(p=>`<div class="row" style="grid-template-columns:34px 1fr auto auto auto">
+          <span class="pos ${posGroup(p.pos)}">${p.pos}</span>
+          <div class="nm"><b>${esc(p.name)}</b><small>${AR(p.age)} سنة${p.youth?' · ناشئ':''}</small></div>
+          <span class="rating ${ratingCls(p.rating)}">${AR(p.rating)}</span>
+          <span class="val opt-hide">${money(p.value)}</span>
+          <span class="val" style="color:var(--muted);font-size:10.5px">${id===st.club?'—':money(buyPrice(st,p))}</span>
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+const WALK_PEOPLE = [
+  {id:'captain', name:'الكابتن', line:'الكابتن قاعد في غرفة الملابس، بيقولك إن الفريق محتاج يحس إنك معاهم.',
+   choices:[{label:'اقعد معاهم واسمعهم', note:'+٥ معنويات', effects:{morale:5}}, {label:'قولهم النتايج هي الحكم', note:'-٣ معنويات، +٣ ثقة', effects:{morale:-3, board:3}}]},
+  {id:'coach', name:'المدرب', line:'المدرب عايز يتكلم عن الخطة والتمرين الجاي.',
+   choices:[{label:'سيبله القرار الفني', note:'+٣ ثقة', effects:{board:3}}, {label:'فرض خطتك', note:'+٢ معنويات، -٢ ثقة', effects:{morale:2, board:-2}}]},
+  {id:'young', name:'لاعب شاب', line:'لاعب من الأكاديمية بيسألك عن فرصته في الفريق الأول.',
+   choices:[{label:'وعدّه بفرصة', note:'+٤ معنويات', effects:{morale:4}}, {label:'قولّه يشتغل ويسكت', note:'-٢ معنويات، +٢ ثقة', effects:{morale:-2, board:2}}]},
+  {id:'admin', name:'إداري النادي', line:'الإداري بيشتكي من مصاريف السفر والملعب.',
+   choices:[{label:'حلّها من الميزانية', note:'-٨ مليون، +٤ معنويات', effects:{budget:-8, morale:4}}, {label:'قوله يستحمل', note:'-٣ معنويات', effects:{morale:-3}}]},
+  {id:'fans', name:'الجماهير', line:'مجموعة من الجماهير واقفين على البوابة وعايزين يسمعوا منك.',
+   choices:[{label:'انزل لهم', note:'+٦ جماهير', effects:{fans:6}}, {label:'مش فاضي دلوقتي', note:'-٤ جماهير', effects:{fans:-4}}]}
+];
+
+function viewWalk(st){
+  const c = st.career;
+  const done = c.walkRound === st.round;
+  return `<div class="view-in">
+    <div class="card">
+      <div class="card-h"><div><div class="eyebrow">جولة ${AR(st.round+1)}</div><h3 style="font-size:15px">التمشي في النادي</h3></div>
+        <span class="pill ${done?'win':''}">${done?'خلصت جولتك':'مستنيك'}</span></div>
+      <p style="margin:0;font-size:12.5px;color:var(--txt-2)">اتحرك في النادي وقابل الناس. كل كلمة بتفرق في المعنويات أو المجلس أو الجماهير.</p>
+    </div>
+    ${WALK_PEOPLE.map(p=>{
+      const chosen = (c.walkLog||{})[p.id+':'+st.round];
+      return `<div class="card">
+        <div class="card-h"><h3 style="font-size:13.5px">${esc(p.name)}</h3>${chosen?`<span class="pill">${esc(chosen)}</span>`:''}</div>
+        <p style="margin:0 0 10px;font-size:12.5px;color:var(--txt-2)">${esc(p.line)}</p>
+        ${chosen?'' : `<div class="grid g2">${p.choices.map((ch,i)=>`<button class="choice-btn" data-act="walk" data-p="${p.id}" data-i="${i}"><b>${esc(ch.label)}</b><span>${esc(ch.note)}</span></button>`).join('')}</div>`}
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function viewReport(st){
+  const c = st.career || initCareer(st);
+  const rows = tableOf(st), me = rows.find(r=>r.id===st.club);
+  const played = me.p;
+  const ppg = played ? (me.pts/played).toFixed(1) : '0';
+  const top = Object.entries(st.scorers).map(([pid,n])=>({pid,n})).filter(x=>clubOfPlayer(st,x.pid)===st.club).sort((a,b)=>b.n-a.n)[0];
+  const topName = top ? (playerById(st, top.pid)?.name || '') + ' (' + AR(top.n) + ')' : '—';
+  const verdict = c.board > 70 ? 'المجلس راضي تماماً عن الشغل. الباب مفتوح لدعم إضافي في الميركاتو.'
+    : c.board > 50 ? 'المجلس متابع بصبر. محتاجين تحسن واضح في الترتيب خلال الجولات الجاية.'
+    : 'المجلس قلق. النتايج الحالية مش على مستوى التوقعات، والضغط هيزيد.';
+  const promiseTxt = c.promise ? (me.rank <= c.promise.rank ? 'الوعد متحقق لحد دلوقتي' : 'لسه بعيد عن وعدك') : 'مفيش وعد مسجّل';
+  return `<div class="view-in">
+    <div class="card">
+      <div class="card-h"><div><div class="eyebrow">تقرير المجلس</div><h3 style="font-size:16px">${esc(cname(st.club))} — بعد ${AR(played)} ماتش</h3></div>${crest(st.club,40)}</div>
+      <div class="grid g3" style="gap:10px">
+        <div class="kpi"><b>${AR(me.rank)}</b><small>المركز</small></div>
+        <div class="kpi"><b>${AR(me.pts)}</b><small>النقاط</small></div>
+        <div class="kpi"><b>${AR(ppg)}</b><small>نقطة/ماتش</small></div>
+      </div>
+      <table class="tbl" style="margin-top:12px">
+        <tbody>
+          <tr><td class="team">سجل</td><td style="text-align:end">${AR(me.w)} فوز · ${AR(me.d)} تعادل · ${AR(me.l)} خسارة</td></tr>
+          <tr><td class="team">الأهداف</td><td style="text-align:end">${AR(me.gf)} له · ${AR(me.ga)} عليه</td></tr>
+          <tr><td class="team">هداف الفريق</td><td style="text-align:end">${esc(topName)}</td></tr>
+          <tr><td class="team">الميزانية المتاحة</td><td style="text-align:end">${money(st.budget)}</td></tr>
+          <tr><td class="team">هدف الموسم</td><td style="text-align:end">${esc(c.objective)}</td></tr>
+          <tr><td class="team">الوعد</td><td style="text-align:end">${esc(promiseTxt)}</td></tr>
+          <tr><td class="team">ثقة المجلس</td><td style="text-align:end">${AR(c.board)}%</td></tr>
+        </tbody>
+      </table>
+      <p style="margin:12px 0 0;font-size:12.5px;color:var(--txt-2);line-height:1.8">${esc(verdict)}</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>قراراتك</h3><span class="sub">${AR(c.log.length)} قرار</span></div>
+      ${c.log.length ? `<div class="list">${c.log.slice(0,12).map(l=>`<div class="row" style="grid-template-columns:44px 1fr auto">
+        <span class="val">ج${AR(l.round+1)}</span><div class="nm"><b>${esc(l.title)}</b><small>${esc(l.choice)}</small></div>
+        <span class="val" style="color:var(--muted)">${esc(l.note||'')}</span></div>`).join('')}</div>` : '<div class="empty-note">لسه ماخدتش قرارات</div>'}
+    </div>
+  </div>`;
 }
 
 /* ============ ZEKA LEAGUE · app ============ */
@@ -1337,6 +1501,11 @@ function render(){
   else if (VIEW==='squad') view.innerHTML = viewSquad(S);
   else if (VIEW==='market') view.innerHTML = viewMarket(S);
   else if (VIEW==='stats') view.innerHTML = viewStats(S);
+  else if (VIEW==='calendar') view.innerHTML = viewCalendar(S);
+  else if (VIEW==='teams') view.innerHTML = viewTeams(S);
+  else if (VIEW==='team') view.innerHTML = viewTeam(S);
+  else if (VIEW==='walk') view.innerHTML = viewWalk(S);
+  else if (VIEW==='report') view.innerHTML = viewReport(S);
   else if (VIEW==='result' && S.lastRes) view.innerHTML = `<div class="view-in"><div class="card">${matchResultHTML(S, S.lastRes)}</div>${roundResultsHTML(S, S.round)}<div style="display:flex;gap:8px"><button class="btn btn-primary" data-act="go" data-view="table">شوف الجدول</button><button class="btn btn-ghost" data-act="go" data-view="match">الجولة اللي بعدها</button></div></div>`;
   const fs = document.getElementById('formationSel');
   if (fs) fs.onchange = e => { S.lineup.formation = e.target.value; S.lineup.xi = autoXI(S, S.club, S.lineup.formation); save(); render() };
@@ -1433,6 +1602,24 @@ document.addEventListener('click', (ev)=>{
     VIEW = 'home'; save(); render(); return;
   }
   if (!S) return;
+  if (act==='noop') return;
+  if (act==='team'){ UI.teamId = t.dataset.id; VIEW='team'; render(); return }
+  if (act==='walk'){
+    const p = WALK_PEOPLE.find(x=>x.id===t.dataset.p);
+    const ch = p && p.choices[+t.dataset.i];
+    if (!ch) return;
+    const c = S.career;
+    c.walkLog = c.walkLog || {};
+    if (c.walkLog[p.id+':'+S.round]) return;
+    const e = ch.effects||{};
+    if (e.morale) c.morale = clamp(c.morale + e.morale, 5, 100);
+    if (e.board) c.board = clamp(c.board + e.board, 0, 100);
+    if (e.fans) c.fans = clamp(c.fans + e.fans, 0, 100);
+    if (e.budget) S.budget = Math.max(0, S.budget + e.budget);
+    c.walkLog[p.id+':'+S.round] = ch.label;
+    c.walkRound = S.round;
+    save(); render(); return;
+  }
   if (act==='ev'){ resolveEvent(S, t.dataset.id, +t.dataset.i); render(); return }
   if (act==='go'){ VIEW = t.dataset.view; render(); document.getElementById('view').scrollTop = 0; return }
   if (act==='reset'){
