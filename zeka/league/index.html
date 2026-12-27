@@ -206,6 +206,10 @@ input.search:focus{outline:none;border-color:rgba(52,211,153,.5)}
 .empty-note{color:var(--muted);font-size:12px;text-align:center;padding:22px}
 .toast{position:fixed;bottom:20px;inset-inline-start:50%;transform:translateX(-50%);background:var(--panel-3);border:1px solid var(--line);color:var(--txt);padding:10px 16px;border-radius:12px;font-size:12.5px;font-weight:700;z-index:90;box-shadow:var(--shadow)}
 .hide{display:none!important}
+.bubble{padding:9px 12px;border-radius:12px;font-size:12.5px;line-height:1.6;max-width:92%}
+.bubble .who{font-size:10px;color:var(--muted);margin-bottom:2px;font-weight:700}
+.bubble.them{background:var(--panel-2);border:1px solid var(--line);align-self:flex-start}
+.bubble.you{background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.28);align-self:flex-end}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px}
 .tile{display:flex;flex-direction:column;gap:2px;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);text-align:start;transition:.15s}
 .tile:hover{border-color:rgba(52,211,153,.45);background:var(--panel-3);transform:translateY(-1px)}
@@ -260,6 +264,8 @@ input.search:focus{outline:none;border-color:rgba(52,211,153,.5)}
   .club-grid{grid-template-columns:1fr 1fr}
   .pitch{height:300px}
 }
+.rowbtn{width:100%;background:none;border:0;border-bottom:1px solid var(--line-soft);font-family:inherit;color:inherit;text-align:right;cursor:pointer}
+.rowbtn:hover{background:rgba(255,255,255,.03)}
 
 </style>
 </head>
@@ -870,8 +876,10 @@ function viewScout(st){
   let list = [];
   Object.keys(st.clubs).forEach(cid=>{ if (cid===st.club) return; st.clubs[cid].forEach(p=>list.push({p, cid})) });
   const posF = UI.marketPos;
-  list = list.filter(x => (posF==='ALL'||posGroup(x.p.pos)===posF) && x.p.age <= 27);
-  list.sort((a,b)=> b.p.rating - a.p.rating);
+  const F = UI.scout || (UI.scout = {age:27, price:400, rating:60, club:'ALL', sort:'rating'});
+  list = list.filter(x => (posF==='ALL'||posGroup(x.p.pos)===posF) && x.p.age <= F.age && x.p.rating >= F.rating
+    && buyPrice(st,x.p) <= F.price && (F.club==='ALL' || x.cid===F.club));
+  list.sort((a,b)=> F.sort==='value' ? buyPrice(st,a.p)-buyPrice(st,b.p) : F.sort==='age' ? a.p.age-b.p.age : b.p.rating-a.p.rating);
   list = list.slice(0, 40);
   return `<div class="view-in">
     <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
@@ -881,6 +889,21 @@ function viewScout(st){
         <button class="fchip" data-act="mtab" data-v="market">السوق</button>
         <button class="fchip on" data-act="mtab" data-v="scout">الاستكشاف (${AR(c.shortlist.length)})</button>
         ${['ALL','GK','DF','MF','FW'].map(k=>`<button class="fchip ${posF===k?'on':''}" data-act="mpos" data-v="${k}">${k==='ALL'?'الكل':k==='GK'?'حراسة':k==='DF'?'دفاع':k==='MF'?'وسط':'هجوم'}</button>`).join('')}
+      </div>
+      <div class="filters" style="width:100%;margin-top:8px">
+        <span class="eyebrow">السن لحد</span>
+        ${[21,24,27,30].map(a=>`<button class="fchip ${F.age===a?'on':''}" data-act="sf" data-k="age" data-v="${a}">${AR(a)}</button>`).join('')}
+        <span class="eyebrow">التقييم من</span>
+        ${[60,70,75,80].map(a=>`<button class="fchip ${F.rating===a?'on':''}" data-act="sf" data-k="rating" data-v="${a}">${AR(a)}</button>`).join('')}
+        <span class="eyebrow">السعر لحد</span>
+        ${[100,200,400,900].map(a=>`<button class="fchip ${F.price===a?'on':''}" data-act="sf" data-k="price" data-v="${a}">${money(a)}</button>`).join('')}
+        <select class="search" id="scoutClub">
+          <option value="ALL">كل الأندية</option>
+          ${DB.clubs.filter(c=>c.id!==st.club).map(c=>`<option value="${c.id}" ${F.club===c.id?'selected':''}>${esc(c.short)}</option>`).join('')}
+        </select>
+        <button class="fchip ${F.sort==='rating'?'on':''}" data-act="sf" data-k="sort" data-v="rating">الأعلى تقييم</button>
+        <button class="fchip ${F.sort==='value'?'on':''}" data-act="sf" data-k="value" data-v="value">الأرخص</button>
+        <button class="fchip ${F.sort==='age'?'on':''}" data-act="sf" data-k="age" data-v="age">الأصغر</button>
       </div>
     </div>
     <div class="card">
@@ -983,6 +1006,9 @@ function initCareer(st){
     : [{t:'نخلص في النصف الأول', r:10, b:4}, {t:'نبعد عن الهبوط بمرتاح', r:15, b:2}, {t:'نبقى في الدوري بس', r:18, b:-2}];
   st.career.events = [mkEvent('promise', 'أول يوم — وعد للمجلس', `قبل ما تمضي العقد، المجلس عايز يعرف هدفك للموسم. اختار وعد تتحاسب عليه في الآخر.`,
     opts.map(o=>({label:o.t, note:`هدف: المركز ${o.r} أو أحسن`, effects:{board:o.b}, custom:{act:'promise', rank:o.r, text:o.t}})))];
+  initMail(st);
+  initVote(st);
+  initStaff(st);
   makeEvents(st);
   return st.career;
 }
@@ -1152,7 +1178,10 @@ function applyCustom(st, cu){
 function careerMods(st, clubId){
   const c = st.career;
   if (!c || clubId !== st.club) return {atk:0, def:0, morale:0};
-  const m = (c.morale - 55) * 0.055 + (c.staff ? c.staff.bonus : 0);
+  let extra = (c.staff ? c.staff.bonus : 0);
+  (c.staffTeam||[]).forEach(s=>{ if (s.hired) extra += s.bonus*0.5 });
+  if (c.advisorPlan && c.advisorRound === st.round) extra += 1;
+  const m = (c.morale - 55) * 0.055 + extra;
   const t = c.tactics || {atk:0, def:0};
   return {atk: t.atk + m, def: t.def + m, morale: m};
 }
@@ -1170,6 +1199,7 @@ function afterRound(st){
 }
 
 /* ---------- office view ---------- */
+const EVT_VIEW={pre:'prematch',motivation:'motivation',press:'press',contract:'contract',cluboffer:'offers',social:'teamtalk',promise:'promises',board:'board',agent:'agent'};
 function viewOffice(st){
   const c = st.career || initCareer(st);
   const evs = pendingEvents(st);
@@ -1193,7 +1223,7 @@ function viewOffice(st){
       </div>
       <div class="card">
         <div class="card-h"><h3>مطلوب منك</h3><span class="sub">${AR(evs.length)} قرار</span></div>
-        ${evs.length ? `<div style="font-size:12px;color:var(--txt-2);line-height:1.7">عندك ${AR(evs.length)} موقف محتاج قرار قبل ماتش الجولة ${AR(st.round+1)}. القرارات بتأثر على المعنويات والملعب والمجلس — اختار من الكروت اللي تحت.</div>
+        ${evs.length ? `<div style="font-size:12px;color:var(--txt-2);line-height:1.7">عندك ${AR(evs.length)} موقف محتاج قرار قبل ماتش الجولة ${AR(st.round+1)}. القرارات بتأثر على المعنويات والملعب والمجلس — افتح شاشة الموقف من «مواقف مفتوحة» تحت.</div>
           <button class="btn btn-ghost" style="width:100%;margin-top:10px" data-act="go" data-view="match">روح للماتش من غير قرار</button>`
         : `<div class="empty-note">مفيش مواقف معلّقة — روح العب الجولة</div><button class="btn btn-ghost" style="width:100%;margin-top:6px" data-act="go" data-view="match">الماتش</button>`}
       </div>
@@ -1204,19 +1234,23 @@ function viewOffice(st){
         ${[['match','الماتش','الماتش الجاي والجولة'],['table','الجدول','ترتيب الدوري'],['squad','الفريق','التشكيل واللاعبين'],
            ['market','الانتقالات','السوق والميزانية'],['stats','الإحصائيات','الهدافين والدفاعات'],
            ['calendar','التقويم','كل جولات الموسم'],['teams','الفرق','كل أندية الدوري'],
-           ['walk','التمشي في النادي','قابل الناس'],['report','تقرير المجلس','أداؤك مكتوب']].map(t=>`
+           ['walk','التمشي في النادي','قابل الناس'],['report','تقرير المجلس','أداؤك مكتوب'],
+           ['mail','البريد','محادثات وردود'],['agent','الوكيل','تفاوض خطوة بخطوة'],['board','البورد','تصويت الأعضاء'],
+           ['prematch','قبل الماتش','خطة الماتش'],['motivation','التحفيز','كلمة غرفة الملابس'],['press','المؤتمر الصحفي','كلام للصحافة'],
+           ['contract','العقود','تجديد وبيع'],['offers','عروض الأندية','عروض على لاعبيك'],
+           ['lineups','التشكيلات','خطط ومقارنة'],['coaches','المدربين','الجهاز الفني'],
+           ['advisor','المستشار الفني','تقرير وخطط'],['academy','الأكاديمية','المواهب'],['promises','الوعود','وعدك للمجلس']].map(t=>`
           <button class="tile" data-act="go" data-view="${t[0]}"><b>${t[1]}</b><small>${t[2]}</small></button>`).join('')}
       </div>
     </div>
-    ${evs.map(ev=>`
-      <div class="card">
-        <div class="card-h"><div><div class="eyebrow">${ev.type==='pre'?'قبل الماتش':ev.type==='board'?'المجلس':ev.type==='agent'?'الوكيل':ev.type==='social'?'السوشيال':'غرفة الملابس'}</div><h3 style="font-size:15px;margin-top:2px">${esc(ev.title)}</h3></div></div>
-        <p style="margin:0 0 12px;font-size:12.5px;color:var(--txt-2)">${esc(ev.body)}</p>
-        <div class="grid g3">
-          ${ev.choices.map((ch,i)=>`<button class="choice-btn" data-act="ev" data-id="${ev.id}" data-i="${i}">
-            <b>${esc(ch.label)}</b><span>${esc(ch.note||'')}</span></button>`).join('')}
-        </div>
-      </div>`).join('')}
+    <div class="card">
+      <div class="card-h"><h3>مواقف مفتوحة</h3><span class="sub">كل موقف ليه شاشته</span></div>
+      ${evs.length ? `<div class="list">${evs.map(ev=>{const v=EVT_VIEW[ev.type]||'match';
+        return `<button class="row rowbtn" data-act="go" data-view="${v}" style="grid-template-columns:1fr auto">
+        <div class="nm"><b>${esc(ev.title)}</b><small>${esc(ev.type==='pre'?'خطة الماتش':ev.type==='press'?'مؤتمر صحفي':ev.type==='contract'?'عقود':ev.type==='cluboffer'?'عرض على لاعب':ev.type==='motivation'?'تحفيز':ev.type==='social'?'حديث الفريق':ev.type==='promise'?'وعد المجلس':ev.type==='board'?'المجلس':'الوكيل')}</small></div>
+        <span class="pill">افتح</span></button>`;}).join('')}</div>`
+      : '<div class="empty-note">مفيش مواقف معلّقة — روح العب الجولة</div>'}
+    </div>
     <div class="card">
       <div class="card-h"><h3>البريد</h3><span class="sub">${AR((c.inbox||[]).length)} رسالة</span></div>
       ${(c.inbox||[]).length ? `<div class="list">${c.inbox.map(m=>`<div class="row" style="grid-template-columns:1fr auto">
@@ -1420,6 +1454,362 @@ function viewReport(st){
   </div>`;
 }
 
+/* ============ ZEKLEAGUE · deep screens: mail threads, agent, board vote, scouting ============ */
+
+/* ---------- mail threads ---------- */
+function initMail(st){
+  const c = st.career;
+  const me = tableOf(st).find(r=>r.id===st.club);
+  c.threads = [
+    {id:'t1', from:'مجلس الإدارة', subject:`المركز ${AR(me.rank)} — إحنا فين؟`, tag:'البورد', done:false,
+     msgs:[{who:'them', text:`تابعنا آخر ماتشات. المركز ${AR(me.rank)} مش اللي اتفقنا عليه. عايزين نعرف خطة الشهور الجاية.`}],
+     replies:[
+       {label:'الخطة واضحة، محتاجين وقت', note:'+٤ ثقة', effects:{board:4}, reply:'طيب، بس عايزين نشوف تحسن في ٥ جولات.'},
+       {label:'هغيّر طريقة اللعب', note:'-٢ معنويات، +٥ ثقة', effects:{board:5, morale:-2}, reply:'ده الكلام. بس التغيير لازم يبان على النتيجة.'},
+       {label:'المشكلة في الدعم', note:'+١٢ مليون، -٤ ثقة', effects:{budget:12, board:-4}, reply:'هندبر ميزانية إضافية، بس المسؤولية عليك.'}
+     ]},
+    {id:'t2', from:'الوكيل', subject:'عميل عندي مهتم بفريقك', tag:'الوكيل', done:false,
+     msgs:[{who:'them', text:'عندي لاعب وسط شاب، عقده خلص مع ناديه. عايزين نتفق بسرعة قبل ما حد يسبقنا.'}],
+     replies:[
+       {label:'ابعت التفاصيل', note:'+عرض في السوق', effects:{}, reply:'تمام، هبعتهولك على المكتب.'},
+       {label:'مش محتاجين دلوقتي', note:'مفيش تغيير', effects:{}, reply:'خسارة، بس تمام.'}
+     ]},
+    {id:'t3', from:'الكابتن', subject:'كلام من غرفة الملابس', tag:'لاعب', done:false,
+     msgs:[{who:'them', text:'اللاعبين حاسين إن الضغط زايد. عايزين نعرف إحنا رايحين فين.'}],
+     replies:[
+       {label:'أنا معاكم', note:'+٥ معنويات', effects:{morale:5}, reply:'كده أحسن. هننزل نلعب.'},
+       {label:'ركّزوا في شغلكم', note:'-٣ معنويات، +٢ ثقة', effects:{morale:-3, board:2}, reply:'حاضر.'}
+     ]}
+  ];
+}
+function viewMail(st){
+  const c = st.career;
+  const cur = c.threads.find(t=>t.id===UI.mailId) || c.threads[0];
+  return `<div class="view-in">
+    <div class="grid g-side">
+      <div class="card">
+        <div class="card-h"><div><div class="eyebrow">${esc(cur.from)}</div><h3 style="font-size:15px;margin-top:2px">${esc(cur.subject)}</h3></div>
+          <span class="pill">${esc(cur.tag)}</span></div>
+        <div class="list" style="gap:8px">
+          ${cur.msgs.map(m=>`<div class="bubble ${m.who==='me'?'you':'them'}">
+            <div class="who">${m.who==='me'?'أنت':esc(cur.from)}</div>${esc(m.text)}</div>`).join('')}
+        </div>
+        ${cur.done ? '<div class="empty-note">خلصت المحادثة دي</div>' : `
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+            ${cur.replies.map((r,i)=>`<button class="choice-btn" data-act="reply" data-t="${cur.id}" data-i="${i}">
+              <b>${esc(r.label)}</b><span>${esc(r.note||'')}</span></button>`).join('')}
+          </div>`}
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>الصندوق</h3><span class="sub">${AR(c.threads.length)} محادثة</span></div>
+        <div class="list">
+          ${c.threads.map(t=>`<button class="pick-row" data-act="openthread" data-t="${t.id}" style="flex-direction:column;align-items:flex-start;gap:2px">
+            <b style="font-size:12px">${esc(t.subject)}</b><small style="color:var(--muted);font-size:10.5px">${esc(t.from)}${t.done?' · خلصت':''}</small></button>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- agent negotiation ---------- */
+function startNegotiation(st, pid){
+  const p = playerById(st, pid);
+  if (!p) return;
+  const club = clubOfPlayer(st, pid);
+  const ask = Math.round(p.value * 1.25);
+  st.career.nego = {pid, club, ask, offer: Math.round(ask*0.75), step:0, done:false, result:null,
+    log:[{who:'them', text:`${p.name} عندنا غالي. عايزين ${money(ask)} ومش أقل.`}]};
+  save();
+}
+function negoAnswer(st, kind){
+  const n = st.career.nego;
+  if (!n || n.done) return;
+  const p = playerById(st, n.pid);
+  n.step++;
+  if (kind === 'low') n.offer = Math.round(n.ask * (n.step===1?0.86:0.93));
+  if (kind === 'mid') n.offer = Math.round(n.ask * 0.95);
+  if (kind === 'full') n.offer = n.ask;
+  if (kind === 'walk'){ n.done = true; n.result='walk'; n.log.push({who:'me', text:'مش هنكمل دلوقتي.'}); n.log.push({who:'them', text:'تمام، الباب مفتوح.'}); return }
+  n.log.push({who:'me', text:`عرضي ${money(n.offer)}.`});
+  const accept = n.offer >= n.ask*0.93 || (n.offer >= n.ask*0.86 && n.step>=2);
+  if (accept){
+    if (st.budget < n.offer){ n.log.push({who:'them', text:'تمام بس فلوسك مش كفاية.'}); n.done = true; n.result='poor'; return }
+    n.done = true; n.result='done';
+    st.budget -= n.offer;
+    S.clubs[n.club] = S.clubs[n.club].filter(x=>x.id!==n.pid);
+    p.club = st.club; st.clubs[st.club].push(p);
+    n.log.push({who:'them', text:`اتفقنا. ${p.name} بقى معاك.`});
+    toast('ضممنا ' + p.name);
+  } else {
+    n.log.push({who:'them', text:`قليل. ${money(Math.round(n.ask*0.97))} ونسيبها.`});
+    if (n.step >= 3){ n.done = true; n.result='fail'; }
+  }
+}
+function viewAgent(st){
+  const c = st.career;
+  const n = c.nego;
+  if (!n) {
+    const p = Object.keys(st.clubs).filter(k=>k!==st.club).map(k=>st.clubs[k]).flat().sort((a,b)=>b.rating-a.rating)[2];
+    return `<div class="view-in"><div class="card">
+      <div class="card-h"><h3>الوكيل</h3><span class="sub">تفاوض مباشر</span></div>
+      <p style="font-size:12.5px;color:var(--txt-2);margin:0 0 12px">الوكيل عنده لاعب متاح. ابدأ التفاوض وشوف هيوقف على كام.</p>
+      <button class="btn btn-primary" data-act="nego" data-id="${p.id}">ابدأ تفاوض على ${esc(p.name)}</button>
+    </div></div>`;
+  }
+  const p = playerById(st, n.pid);
+  return `<div class="view-in"><div class="card">
+    <div class="card-h"><div><div class="eyebrow">الوكيل</div><h3 style="font-size:15px;margin-top:2px">${p?esc(p.name):'—'} · ${esc(clubMeta(n.club).short)}</h3></div>
+      <span class="pill ${n.result==='done'?'win':n.result?'loss':''}">${n.result==='done'?'اتفقنا':n.result?'فشل':'جاري'}</span></div>
+    <div class="list" style="gap:8px;max-height:320px;overflow-y:auto">
+      ${n.log.map(m=>`<div class="bubble ${m.who==='me'?'you':'them'}"><div class="who">${m.who==='me'?'أنت':'الوكيل'}</div>${esc(m.text)}</div>`).join('')}
+    </div>
+    ${n.done ? `<div style="margin-top:12px"><button class="btn btn-ghost" data-act="negoreset">تفاوض على لاعب تاني</button></div>` :
+      `<div class="grid g2" style="margin-top:12px">
+        <button class="choice-btn" data-act="nans" data-k="low"><b>اعرض أقل</b><span>${money(Math.round(n.ask*(n.step===0?0.86:0.93)))}</span></button>
+        <button class="choice-btn" data-act="nans" data-k="mid"><b>اعرض ${money(Math.round(n.ask*0.95))}</b><span>قريب من طلبه</span></button>
+        <button class="choice-btn" data-act="nans" data-k="full"><b>اقبل ${money(n.ask)}</b><span>على طول</span></button>
+        <button class="choice-btn" data-act="nans" data-k="walk"><b>اسحب</b><span>سيبها</span></button>
+      </div>`}
+  </div></div>`;
+}
+
+/* ---------- board vote ---------- */
+function initVote(st){
+  const c = st.career;
+  const names = [['المهندس شريف','رئيس المجلس'],['د. هالة','المدير المالي'],['كابتن فتحي','عضو فني'],['أ. نبيل','عضو استثمار']];
+  c.vote = {topic:'ميزانية إضافية ٣٠ مليون للانتقالات', open:true, decided:null,
+    members:names.map((n,i)=>({name:n[0], role:n[1], stance: i===2?0:1, weight: i===0?2:1}))};
+}
+function viewBoard(st){
+  const c = st.career;
+  const v = c.vote;
+  const yes = v.members.filter(m=>m.stance===1).reduce((a,m)=>a+m.weight,0);
+  const no = v.members.filter(m=>m.stance===-1).reduce((a,m)=>a+m.weight,0);
+  const und = v.members.filter(m=>m.stance===0).reduce((a,m)=>a+m.weight,0);
+  return `<div class="view-in">
+    <div class="card">
+      <div class="card-h"><div><div class="eyebrow">مجلس الإدارة</div><h3 style="font-size:15px;margin-top:2px">${esc(v.topic)}</h3></div>
+        <span class="pill ${v.decided===true?'win':v.decided===false?'loss':''}">${v.decided===true?'اتقرر':v.decided===false?'مرفوض':'تصويت مفتوح'}</span></div>
+      <div class="grid g3" style="gap:10px">
+        <div class="kpi"><b style="color:var(--accent)">${AR(yes)}</b><small>مع</small></div>
+        <div class="kpi"><b style="color:var(--danger)">${AR(no)}</b><small>ضد</small></div>
+        <div class="kpi"><b style="color:var(--gold)">${AR(und)}</b><small>متردد</small></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>الأعضاء</h3><span class="sub">الأصوات بالوزن</span></div>
+      <div class="list">
+        ${v.members.map((m,i)=>`<div class="row" style="grid-template-columns:1fr auto auto">
+          <div class="nm"><b>${esc(m.name)}</b><small>${esc(m.role)} · وزن ${AR(m.weight)}</small></div>
+          <span class="pill ${m.stance===1?'win':m.stance===-1?'loss':''}">${m.stance===1?'مع':m.stance===-1?'ضد':'متردد'}</span>
+          ${v.open && m.stance===0 ? `<button class="btn btn-ghost btn-sm" data-act="convince" data-i="${i}">اقنعه</button>` : '<span></span>'}
+        </div>`).join('')}
+      </div>
+      ${v.open ? `<button class="btn btn-primary" style="width:100%;margin-top:12px" data-act="votedecide">اطرح القرار للتصويت</button>`
+        : `<div class="empty-note">${v.decided?'القرار عدّى — ٣٠ مليون دخلت الميزانية':'القرار سقط — المجلس مش راضي'}</div>`}
+    </div>
+  </div>`;
+}
+
+/* ============ ZEKLEAGUE · full screens: lineups, coaches, advisor, academy, promises ============ */
+
+function initStaff(st){
+  const c = st.career;
+  if (c.staffTeam) return;
+  c.staffTeam = [
+    {id:'assistant', name:'مدرب مساعد', who:'سامي عبدالحميد', rating:68, salary:8, hired:true, bonus:0.6, note:'+٠٫٦ قوة عامة'},
+    {id:'gk', name:'مدرب حراس', who:'—', rating:0, salary:6, hired:false, bonus:0.8, note:'+٠٫٨ دفاع'},
+    {id:'fit', name:'مدرب بدني', who:'—', rating:0, salary:7, hired:false, bonus:0.8, note:'+٠٫٨ دفاع'},
+    {id:'analyst', name:'محلل أداء', who:'—', rating:0, salary:5, hired:false, bonus:0.5, note:'+٠٫٥ وسط'}
+  ];
+  c.academy = [
+    {id:'a1', name:'يوسف الشرقاوي', pos:'CM', age:17, rating:56, pot:74, promoted:false},
+    {id:'a2', name:'أدهم النجار', pos:'ST', age:18, rating:58, pot:77, promoted:false},
+    {id:'a3', name:'مالك السقا', pos:'CB', age:17, rating:54, pot:72, promoted:false}
+  ];
+  c.academyLevel = 1;
+  c.promises = [];
+  c.advisorPlan = null;
+  c.advisorRound = -1;
+}
+
+function viewLineups(st){
+  const cur = st.lineup.formation;
+  const f = FORMATIONS[cur];
+  const xi = st.lineup.xi.map(id=>st.clubs[st.club].find(p=>p.id===id));
+  const compare = Object.keys(FORMATIONS).map(k=>{
+    const ids = bestXI(st, st.club, k);
+    const ps = ids.map(id=>st.clubs[st.club].find(p=>p.id===id));
+    let s = 0; FORMATIONS[k].slots.forEach((sl,i)=>{ if(ps[i]) s += ps[i].rating*fitOf(ps[i].pos, sl.pos) });
+    return {k, score: Math.round(s/11)};
+  }).sort((a,b)=>b.score-a.score);
+  return `<div class="view-in">
+    <div class="grid g-side">
+      <div class="card">
+        <div class="card-h"><h3>التشكيلات · ${f.name}</h3>
+          <button class="btn btn-ghost btn-sm" data-act="auto">أفضل تشكيلة</button></div>
+        <div class="pitch">${f.slots.map((sl,i)=>{
+          const p = xi[i];
+          return `<div class="slot ${p?'':'empty'}" style="left:${sl.x}%;top:${sl.y}%" data-act="slot" data-i="${i}">
+            <div class="shirt" style="background:${p?`linear-gradient(160deg,${clubMeta(st.club).c1},${clubMeta(st.club).c2})`:'transparent'}">${p?AR(p.rating):'+'}</div>
+            <div class="nm">${p?esc(p.name):'اختار'}</div><div class="rl">${sl.pos}</div></div>`;
+        }).join('')}</div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>مقارنة الخطط</h3><span class="sub">متوسط قوة التشكيلة</span></div>
+        <div class="list">
+          ${compare.map(x=>`<div class="row" style="grid-template-columns:1fr auto auto">
+            <div class="nm"><b>${FORMATIONS[x.k].name}</b><small>${x.k===cur?'مستخدمة دلوقتي':''}</small></div>
+            <span class="rating ${ratingCls(x.score)}">${AR(x.score)}</span>
+            <button class="btn btn-sm ${x.k===cur?'btn-primary':'btn-ghost'}" data-act="setform" data-v="${x.k}">${x.k===cur?'شغالة':'استخدم'}</button>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function viewCoaches(st){
+  const c = st.career;
+  return `<div class="view-in">
+    <div class="card">
+      <div class="card-h"><div><div class="eyebrow">الجهاز الفني</div><h3 style="font-size:15px;margin-top:2px">الطاقم</h3></div>
+        <span class="sub">المرتب الشهري من الميزانية</span></div>
+      <div class="list">
+        ${c.staffTeam.map(s=>`<div class="row" style="grid-template-columns:1fr auto auto auto">
+          <div class="nm"><b>${esc(s.name)}</b><small>${s.hired?esc(s.who)+' · '+esc(s.note):'مش متعيّن'}</small></div>
+          <span class="val">${s.hired?AR(s.salary)+' م / شهر':'—'}</span>
+          <span class="rating ${s.hired?'hi':'lo'}">${s.hired?AR(s.rating):'—'}</span>
+          ${s.hired?`<button class="btn btn-ghost btn-sm" data-act="fire" data-id="${s.id}">استغناء</button>`
+                  :`<button class="btn btn-sm btn-primary" data-act="hire" data-id="${s.id}" ${st.budget<s.salary*3?'disabled':''}>تعيين (${AR(s.salary*3)} م)</button>`}
+        </div>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>ملاحظات الجهاز</h3></div>
+      <p style="margin:0;font-size:12.5px;color:var(--txt-2);line-height:1.8">
+        المدرب المساعد شايف إن الفريق محتاج مدرب حراس — الدفاع بيستقبل أهداف من كرات ثابتة.
+        ${c.staffTeam.find(s=>s.id==='gk').hired?'اتعيّن مدرب حراس بالفعل.':'مدرب الحراس متاح بـ٦ مليون في الشهر.'}
+      </p>
+    </div>
+  </div>`;
+}
+
+function viewAdvisor(st){
+  const c = st.career;
+  const s = teamStrength(st, st.club, st.lineup.xi);
+  const worst = [['دفاع', s.def], ['وسط', s.mid], ['هجوم', s.atk]].sort((a,b)=>a[1]-b[1])[0];
+  const advice = worst[0]==='دفاع' ? 'الدفاع أضعف خط. الأفضل نلعب ٤-٢-٣-١ ونسند الوسط بثنائي ارتكاز.'
+    : worst[0]==='وسط' ? 'الوسط مش مسيطر. ٤-٣-٣ بمحور واحد مش كفاية — جرّب ٣-٥-٢.'
+    : 'الهجوم مش فعّال. جرّب ٤-٤-٢ بثنائي هجومي.';
+  const applied = c.advisorPlan && c.advisorRound===st.round;
+  return `<div class="view-in">
+    <div class="card">
+      <div class="card-h"><div><div class="eyebrow">المستشار الفني</div><h3 style="font-size:15px;margin-top:2px">تقرير عن الفريق</h3></div>${crest(st.club,40)}</div>
+      <div class="bars" style="margin:4px 0 12px">
+        <div class="bar-row"><span class="lab">هجوم</span><div class="bar"><i style="width:${clamp((s.atk-45)*2.2,4,100)}%"></i></div><b>${AR(Math.round(s.atk))}</b></div>
+        <div class="bar-row"><span class="lab">وسط</span><div class="bar gold"><i style="width:${clamp((s.mid-45)*2.2,4,100)}%"></i></div><b>${AR(Math.round(s.mid))}</b></div>
+        <div class="bar-row"><span class="lab">دفاع</span><div class="bar red"><i style="width:${clamp((s.def-45)*2.2,4,100)}%"></i></div><b>${AR(Math.round(s.def))}</b></div>
+      </div>
+      <p style="margin:0 0 12px;font-size:12.5px;color:var(--txt-2);line-height:1.8">${esc(advice)}</p>
+      ${applied ? '<div class="empty-note">خطة المستشار شغالة على ماتش الجولة دي (+١ قوة)</div>'
+        : '<button class="btn btn-primary" data-act="advisor">طبّق خطة المستشار (+١ قوة لماتش الجولة)</button>'}
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>أفضل لاعبين في كل خط</h3></div>
+      <div class="list">
+        ${['GK','CB','CM','ST'].map(pos=>{
+          const best = st.clubs[st.club].filter(p=>p.pos===pos).sort((a,b)=>b.rating-a.rating)[0];
+          return best?`<div class="row" style="grid-template-columns:34px 1fr auto"><span class="pos ${posGroup(best.pos)}">${best.pos}</span>
+            <div class="nm"><b>${esc(best.name)}</b><small>${AR(best.age)} سنة</small></div>
+            <span class="rating ${ratingCls(best.rating)}">${AR(best.rating)}</span></div>`:'';
+        }).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function viewAcademy(st){
+  const c = st.career;
+  return `<div class="view-in">
+    <div class="card">
+      <div class="card-h"><div><div class="eyebrow">الأكاديمية</div><h3 style="font-size:15px;margin-top:2px">المستوى ${AR(c.academyLevel)}</h3></div>
+        <button class="btn btn-ghost btn-sm" data-act="uplevel" ${st.budget<40?'disabled':''}>تطوير المستوى (٤٠ م)</button></div>
+      <p style="margin:0;font-size:12.5px;color:var(--txt-2)">لاعبين من الأكاديمية، كل واحد ليه سقف. ضمّه للفريق الأول أو استثمر فيه.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>المواهب</h3><span class="sub">${AR(c.academy.filter(a=>!a.promoted).length)} متاح</span></div>
+      <div class="list">
+        ${c.academy.map(a=>`<div class="row" style="grid-template-columns:34px 1fr auto auto auto">
+          <span class="pos ${posGroup(a.pos)}">${a.pos}</span>
+          <div class="nm"><b>${esc(a.name)}</b><small>${AR(a.age)} سنة · سقفه ${AR(a.pot)}</small></div>
+          <span class="rating ${ratingCls(a.rating)}">${AR(a.rating)}</span>
+          ${a.promoted?`<span class="val" style="color:var(--accent)">في الفريق الأول</span><span></span>`
+            :`<button class="btn btn-ghost btn-sm" data-act="promote" data-id="${a.id}">ضم</button>
+              <button class="btn btn-sm btn-primary" data-act="invest" data-id="${a.id}" ${st.budget<15?'disabled':''}>استثمر (١٥ م)</button>`}
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function viewPromises(st){
+  const c = st.career;
+  const me = tableOf(st).find(r=>r.id===st.club);
+  const list = (c.promises||[]).concat(c.promise?[{text:c.promise.text, rank:c.promise.rank, round:0}]:[]);
+  return `<div class="view-in">
+    <div class="card">
+      <div class="card-h"><div><div class="eyebrow">الوعود</div><h3 style="font-size:15px;margin-top:2px">الوعود اللي وعدتها للمجلس</h3></div>
+        <span class="sub">المركز الحالي ${AR(me.rank)}</span></div>
+      ${list.length ? `<div class="list">${list.map(p=>{
+        const ok = me.rank <= p.rank;
+        return `<div class="row" style="grid-template-columns:1fr auto auto">
+          <div class="nm"><b>${esc(p.text)}</b><small>هدف: المركز ${AR(p.rank)} أو أحسن</small></div>
+          <span class="pill ${ok?'win':'loss'}">${ok?'في الطريق':'متأخر'}</span>
+          <span class="val" style="color:var(--muted)">${ok?'+':'−'}</span>
+        </div>`;
+      }).join('')}</div>` : '<div class="empty-note">لسه موعدتش حاجة</div>'}
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>وعود إضافية</h3><span class="sub">كل وعد بيغيّر ثقة المجلس</span></div>
+      <div class="grid g3">
+        <button class="choice-btn" data-act="vow" data-t="نفوز على الفريق الكبير الجاي" data-r="1"><b>نفوز على الكبير</b><span>+٦ ثقة، صعب</span></button>
+        <button class="choice-btn" data-act="vow" data-t="نخلص الموسم في النصف الأول" data-r="10"><b>نخلص في النصف الأول</b><span>+٤ ثقة</span></button>
+        <button class="choice-btn" data-act="vow" data-t="نطلع من غير هزيمة ٥ جولات" data-r="8"><b>٥ جولات من غير خسارة</b><span>+٣ ثقة</span></button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- standalone decision screens ---------- */
+const EVT_META = {
+  pre:      {title:'قبل الماتش', sub:'اجتماع الجهاز الفني', view:'prematch'},
+  motivation:{title:'رسالة تحفيزية', sub:'غرفة الملابس', view:'motivation'},
+  press:    {title:'مؤتمر صحفي', sub:'قاعة المؤتمرات', view:'press'},
+  contract: {title:'العقود', sub:'تجديد ومستقبل اللاعبين', view:'contract'},
+  cluboffer:{title:'عروض الأندية', sub:'عروض على لاعبيك', view:'offers'},
+  social:   {title:'السوشيال', sub:'صوت النادي', view:'teamtalk'}
+};
+function viewEventScreen(st, type){
+  const meta = EVT_META[type] || {title:'موقف', sub:''};
+  const c = st.career;
+  const evs = (c.events||[]).filter(e=>e.type===type);
+  const done = evs.filter(e=>e.done);
+  return `<div class="view-in">
+    <div class="card">
+      <div class="card-h"><div><div class="eyebrow">${esc(meta.sub)}</div><h3 style="font-size:16px;margin-top:2px">${esc(meta.title)}</h3></div>
+        <span class="pill ${evs.some(e=>!e.done)?'':''}">${AR(evs.filter(e=>!e.done).length)} مفتوح</span></div>
+      <p style="margin:0;font-size:12.5px;color:var(--txt-2);line-height:1.8">${type==='pre'?'الخطة اللي هتختارها بتحدد هجوم ودفاع الفريق في الماتش الجاي بالظبط.':''}${type==='press'?'كل كلمة هنا بتتحسب عليك — الجماهير والمجلس بيسمعوا.':''}${type==='contract'?'العقود بتخلص. التجديد بيكلف ميزانية، والسكوت بيكلف لاعب.':''}${type==='cluboffer'?'أي عرض بتقبله بيخصم من قوة الفريق وبيزود الميزانية.':''}</p>
+    </div>
+    ${evs.length ? evs.map(ev=>`<div class="card">
+      <div class="card-h"><h3 style="font-size:14px">${esc(ev.title)}</h3>${ev.done?`<span class="pill win">${esc(ev.choices[ev.chosen||0].label)}</span>`:''}</div>
+      <p style="margin:0 0 12px;font-size:12.5px;color:var(--txt-2);line-height:1.8">${esc(ev.body)}</p>
+      ${ev.done ? '' : `<div class="grid g3">${ev.choices.map((ch,i)=>`<button class="choice-btn" data-act="ev" data-id="${ev.id}" data-i="${i}">
+        <b>${esc(ch.label)}</b><span>${esc(ch.note||'')}</span></button>`).join('')}</div>`}
+    </div>`).join('') : `<div class="card"><div class="empty-note">مفيش موقف من النوع ده دلوقتي — هيتفتح في وقته من الجدول.</div></div>`}
+  </div>`;
+}
+
 /* ============ ZEKA LEAGUE · app ============ */
 const NAV = [
   {id:'office', label:'المكتب', icon:'<path d="M4 11.4 12 4l8 7.4V20H4z"/><path d="M9.6 20v-5.4h4.8V20"/>'},
@@ -1506,9 +1896,25 @@ function render(){
   else if (VIEW==='team') view.innerHTML = viewTeam(S);
   else if (VIEW==='walk') view.innerHTML = viewWalk(S);
   else if (VIEW==='report') view.innerHTML = viewReport(S);
+  else if (VIEW==='mail') view.innerHTML = viewMail(S);
+  else if (VIEW==='agent') view.innerHTML = viewAgent(S);
+  else if (VIEW==='board') view.innerHTML = viewBoard(S);
+  else if (VIEW==='lineups') view.innerHTML = viewLineups(S);
+  else if (VIEW==='coaches') view.innerHTML = viewCoaches(S);
+  else if (VIEW==='advisor') view.innerHTML = viewAdvisor(S);
+  else if (VIEW==='academy') view.innerHTML = viewAcademy(S);
+  else if (VIEW==='promises') view.innerHTML = viewPromises(S);
+  else if (VIEW==='prematch') view.innerHTML = viewEventScreen(S,'pre');
+  else if (VIEW==='motivation') view.innerHTML = viewEventScreen(S,'motivation');
+  else if (VIEW==='press') view.innerHTML = viewEventScreen(S,'press');
+  else if (VIEW==='contract') view.innerHTML = viewEventScreen(S,'contract');
+  else if (VIEW==='offers') view.innerHTML = viewEventScreen(S,'cluboffer');
+  else if (VIEW==='teamtalk') view.innerHTML = viewEventScreen(S,'social');
   else if (VIEW==='result' && S.lastRes) view.innerHTML = `<div class="view-in"><div class="card">${matchResultHTML(S, S.lastRes)}</div>${roundResultsHTML(S, S.round)}<div style="display:flex;gap:8px"><button class="btn btn-primary" data-act="go" data-view="table">شوف الجدول</button><button class="btn btn-ghost" data-act="go" data-view="match">الجولة اللي بعدها</button></div></div>`;
   const fs = document.getElementById('formationSel');
   if (fs) fs.onchange = e => { S.lineup.formation = e.target.value; S.lineup.xi = autoXI(S, S.club, S.lineup.formation); save(); render() };
+  const sc = document.getElementById('scoutClub');
+  if (sc) sc.onchange = e => { UI.scout = UI.scout||{}; UI.scout.club = e.target.value; render() };
   const ms = document.getElementById('marketSearch');
   if (ms) ms.oninput = e => { UI.marketQ = e.target.value; const v = document.getElementById('view'); v.innerHTML = viewMarket(S); const n = document.getElementById('marketSearch'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); };
 }
@@ -1603,6 +2009,74 @@ document.addEventListener('click', (ev)=>{
   }
   if (!S) return;
   if (act==='noop') return;
+  if (act==='setform'){ S.lineup.formation = t.dataset.v; S.lineup.xi = autoXI(S,S.club,S.lineup.formation); save(); render(); return }
+  if (act==='hire'){
+    const s = S.career.staffTeam.find(x=>x.id===t.dataset.id);
+    if (!s) return;
+    const cost = s.salary*3;
+    if (S.budget < cost){ toast('الميزانية مش كفاية'); return }
+    S.budget -= cost; s.hired = true; s.who = ['سامي عبدالحميد','حسن مصطفى','كريم فتحي','مصطفى عادل'][Math.floor(Math.random()*4)];
+    S.career.board = clamp(S.career.board+1,0,100);
+    save(); toast('اتعيّن '+s.name); render(); return;
+  }
+  if (act==='fire'){
+    const s = S.career.staffTeam.find(x=>x.id===t.dataset.id);
+    if (!s || s.id==='assistant') { toast('المدرب المساعد مش بيتغير دلوقتي'); return }
+    s.hired = false; s.who = '—'; save(); render(); return;
+  }
+  if (act==='advisor'){ S.career.advisorPlan = 'plan'; S.career.advisorRound = S.round; save(); toast('خطة المستشار اتطبقت'); render(); return }
+  if (act==='promote'){
+    const a = S.career.academy.find(x=>x.id===t.dataset.id);
+    if (!a || a.promoted) return;
+    a.promoted = true;
+    S.clubs[S.club].push({id:'y'+a.id+Date.now().toString(36).slice(-3), name:a.name, latin:a.name, pos:a.pos, age:a.age,
+      rating:a.rating, value:Math.round(a.rating*1.1), club:S.club, youth:true, contract:3});
+    save(); toast('ضممنا '+a.name); render(); return;
+  }
+  if (act==='invest'){
+    const a = S.career.academy.find(x=>x.id===t.dataset.id);
+    if (!a || S.budget < 15) return;
+    S.budget -= 15; a.rating = Math.min(a.pot, a.rating+6); save(); toast(a.name+' اتطور'); render(); return;
+  }
+  if (act==='uplevel'){ if (S.budget<40) return; S.budget -= 40; S.career.academyLevel++; save(); render(); return }
+  if (act==='vow'){
+    S.career.promises.push({text:t.dataset.t, rank:+t.dataset.r, round:S.round});
+    S.career.board = clamp(S.career.board+4,0,100);
+    save(); toast('الوعد اتسجل'); render(); return;
+  }
+  if (act==='openthread'){ UI.mailId = t.dataset.t; render(); return }
+  if (act==='reply'){
+    const th = S.career.threads.find(x=>x.id===t.dataset.t);
+    const r = th && th.replies[+t.dataset.i];
+    if (!th || !r || th.done) return;
+    const e = r.effects||{};
+    if (e.morale) S.career.morale = clamp(S.career.morale + e.morale, 5, 100);
+    if (e.board) S.career.board = clamp(S.career.board + e.board, 0, 100);
+    if (e.fans) S.career.fans = clamp(S.career.fans + e.fans, 0, 100);
+    if (e.budget) S.budget = Math.max(0, S.budget + e.budget);
+    th.msgs.push({who:'me', text:r.label});
+    th.msgs.push({who:'them', text:r.reply});
+    th.done = true;
+    save(); render(); return;
+  }
+  if (act==='nego'){ startNegotiation(S, t.dataset.id); render(); return }
+  if (act==='nans'){ negoAnswer(S, t.dataset.k); save(); render(); return }
+  if (act==='negoreset'){ S.career.nego = null; save(); render(); return }
+  if (act==='convince'){
+    const m = S.career.vote.members[+t.dataset.i];
+    if (m && S.career.vote.open){ m.stance = 1; S.career.board = clamp(S.career.board-1,0,100); save(); render(); }
+    return;
+  }
+  if (act==='votedecide'){
+    const v = S.career.vote;
+    if (!v.open) return;
+    const yes = v.members.filter(m=>m.stance===1).reduce((a,m)=>a+m.weight,0);
+    const no = v.members.filter(m=>m.stance===-1).reduce((a,m)=>a+m.weight,0);
+    v.open = false; v.decided = yes > no;
+    if (v.decided){ S.budget += 30; S.career.board = clamp(S.career.board+4,0,100); toast('القرار عدّى — +٣٠ مليون'); }
+    else { S.career.board = clamp(S.career.board-5,0,100); toast('القرار سقط'); }
+    save(); render(); return;
+  }
   if (act==='team'){ UI.teamId = t.dataset.id; VIEW='team'; render(); return }
   if (act==='walk'){
     const p = WALK_PEOPLE.find(x=>x.id===t.dataset.p);
@@ -1667,6 +2141,7 @@ document.addEventListener('click', (ev)=>{
   if (act==='auto'){ S.lineup.xi = autoXI(S, S.club, S.lineup.formation); save(); render(); return }
   if (act==='mpos'){ UI.marketPos = t.dataset.v; render(); return }
   if (act==='mtab'){ UI.marketTab = t.dataset.v; render(); return }
+  if (act==='sf'){ const k=t.dataset.k, v=t.dataset.v; UI.scout = UI.scout||{}; UI.scout[k] = (k==='sort'||k==='club')?v:+v; render(); return }
   if (act==='short'){
     const id = t.dataset.id; const sl = S.career.shortlist;
     const i = sl.indexOf(id);
