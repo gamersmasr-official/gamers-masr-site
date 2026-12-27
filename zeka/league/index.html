@@ -267,6 +267,13 @@ input.search:focus{outline:none;border-color:rgba(52,211,153,.5)}
 .rowbtn{width:100%;background:none;border:0;border-bottom:1px solid var(--line-soft);font-family:inherit;color:inherit;text-align:right;cursor:pointer}
 .rowbtn:hover{background:rgba(255,255,255,.03)}
 
+@media (max-width:720px){
+  .rail{overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
+  .rail::-webkit-scrollbar{display:none}
+  .nav-btn{flex:0 0 58px;min-width:58px}
+  .nav-btn span{font-size:9px;white-space:nowrap}
+}
+
 </style>
 </head>
 <body>
@@ -1239,7 +1246,7 @@ function viewOffice(st){
       <div class="tiles">
         ${[['match','الماتش','الماتش الجاي والجولة'],['table','الجدول','ترتيب الدوري'],['squad','الفريق','التشكيل واللاعبين'],
            ['market','الانتقالات','السوق والميزانية'],['stats','الإحصائيات','الهدافين والدفاعات'],
-           ['cup','كأس مصر','خروج المغلوب'],['caf','أفريقيا','دوري الأبطال'],['season','الموسم','ملخص وأهداف'],
+           ['cup','كأس مصر','خروج المغلوب'],['caf','أفريقيا','دوري الأبطال'],['season','الموسم','ملخص وأهداف'],['honours','سجل الأبطال','مين كسب إيه'],
            ['calendar','التقويم','كل جولات الموسم'],['teams','الفرق','كل أندية الدوري'],
            ['walk','التمشي في النادي','قابل الناس'],['report','تقرير المجلس','أداؤك مكتوب'],
            ['mail','البريد','محادثات وردود'],['agent','الوكيل','تفاوض خطوة بخطوة'],['board','البورد','تصويت الأعضاء'],
@@ -2157,6 +2164,12 @@ function buildOffseason(st){
   qualCL = qualCL.slice(0,3);
   const qualCC = [rows[2].id, rows[3].id, cupR].filter((v,i,a)=>v && !qualCL.includes(v) && a.indexOf(v)===i).slice(0,2);
   const me = rows.find(r=>r.id===st.club);
+  st.honours = st.honours || [];
+  if (!st.honours.some(h=>h.season === (st.season||1))){
+    st.honours.push({season: st.season||1, league: champion, cup: cupW||null,
+      caf: (st.caf && st.caf.winner) || null, cc: (st.cc && st.cc.winner) || null,
+      userRank: me ? me.rank : null, userClub: st.club, promoted, relegated});
+  }
   st.offseason = {season: st.season||1, champion, relegated, promoted, cupW, cupR, cafW,
     qualCL, qualCC, d2top: d2.slice(0,3).map(r=>({id:r.id, pts:r.pts})),
     rows: rows.map(r=>({id:r.id, pts:r.pts, rank:r.rank})),
@@ -2399,6 +2412,40 @@ function p2repair(st){
   return st;
 }
 
+/* ================= سجل الأبطال ================= */
+function viewHonours(st){
+  const list = (st.honours || []).slice().sort((a,b)=>b.season-a.season);
+  const mine = list.filter(h=>h.userClub===st.club);
+  const titles = {league: mine.filter(h=>h.league===st.club).length, cup: mine.filter(h=>h.cup===st.club).length,
+                  caf: mine.filter(h=>h.caf===st.club).length, cc: mine.filter(h=>h.cc===st.club).length};
+  const cell = (id) => id ? `<div style="display:flex;align-items:center;gap:6px">${crest(id,22)}<span style="font-size:11.5px">${esc(cshort(id))}</span></div>` : '<span style="color:var(--muted)">—</span>';
+  return `<div class="view-in">
+    <div class="card">
+      <div class="card-h"><div><div class="eyebrow">سجل الأبطال</div><h3 style="font-size:16px;margin-top:2px">${AR(list.length)} موسم اتلعب</h3></div>${crest(st.club,40)}</div>
+      <div class="grid g3" style="margin-top:10px">
+        <div class="kpi"><span>دوري</span><b>${AR(titles.league)}</b></div>
+        <div class="kpi"><span>كأس مصر</span><b>${AR(titles.cup)}</b></div>
+        <div class="kpi"><span>أفريقيا</span><b>${AR(titles.caf + titles.cc)}</b></div>
+      </div>
+    </div>
+    ${list.length ? `<div class="card"><div class="card-h"><h3 style="font-size:14px">موسم بموسم</h3><span class="sub">الأحدث الأول</span></div>
+      <div class="list">${list.map(h=>`<div style="padding:10px 2px;border-bottom:1px solid var(--line-soft)">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <b style="font-size:12.5px">الموسم ${AR(h.season)}</b>
+          <span class="pill ${h.league===st.club?'win':''}">مركزك ${h.userRank?AR(h.userRank):'—'}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px 12px">
+          <div><div class="sub" style="font-size:9.5px">الدوري</div>${cell(h.league)}</div>
+          <div><div class="sub" style="font-size:9.5px">كأس مصر</div>${cell(h.cup)}</div>
+          <div><div class="sub" style="font-size:9.5px">دوري الأبطال</div>${cell(h.caf)}</div>
+          <div><div class="sub" style="font-size:9.5px">الكونفدرالية</div>${cell(h.cc)}</div>
+        </div>
+        <div style="margin-top:6px;font-size:10.5px;color:var(--muted)">صعد: ${h.promoted.map(id=>esc(cshort(id))).join('، ')} · هبط: ${h.relegated.map(id=>esc(cshort(id))).join('، ')}</div>
+      </div>`).join('')}</div></div>`
+    : `<div class="card"><div class="empty-note">السجل بيفتح بعد أول موسم كامل — كل بطل دوري وكأس وأفريقيا بيتسجل هنا أوتوماتيك.</div></div>`}
+  </div>`;
+}
+
 /* ============ ZEKA LEAGUE · app ============ */
 const NAV = [
   {id:'office', label:'المكتب', icon:'<path d="M4 11.4 12 4l8 7.4V20H4z"/><path d="M9.6 20v-5.4h4.8V20"/>'},
@@ -2407,7 +2454,10 @@ const NAV = [
   {id:'table',  label:'الجدول',   icon:'<path d="M4 6h16M4 12h16M4 18h16"/>'},
   {id:'squad',  label:'الفريق',   icon:'<path d="M6 4h12v16H6z"/><path d="M9 9h6M9 13h6"/>'},
   {id:'market', label:'الانتقالات',icon:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>'},
-  {id:'stats',  label:'الإحصائيات',icon:'<path d="M5 20V10M12 20V4M19 20v-7"/>'}
+  {id:'stats',  label:'الإحصائيات',icon:'<path d="M5 20V10M12 20V4M19 20v-7"/>'},
+  {id:'cup',    label:'الكأس',   icon:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/><path d="M12 14v4M9 21h6"/>'},
+  {id:'caf',    label:'أفريقيا', icon:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'},
+  {id:'honours',label:'الأبطال', icon:'<path d="M8 4h8v4a4 4 0 0 1-8 0z"/><path d="M12 12v6M9 20h6"/><path d="M5 8h3M16 8h3"/>'}
 ];
 
 function loadDB(){
@@ -2505,6 +2555,7 @@ function render(){
   else if (VIEW==='caf') view.innerHTML = viewCaf(S);
   else if (VIEW==='season') view.innerHTML = viewSeason(S);
   else if (VIEW==='preseason') view.innerHTML = viewPreseason(S);
+  else if (VIEW==='honours') view.innerHTML = viewHonours(S);
   else if (VIEW==='result' && S.lastRes) view.innerHTML = `<div class="view-in"><div class="card">${matchResultHTML(S, S.lastRes)}</div>${roundResultsHTML(S, S.round)}<div style="display:flex;gap:8px"><button class="btn btn-primary" data-act="go" data-view="table">شوف الجدول</button><button class="btn btn-ghost" data-act="go" data-view="match">الجولة اللي بعدها</button></div></div>`;
   const fs = document.getElementById('formationSel');
   if (fs) fs.onchange = e => { S.lineup.formation = e.target.value; S.lineup.xi = autoXI(S, S.club, S.lineup.formation); save(); render() };
@@ -2843,6 +2894,7 @@ function runSelfTest(){
     ok('confederation complete', !!s3.cc && s3.cc.done && !!s3.cc.winner, s3.cc && s3.cc.winner);
     ok('offseason built', !!s3.offseason && s3.offseason.relegated.length===3 && s3.offseason.promoted.length===3);
     ok('qualifiers', !!s3.offseason && s3.offseason.qualCL.length===3);
+    ok('honours recorded', Array.isArray(s3.honours) && s3.honours.length>=1 && !!s3.honours[0].league, s3.honours && s3.honours.length);
     startNextSeason(s3);
     ok('season 2 starts', s3.season===2 && s3.round===0 && s3.league.length===20 && s3.fixtures.length===38);
     ok('squads survive', s3.league.every(id=>s3.clubs[id] && s3.clubs[id].length>=20));
@@ -2850,8 +2902,8 @@ function runSelfTest(){
     ok('preseason init', !!s4.career.pre && s4.career.pre.salary>0 && s4.career.pre.signed===false);
     preAsk(s4,'salary'); preAsk(s4,'budget'); preTone(s4,'طموح'); preObjective(s4,10,'نخلص في النصف الأول'); preSign(s4);
     ok('preseason signs', s4.career.pre.signed===true && s4.career.salary>0 && s4.career.objective==='نخلص في النصف الأول');
-    ['cup','caf','season','preseason'].forEach(v=>{
-      try{ VIEW=v; const html=({cup:viewCup,caf:viewCaf,season:viewSeason,preseason:viewPreseason})[v](s3); ok('render '+v, html.length>200) }
+    ['cup','caf','season','preseason','honours'].forEach(v=>{
+      try{ VIEW=v; const html=({cup:viewCup,caf:viewCaf,season:viewSeason,preseason:viewPreseason,honours:viewHonours})[v](s3); ok('render '+v, html.length>200) }
       catch(e){ ok('render '+v, false, e.message) }
     });
     // lineup
