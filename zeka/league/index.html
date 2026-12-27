@@ -321,14 +321,18 @@ let DB = null, S = null, VIEW = 'home', UI = {sel:null, marketPos:'ALL', marketQ
 
 function newState(clubId, seed){
   const clubs = {};
-  DB.clubs.forEach(c => { clubs[c.id] = c.squad.map(p => Object.assign({}, p, {contract: 1 + (parseInt(p.id.replace(/\D/g,''),10) % 4)})); });
-  const ids = DB.clubs.map(c => c.id);
+  DB.clubs.forEach(c => {
+    const base = c.squad || (typeof genSquad === 'function' ? genSquad(c.id, c.str || 62, 1) : []);
+    clubs[c.id] = base.map(p => Object.assign({}, p, {contract: 1 + (parseInt(p.id.replace(/\D/g,''),10) % 4)}));
+  });
+  const ids = DB.clubs.filter(c=>!c.foreign && !(typeof D2_CLUBS!=='undefined' && D2_CLUBS.some(d=>d.id===c.id))).map(c => c.id);
   const fixtures = makeFixtures(ids);
   const budget = 40 + Math.round((DB.clubs.find(c=>c.id===clubId).ppg) * 80);
   const st = {v:1, club:clubId, round:0, fixtures, clubs, budget, scorers:{}, assists:{}, apps:{},
               lineup:{formation:'4-3-3', xi:[]}, history:[], seed: seed || (Date.now()%100000), champion:null, live:null};
   st.lineup.xi = autoXI(st, clubId, '4-3-3');
   initCareer(st);
+  if (typeof p2init === 'function'){ p2init(st); initPreseason(st); }
   return st;
 }
 
@@ -412,7 +416,8 @@ function buyPrice(st, p){
 /* ---------- table ---------- */
 function computeTable(st){
   const t = {};
-  DB.clubs.forEach(c => { t[c.id] = {id:c.id, p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0} });
+  const ids = (st.league && st.league.length) ? st.league : DB.clubs.map(c=>c.id);
+  ids.forEach(id => { t[id] = {id:id, p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0} });
   st.fixtures.forEach(rd => rd.forEach(m => {
     if (!m.played) return;
     const h = t[m.home], a = t[m.away];
@@ -509,6 +514,7 @@ function playRound(st){
   });
   st.round++;
   afterRound(st);
+  if (typeof afterRoundPhase2 === 'function') afterRoundPhase2(st);
   return results;
 }
 function userFixture(st){
@@ -1233,6 +1239,7 @@ function viewOffice(st){
       <div class="tiles">
         ${[['match','الماتش','الماتش الجاي والجولة'],['table','الجدول','ترتيب الدوري'],['squad','الفريق','التشكيل واللاعبين'],
            ['market','الانتقالات','السوق والميزانية'],['stats','الإحصائيات','الهدافين والدفاعات'],
+           ['cup','كأس مصر','خروج المغلوب'],['caf','أفريقيا','دوري الأبطال'],['season','الموسم','ملخص وأهداف'],
            ['calendar','التقويم','كل جولات الموسم'],['teams','الفرق','كل أندية الدوري'],
            ['walk','التمشي في النادي','قابل الناس'],['report','تقرير المجلس','أداؤك مكتوب'],
            ['mail','البريد','محادثات وردود'],['agent','الوكيل','تفاوض خطوة بخطوة'],['board','البورد','تصويت الأعضاء'],
@@ -1810,6 +1817,541 @@ function viewEventScreen(st, type){
   </div>`;
 }
 
+/* ============ ZEKA LEAGUE · phase 2 · cups, continental, seasons, career start ============ */
+
+/* ---- extra clubs (game-generated squads, real club names) ---- */
+const AFR_CLUBS = [
+  {id:'taraji',  name:'الترجي التونسي',  short:'الترجي',   c1:'#e11d2e', c2:'#7a0d16', str:84, country:'تونس'},
+  {id:'wydad',   name:'الوداد المغربي',  short:'الوداد',   c1:'#d81f26', c2:'#6b0d10', str:83, country:'المغرب'},
+  {id:'raja',    name:'الرجاء المغربي',  short:'الرجاء',   c1:'#12a150', c2:'#0a5c2e', str:81, country:'المغرب'},
+  {id:'sundowns',name:'صن داونز',        short:'صن داونز', c1:'#f2c200', c2:'#8a6f00', str:84, country:'جنوب أفريقيا'},
+  {id:'chiefs',  name:'كايزر تشيفز',     short:'تشيفز',    c1:'#f5c400', c2:'#7a6200', str:76, country:'جنوب أفريقيا'},
+  {id:'simba',   name:'سيمبا التنزاني',  short:'سيمبا',    c1:'#e30613', c2:'#7a0409', str:78, country:'تنزانيا'},
+  {id:'yangasc', name:'يانغ أفريكانز',   short:'يانغ',     c1:'#ffd400', c2:'#8f7700', str:76, country:'تنزانيا'},
+  {id:'mazembe', name:'تي بي مازيمبي',   short:'مازيمبي',  c1:'#0b6ef0', c2:'#073a80', str:80, country:'الكونغو'},
+  {id:'hilal',   name:'الهلال السوداني', short:'الهلال',   c1:'#1d4ed8', c2:'#0d2a7a', str:77, country:'السودان'},
+  {id:'merrikh', name:'المريخ السوداني', short:'المريخ',   c1:'#c8102e', c2:'#6d0818', str:75, country:'السودان'},
+  {id:'asec',    name:'أسيك ميموزا',     short:'أسيك',     c1:'#f5a623', c2:'#8f5c07', str:76, country:'ساحل العاج'},
+  {id:'setif',   name:'وفاق سطيف',       short:'سطيف',     c1:'#1f2937', c2:'#0b111a', str:77, country:'الجزائر'},
+  {id:'crbel',   name:'شباب بلوزداد',    short:'بلوزداد',  c1:'#d21f3c', c2:'#6f0f1e', str:77, country:'الجزائر'},
+  {id:'enymba',  name:'إنييمبا',         short:'إنييمبا',  c1:'#0a7d3b', c2:'#05411f', str:75, country:'نيجيريا'},
+  {id:'rivers',  name:'ريفرز يونايتد',   short:'ريفرز',    c1:'#7c3aed', c2:'#3f1d80', str:72, country:'نيجيريا'},
+  {id:'petro',   name:'بترو أتلتيكو',    short:'بترو',     c1:'#facc15', c2:'#8a6a04', str:78, country:'أنغولا'}
+];
+const D2_CLUBS = [
+  {id:'d2tirsana', name:'الترسانة',        short:'الترسانة', c1:'#eab308', c2:'#7a5b03', str:64},
+  {id:'d2mahalla', name:'بلدية المحلة',    short:'بلدية المحلة', c1:'#16a34a', c2:'#0d4d24', str:63},
+  {id:'d2sikka',   name:'السكة الحديد',    short:'السكة',    c1:'#0ea5e9', c2:'#064a68', str:62},
+  {id:'d2olympi',  name:'الأوليمبي',       short:'الأوليمبي',c1:'#ef4444', c2:'#7a1a1a', str:63},
+  {id:'d2nasr',    name:'النصر للتعدين',   short:'النصر',    c1:'#f97316', c2:'#8a3c05', str:61},
+  {id:'d2suez',    name:'منتخب السويس',    short:'السويس',   c1:'#14b8a6', c2:'#0a5e55', str:62},
+  {id:'d2domyat',  name:'دمياط',           short:'دمياط',    c1:'#6366f1', c2:'#2f2f8a', str:61},
+  {id:'d2sharbein',name:'شربين',           short:'شربين',    c1:'#a855f7', c2:'#552a7d', str:60},
+  {id:'d2mansoura',name:'المنصورة',        short:'المنصورة', c1:'#22c55e', c2:'#116032', str:62},
+  {id:'d2tanta',   name:'طنطا',            short:'طنطا',     c1:'#e11d48', c2:'#7a0f26', str:61}
+];
+const P2_POS = ['GK','GK','GK','CB','CB','CB','CB','LB','LB','RB','RB','DM','DM','CM','CM','CM','AM','AM','LW','LW','RW','RW','ST','ST','ST'];
+
+function hashStr(s){ let h=2166136261; for (let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619) } return h>>>0 }
+function p2value(r){ return Math.max(2, Math.round(60 * Math.pow(1.078, r-71))) }
+
+function genSquad(clubId, base, salt){
+  const rng = mulberry32(hashStr(clubId) + (salt||0)*7919);
+  return P2_POS.map((pos,i)=>{
+    const jitter = Math.round(rng()*14 - 6);
+    const rating = clamp(base + jitter + (i<11?3:0), 42, 88);
+    const nm = YF[Math.floor(rng()*YF.length)] + ' ' + YL[Math.floor(rng()*YL.length)];
+    return {id: clubId+'-p'+i, name:nm, latin:nm, pos, age:19+Math.floor(rng()*15), rating,
+            value:p2value(rating), club:clubId, contract:1+Math.floor(rng()*4)};
+  });
+}
+function regClub(def, st){
+  let meta = DB.clubs.find(c=>c.id===def.id);
+  if (!meta){
+    meta = {id:def.id, name:def.name, short:def.short, c1:def.c1, c2:def.c2,
+            city:def.country||'مصر', ppg:2.0, country:def.country||null, foreign:!!def.country};
+    DB.clubs.push(meta);
+  }
+  if (st && !st.clubs[def.id]) st.clubs[def.id] = genSquad(def.id, def.str, 1);
+  return meta;
+}
+function p2init(st){
+  AFR_CLUBS.forEach(d=>regClub(d, st));
+  D2_CLUBS.forEach(d=>regClub(d, st));
+  st.season = st.season || 1;
+  if (!st.league) st.league = DB.clubs.filter(c=>!c.foreign && D2_CLUBS.every(d=>d.id!==c.id)).map(c=>c.id);
+  initCup(st); initCaf(st);
+  return st;
+}
+
+/* ================= كأس مصر ================= */
+const CUP_NAMES = ['الدور التمهيدي','دور الـ١٦','ربع النهائي','نصف النهائي','النهائي'];
+const CUP_DATES = [4,9,15,24,33];
+
+function seedRank(st){
+  return st.league.slice().sort((a,b)=> teamStrength(st,b).overall - teamStrength(st,a).overall);
+}
+function shuffleSeeded(arr, seed){
+  const rng = mulberry32(seed), a = arr.slice();
+  for (let i=a.length-1;i>0;i--){ const j = Math.floor(rng()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t }
+  return a;
+}
+function initCup(st){
+  const ranked = seedRank(st);
+  const byes = ranked.slice(0, 12), pre = ranked.slice(12);
+  const sh = shuffleSeeded(pre, (st.seed||1)*97 + (st.season||1)*13);
+  const ties = [];
+  for (let i=0;i<sh.length;i+=2) ties.push({h:sh[i], a:sh[i+1], gh:null, ga:null, pen:null, played:false, winner:null});
+  st.cup = {r:0, rounds:[ties], byes, winner:null, runner:null, done:false,
+            names:CUP_NAMES, dates:CUP_DATES, exits:{}};
+  return st.cup;
+}
+function pens(rng, hs, as){
+  let hp=0, ap=0;
+  for (let k=0;k<5;k++){ if (rng() < .74 + (hs-as)*.004) hp++; if (rng() < .74 + (as-hs)*.004) ap++ }
+  let guard = 0;
+  while (hp===ap && guard++<12){ if (rng()<.5) hp++; else ap++ }
+  return [hp, ap];
+}
+function playCupRound(st){
+  const cup = st.cup;
+  if (!cup || cup.done) return;
+  const rd = cup.rounds[cup.r];
+  rd.forEach((t,i)=>{
+    if (t.played) return;
+    const seed = (st.seed||1)*6151 + (st.season||1)*211 + cup.r*37 + i*7 + 3;
+    const res = simulateMatch(st, t.h, t.a, seed);
+    t.gh = res.gh; t.ga = res.ga; t.played = true; t.score = {gh:res.gh, ga:res.ga};
+    if (res.gh === res.ga){
+      const hs = teamStrength(st,t.h).overall, as = teamStrength(st,t.a).overall;
+      t.pen = pens(mulberry32(seed+17), hs, as);
+      t.winner = t.pen[0] > t.pen[1] ? t.h : t.a;
+    } else t.winner = res.gh > res.ga ? t.h : t.a;
+    if (t.h===st.club || t.a===st.club){
+      const out = t.winner !== st.club;
+      if (out) cup.exits[st.club] = {round: cup.r, name: CUP_NAMES[cup.r]};
+    }
+  });
+  if (cup.r < CUP_NAMES.length-1){
+    let winners = rd.map(t=>t.winner);
+    if (cup.r === 0) winners = winners.concat(cup.byes);
+    const arr = shuffleSeeded(winners, (st.seed||1)*331 + (st.season||1)*17 + cup.r*53);
+    const next = [];
+    for (let i=0;i<arr.length;i+=2) next.push({h:arr[i], a:arr[i+1], gh:null, ga:null, pen:null, played:false, winner:null});
+    cup.rounds.push(next);
+  } else {
+    cup.winner = rd[0].winner;
+    cup.runner = rd[0].winner === rd[0].h ? rd[0].a : rd[0].h;
+    cup.done = true;
+  }
+  cup.r++;
+  save();
+}
+function cupStatus(st){
+  const cup = st.cup;
+  if (!cup) return {text:'لسه مبدأتش', cls:''};
+  if (cup.winner === st.club) return {text:'بطل الكأس', cls:'win'};
+  if (cup.exits[st.club]) return {text:'خرجت من ' + cup.exits[st.club].name, cls:'loss'};
+  return {text:'لسه في البطولة — ' + CUP_NAMES[Math.min(cup.r, 4)], cls:''};
+}
+function tieRow(st, t){
+  const me = t.h===st.club || t.a===st.club;
+  const sc = t.played ? `${AR(t.gh)} - ${AR(t.ga)}` : '—';
+  const pen = t.pen ? ` <span style="font-size:10.5px;color:var(--muted)">(ركلات ${AR(t.pen[0])}-${AR(t.pen[1])})</span>` : '';
+  const win = t.winner === t.h ? 'h' : (t.winner === t.a ? 'a' : '');
+  return `<div class="row" style="grid-template-columns:1fr auto 1fr;${me?'background:rgba(52,211,153,.06)':''}">
+    <div class="nm" style="text-align:start"><b style="${win==='h'?'color:var(--accent)':''}">${esc(cshort(t.h))}</b></div>
+    <div style="font-size:11.5px;color:var(--txt-2);white-space:nowrap">${sc}${pen}</div>
+    <div class="nm" style="text-align:end"><b style="${win==='a'?'color:var(--accent)':''}">${esc(cshort(t.a))}</b></div>
+  </div>`;
+}
+function viewCup(st){
+  const cup = st.cup || initCup(st);
+  const stt = cupStatus(st);
+  return `<div class="view-in">
+    <div class="card">
+      <div class="card-h"><div><div class="eyebrow">كأس مصر · الموسم ${AR(st.season||1)}</div><h3 style="font-size:16px;margin-top:2px">خروج المغلوب</h3></div>
+        <span class="pill ${stt.cls}">${esc(stt.text)}</span></div>
+      <p style="margin:0;font-size:12.5px;color:var(--txt-2);line-height:1.8">٢٠ نادي، ٥ أدوار. الـ١٢ الكبار بيرتاحوا الدور التمهيدي. التعادل بيتروح لركلات الترجيح مباشرة. بطل الكأس بياخد مكان في البطولة القارية.</p>
+    </div>
+    ${cup.rounds.map((rd,ri)=>`<div class="card">
+      <div class="card-h"><h3 style="font-size:14px">${esc(CUP_NAMES[ri])}</h3><span class="sub">${ri<=cup.r-1||cup.done?'خلص':'مستني'} · الجولة ${AR(cup.dates[ri]||0)}</span></div>
+      ${rd.length? rd.map(t=>tieRow(st,t)).join('') : '<div class="empty-note">لسه متحددش</div>'}
+    </div>`).join('')}
+    ${cup.winner ? `<div class="card"><div class="card-h"><h3 style="font-size:14px">بطل الكأس</h3></div>
+      <div class="row" style="grid-template-columns:30px 1fr auto">${crest(cup.winner,30)}<div class="nm"><b>${esc(cname(cup.winner))}</b><small>${cup.winner===st.club?'مبروك — كأس في خزنة النادي':'الوصيف: '+esc(cname(cup.runner))}</small></div></div></div>` : ''}
+  </div>`;
+}
+
+/* ================= البطولة القارية ================= */
+const CAF_NAMES = ['دور الـ١٦','ربع النهائي','نصف النهائي','النهائي'];
+const CAF_DATES = [6,14,22,31];
+
+function cafQualifiers(st){
+  const prev = st.prevSeason;
+  if (prev && prev.qualCL && prev.qualCL.length) return prev.qualCL.slice(0,3);
+  return seedRank(st).slice(0,3);
+}
+function initCaf(st){
+  const eg = cafQualifiers(st).filter(id=>st.league.includes(id) || id===st.club);
+  const others = AFR_CLUBS.map(c=>c.id).filter(id=>!eg.includes(id));
+  const sh = shuffleSeeded(others, (st.seed||1)*577 + (st.season||1)*29);
+  const teams = eg.concat(sh.slice(0, 16-eg.length));
+  const ranked = teams.slice().sort((a,b)=> teamStrength(st,b).overall - teamStrength(st,a).overall);
+  const ties = [];
+  for (let i=0;i<8;i++) ties.push({h:ranked[i], a:ranked[15-i], l1:null, l2:null, aggH:0, aggA:0, played:false, winner:null, pen:null});
+  st.caf = {r:0, rounds:[ties], winner:null, runner:null, teams, done:false, names:CAF_NAMES, dates:CAF_DATES, qualified: eg.includes(st.club), out:false};
+  return st.caf;
+}
+function playCafRound(st){
+  const caf = st.caf;
+  if (!caf || caf.done) return;
+  const rd = caf.rounds[caf.r];
+  const isFinal = caf.r === CAF_NAMES.length-1;
+  rd.forEach((t,i)=>{
+    if (t.played) return;
+    const base = (st.seed||1)*4931 + (st.season||1)*167 + caf.r*71 + i*11 + 5;
+    if (isFinal){
+      const res = simulateMatch(st, t.h, t.a, base);
+      t.l1 = [res.gh, res.ga]; t.aggH = res.gh; t.aggA = res.ga;
+      if (res.gh === res.ga){
+        t.pen = pens(mulberry32(base+23), teamStrength(st,t.h).overall, teamStrength(st,t.a).overall);
+        t.winner = t.pen[0] > t.pen[1] ? t.h : t.a;
+      } else t.winner = res.gh > res.ga ? t.h : t.a;
+    } else {
+      const r1 = simulateMatch(st, t.h, t.a, base);
+      const r2 = simulateMatch(st, t.a, t.h, base+101);
+      t.l1 = [r1.gh, r1.ga]; t.l2 = [r2.gh, r2.ga];
+      const aggH = r1.gh + r2.ga, aggA = r1.ga + r2.gh;
+      t.aggH = aggH; t.aggA = aggA;
+      if (aggH === aggA){
+        t.pen = pens(mulberry32(base+31), teamStrength(st,t.h).overall, teamStrength(st,t.a).overall);
+        t.winner = t.pen[0] > t.pen[1] ? t.h : t.a;
+      } else t.winner = aggH > aggA ? t.h : t.a;
+    }
+    t.played = true;
+    if ((t.h===st.club || t.a===st.club) && t.winner !== st.club) caf.out = true;
+  });
+  if (caf.r < CAF_NAMES.length-1){
+    const winners = shuffleSeeded(rd.map(t=>t.winner), (st.seed||1)*409 + (st.season||1)*61 + caf.r*29);
+    const next = [];
+    for (let i=0;i<winners.length;i+=2) next.push({h:winners[i], a:winners[i+1], l1:null, l2:null, aggH:0, aggA:0, played:false, winner:null, pen:null});
+    caf.rounds.push(next);
+  } else {
+    caf.winner = rd[0].winner;
+    caf.runner = rd[0].winner === rd[0].h ? rd[0].a : rd[0].h;
+    caf.done = true;
+  }
+  caf.r++;
+  save();
+}
+function cafTieRow(st, t){
+  const me = t.h===st.club || t.a===st.club;
+  const win = t.winner === t.h ? 'h' : (t.winner === t.a ? 'a' : '');
+  const l1 = t.l1 ? `${AR(t.l1[0])}-${AR(t.l1[1])}` : '—';
+  const l2 = t.l2 ? `${AR(t.l2[0])}-${AR(t.l2[1])}` : '';
+  const agg = t.played ? `${AR(t.aggH)}-${AR(t.aggA)}` : '';
+  const pen = t.pen ? ` · ركلات ${AR(t.pen[0])}-${AR(t.pen[1])}` : '';
+  return `<div class="row" style="grid-template-columns:1fr auto 1fr;${me?'background:rgba(52,211,153,.06)':''}">
+    <div class="nm" style="text-align:start"><b style="${win==='h'?'color:var(--accent)':''}">${esc(cshort(t.h))}</b><small>${l1}${l2?' / '+l2:''}</small></div>
+    <div style="font-size:11.5px;color:var(--txt-2);white-space:nowrap">${agg}${pen}</div>
+    <div class="nm" style="text-align:end"><b style="${win==='a'?'color:var(--accent)':''}">${esc(cshort(t.a))}</b><small>${t.l1?AR(t.l1[1])+'-'+AR(t.l1[0]):''}${t.l2?' / '+AR(t.l2[1])+'-'+AR(t.l2[0]):''}</small></div>
+  </div>`;
+}
+function viewCaf(st){
+  const caf = st.caf || initCaf(st);
+  const status = caf.winner === st.club ? {t:'بطل أفريقيا', c:'win'}
+    : caf.out ? {t:'خرجت من ' + CAF_NAMES[Math.max(0, caf.r-1)], c:'loss'}
+    : !caf.qualified ? {t:'مش متأهل الموسم ده', c:''}
+    : {t:'لسه في البطولة — ' + CAF_NAMES[Math.min(caf.r,3)], c:''};
+  return `<div class="view-in">
+    <div class="card">
+      <div class="card-h"><div><div class="eyebrow">دوري أبطال أفريقيا · الموسم ${AR(st.season||1)}</div><h3 style="font-size:16px;margin-top:2px">١٦ فريق · ذهاب وعودة</h3></div>
+        <span class="pill ${status.c}">${esc(status.t)}</span></div>
+      <p style="margin:0;font-size:12.5px;color:var(--txt-2);line-height:1.8">٣ أندية مصرية + ١٣ نادي من أفريقيا. كل دور مباراتين ما عدا النهائي. التأهل من مركزك في الدوري وبطولة الكأس.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3 style="font-size:14px">المشاركين</h3><span class="sub">${AR(caf.teams.length)} فريق</span></div>
+      <div class="list">${caf.teams.map(id=>`<div class="row" style="grid-template-columns:30px 1fr auto;${id===st.club?'background:rgba(52,211,153,.06)':''}">
+        ${crest(id,26)}<div class="nm"><b>${esc(cname(id))}</b><small>${esc((clubMeta(id).country)||'مصر')}</small></div>
+        <span class="pill">${AR(Math.round(teamStrength(st,id).overall))}</span></div>`).join('')}</div>
+    </div>
+    ${caf.rounds.map((rd,ri)=>`<div class="card">
+      <div class="card-h"><h3 style="font-size:14px">${esc(CAF_NAMES[ri])}</h3><span class="sub">${ri<=caf.r-1||caf.done?'خلص':'مستني'} · الجولة ${AR(caf.dates[ri]||0)}</span></div>
+      ${rd.map(t=>cafTieRow(st,t)).join('')}
+    </div>`).join('')}
+    ${caf.winner ? `<div class="card"><div class="card-h"><h3 style="font-size:14px">البطل</h3></div>
+      <div class="row" style="grid-template-columns:30px 1fr auto">${crest(caf.winner,30)}<div class="nm"><b>${esc(cname(caf.winner))}</b><small>${caf.winner===st.club?'لقب قاري في خزنة النادي':'الوصيف: '+esc(cname(caf.runner))}</small></div></div></div>`:''}
+  </div>`;
+}
+
+/* ================= الدرجة الثانية والموسم ================= */
+function simD2(st){
+  const ids = D2_CLUBS.map(c=>c.id);
+  const fx = makeFixtures(ids);
+  const t = {}; ids.forEach(id=>{ t[id] = {id, p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0} });
+  fx.forEach((rd,ri)=>rd.forEach((m,mi)=>{
+    const res = simulateMatch(st, m.home, m.away, (st.seed||1)*7717 + (st.season||1)*313 + ri*29 + mi*13 + 9);
+    const h = t[m.home], a = t[m.away];
+    h.p++; a.p++; h.gf+=res.gh; h.ga+=res.ga; a.gf+=res.ga; a.ga+=res.gh;
+    if (res.gh>res.ga){ h.w++; a.l++; h.pts+=3 } else if (res.gh<res.ga){ a.w++; h.l++; a.pts+=3 } else { h.d++; a.d++; h.pts++; a.pts++ }
+  }));
+  const rows = Object.values(t).map(r=>Object.assign(r,{gd:r.gf-r.ga}));
+  rows.sort((x,y)=> y.pts-x.pts || y.gd-x.gd || y.gf-x.gf);
+  rows.forEach((r,i)=> r.rank = i+1);
+  return rows;
+}
+function buildOffseason(st){
+  const rows = tableOf(st);
+  const champion = rows[0].id;
+  const relegated = rows.slice(-3).map(r=>r.id);
+  const d2 = simD2(st);
+  const promoted = d2.slice(0,3).map(r=>r.id);
+  const cupW = st.cup && st.cup.winner, cupR = st.cup && st.cup.runner;
+  const cafW = st.caf && st.caf.winner;
+  let qualCL = [rows[0].id, rows[1].id, cupW].filter((v,i,a)=>v && a.indexOf(v)===i);
+  for (let i=2;i<rows.length && qualCL.length<3;i++){ if (!qualCL.includes(rows[i].id)) qualCL.push(rows[i].id) }
+  qualCL = qualCL.slice(0,3);
+  const qualCC = [rows[2].id, rows[3].id, cupR].filter((v,i,a)=>v && !qualCL.includes(v) && a.indexOf(v)===i).slice(0,2);
+  const me = rows.find(r=>r.id===st.club);
+  st.offseason = {season: st.season||1, champion, relegated, promoted, cupW, cupR, cafW,
+    qualCL, qualCC, d2top: d2.slice(0,3).map(r=>({id:r.id, pts:r.pts})),
+    rows: rows.map(r=>({id:r.id, pts:r.pts, rank:r.rank})),
+    userRank: me ? me.rank : 20, userRelegated: relegated.includes(st.club), userChampion: champion===st.club};
+  save();
+  return st.offseason;
+}
+function startNextSeason(st, takeoverClub){
+  const off = st.offseason || buildOffseason(st);
+  if (takeoverClub) st.club = takeoverClub;
+  st.season = (st.season||1) + 1;
+  Object.keys(st.clubs).forEach(cid=>{ st.clubs[cid].forEach(p=>{ p.age=(p.age||24)+1; p.contract=Math.max(0,(p.contract||1)-1) }) });
+  off.promoted.forEach(id=>{ if (!st.clubs[id]) st.clubs[id] = genSquad(id, (D2_CLUBS.find(d=>d.id===id)||{}).str || 62, st.season) });
+  st.league = st.league.filter(id=>!off.relegated.includes(id)).concat(off.promoted);
+  if (!st.league.includes(st.club)) st.league = st.league.filter(id=>id!==st.league[st.league.length-1]).concat([st.club]);
+  st.fixtures = makeFixtures(st.league);
+  st.round = 0; st.history = []; st.scorers = {}; st.assists = {}; st.apps = {}; st.lastRes = null;
+  st.prevSeason = {qualCL: off.qualCL, qualCC: off.qualCC, champion: off.champion, cupW: off.cupW};
+  st.offseason = null;
+  st.lineup.xi = autoXI(st, st.club, st.lineup.formation);
+  const c = st.career;
+  c.morale = clamp(Math.round(c.morale*.5 + 28), 30, 80);
+  c.board = clamp(Math.round(c.board*.6 + 22), 20, 85);
+  c.events = []; c.tactics = null; c.promise = null; c.log = [];
+  c.contractYears = Math.max(1, (c.contractYears||2) - 1);
+  initCup(st); initCaf(st);
+  makeEvents(st); buildMail(st);
+  save();
+  return st;
+}
+function viewSeason(st){
+  const off = st.offseason;
+  const rows = tableOf(st);
+  const me = rows.find(r=>r.id===st.club);
+  if (!off){
+    const left = Math.max(0, st.fixtures.length - st.round);
+    return `<div class="view-in">
+      <div class="card"><div class="card-h"><div><div class="eyebrow">الموسم ${AR(st.season||1)}</div><h3 style="font-size:16px;margin-top:2px">فاضل ${AR(left)} جولة</h3></div>${crest(st.club,40)}</div>
+        <div class="grid g3" style="margin-top:10px">
+          <div class="kpi"><span>مركزك</span><b>${AR(me.rank)}</b></div>
+          <div class="kpi"><span>نقطتك</span><b>${AR(me.pts)}</b></div>
+          <div class="kpi"><span>هدف الموسم</span><b style="font-size:12px">${esc(st.career.objective)}</b></div>
+        </div></div>
+      <div class="card"><div class="card-h"><h3>البطولات</h3></div>
+        <div class="list">
+          <div class="row" style="grid-template-columns:1fr auto"><div class="nm"><b>كأس مصر</b><small>${esc(cupStatus(st).text)}</small></div><button class="btn btn-ghost btn-sm" data-act="go" data-view="cup">افتح</button></div>
+          <div class="row" style="grid-template-columns:1fr auto"><div class="nm"><b>دوري أبطال أفريقيا</b><small>${st.caf&&st.caf.qualified?'متأهل':'مش متأهل'}</small></div><button class="btn btn-ghost btn-sm" data-act="go" data-view="caf">افتح</button></div>
+        </div></div>
+    </div>`;
+  }
+  const verdict = off.userChampion ? 'بطل الدوري — موسم تاريخي.'
+    : off.userRank <= 3 ? 'مركز في المربع — المجلس راضي.'
+    : off.userRank <= 10 ? 'موسم متوسط، نص الدوري.'
+    : off.userRelegated ? 'هبوط. المجلس مش هيقبل بده.' : 'موسم ضعيف، محتاجين تصحيح.';
+  return `<div class="view-in">
+    <div class="card" style="background:radial-gradient(700px 240px at 15% -10%,${clubMeta(st.club).c1}22,#0d151d)">
+      <div class="card-h"><div><div class="eyebrow">نهاية الموسم ${AR(off.season)}</div><h3 style="font-size:16px;margin-top:2px">${esc(verdict)}</h3></div>${crest(st.club,44)}</div>
+      <div class="grid g3" style="margin-top:10px">
+        <div class="kpi"><span>مركزك</span><b>${AR(off.userRank)}</b></div>
+        <div class="kpi"><span>بطل الدوري</span><b style="font-size:12px">${esc(cshort(off.champion))}</b></div>
+        <div class="kpi"><span>بطل الكأس</span><b style="font-size:12px">${off.cupW?esc(cshort(off.cupW)):'—'}</b></div>
+      </div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><div class="card-h"><h3 style="font-size:14px">الصعود والهبوط</h3></div>
+        <div class="list">
+          ${off.relegated.map(id=>`<div class="row" style="grid-template-columns:28px 1fr auto">${crest(id,24)}<div class="nm"><b>${esc(cname(id))}</b><small>هبط للدرجة الثانية</small></div><span class="pill loss">هبوط</span></div>`).join('')}
+          ${off.promoted.map(id=>`<div class="row" style="grid-template-columns:28px 1fr auto">${crest(id,24)}<div class="nm"><b>${esc(cname(id))}</b><small>صعد للدوري الممتاز</small></div><span class="pill win">صعود</span></div>`).join('')}
+        </div></div>
+      <div class="card"><div class="card-h"><h3 style="font-size:14px">التأهل القاري</h3></div>
+        <div class="list">
+          ${off.qualCL.map(id=>`<div class="row" style="grid-template-columns:28px 1fr auto">${crest(id,24)}<div class="nm"><b>${esc(cname(id))}</b><small>دوري أبطال أفريقيا</small></div><span class="pill">CL</span></div>`).join('')}
+          ${off.qualCC.map(id=>`<div class="row" style="grid-template-columns:28px 1fr auto">${crest(id,24)}<div class="nm"><b>${esc(cname(id))}</b><small>كأس الكونفدرالية</small></div><span class="pill">CC</span></div>`).join('')}
+        </div></div>
+    </div>
+    ${off.userRelegated ? `<div class="card"><div class="card-h"><h3 style="font-size:14px">هبطت مع الفريق</h3></div>
+      <p style="margin:0 0 10px;font-size:12.5px;color:var(--txt-2);line-height:1.8">المجلس قرر إنهاء التعاقد. قدامك اختيارين: تبدأ مسيرة جديدة، أو تدرّب واحد من الأندية الصاعدة.</p>
+      <div class="grid g3">${off.promoted.map(id=>`<button class="choice-btn" data-act="takeover" data-id="${id}"><b>درّب ${esc(cshort(id))}</b><span>فريق صاعد للدوري الممتاز</span></button>`).join('')}</div>
+      <button class="btn btn-ghost" style="margin-top:10px" data-act="reset">ابدأ مسيرة جديدة</button></div>`
+    : `<div class="card"><div class="card-h"><h3 style="font-size:14px">الموسم الجاي</h3></div>
+      <p style="margin:0 0 10px;font-size:12.5px;color:var(--txt-2);line-height:1.8">الفرق اللي هتصعد وهتهبط اتحددت، والقرعة الجديدة للكأس وأفريقيا هتتعمل مع بداية الموسم.</p>
+      <button class="btn btn-primary" data-act="newseason">ابدأ الموسم ${AR((st.season||1)+1)}</button></div>`}
+  </div>`;
+}
+
+/* ================= بداية المسيرة ================= */
+function initPreseason(st){
+  const meta = clubMeta(st.club) || {ppg:2};
+  const base = Math.round(8 + (meta.ppg||2)*5);
+  st.career.pre = {step:0, base, salary:base, years:2, asked:0, asks:{}, tone:null,
+                   objective:null, objectiveRank:null, bubbles:[
+                     {who:'المدير الرياضي', text:`أهلاً بيك في ${cname(st.club)}. إحنا عايزين مدير فني يعرف يبني فريق. العرض: ${money(base)} في الشهر، سنتين، وهدف واضح.`}
+                   ], signed:false};
+  return st.career.pre;
+}
+function preBubble(st, who, text){ st.career.pre.bubbles.push({who, text}) }
+function preAsk(st, key){
+  const pre = st.career.pre;
+  if (!pre || pre.asked >= 3 || pre.asks[key]) return;
+  const rng = mulberry32(hashStr(st.club + key) + pre.asked*37);
+  const ok = rng() < .7;
+  pre.asks[key] = ok ? 1 : -1; pre.asked++;
+  if (key === 'salary'){
+    preBubble(st, 'أنت', 'عايز راتب أعلى من كده، الفريق ده محتاج شغل كبير.');
+    if (ok){ pre.salary = Math.round(pre.salary*1.15); preBubble(st, 'المدير الرياضي', `تمام، نوصل لـ${money(pre.salary)} بس المجلس هيبقى متوقع منك أكتر.`) }
+    else preBubble(st, 'المدير الرياضي', 'الراتب سقفه كده. مش هنقدر نزوّد.');
+  }
+  if (key === 'years'){
+    preBubble(st, 'أنت', 'عايز عقد ٣ سنين عشان أبني فريق من غير ضغط.');
+    if (ok){ pre.years = 3; preBubble(st, 'المدير الرياضي', 'ماشي، ٣ سنين. بس لو النتايج وحشة مفيش حماية.') }
+    else preBubble(st, 'المدير الرياضي', 'سنتين وبس. مش بنحب عقود طويلة مع مدرب جديد.');
+  }
+  if (key === 'budget'){
+    preBubble(st, 'أنت', 'محتاج ميزانية انتقالات أعلى، الفريق ناقص في أكتر من مركز.');
+    if (ok){ pre.bonus = (pre.bonus||0) + 25; preBubble(st, 'المدير الرياضي', 'هنضيف ٢٥ مليون للسوق. اصرفها صح.') }
+    else preBubble(st, 'المدير الرياضي', 'الميزانية اتحددت من المجلس. مفيش زيادة.');
+  }
+  save();
+}
+function preTone(st, tone){
+  const pre = st.career.pre;
+  pre.tone = tone;
+  const lines = {
+    'طموح': 'عايزين ننافس من أول يوم. أنا مش جاي أشارك، جاي أكسب.',
+    'واقعي': 'الفريق محتاج ترتيب. هبدأ أبني وأحسن المركز خطوة خطوة.',
+    'هادئ': 'محتاج وقت. مش هبيع وعود قبل ما أشوف اللاعيبة.'
+  };
+  preBubble(st, 'أنت', lines[tone] || lines['واقعي']);
+  preBubble(st, 'رئيس النادي', tone==='طموح' ? 'كلام كبير. نتمنى نشوفه على الجدول.' : tone==='هادئ' ? 'الصبر عندنا قليل، بس ماشي.' : 'ده الكلام اللي بنحبه. ورّينا.');
+  save();
+}
+function preObjective(st, rank, text){
+  const pre = st.career.pre;
+  pre.objective = text; pre.objectiveRank = rank;
+  preBubble(st, 'أنت', 'هدف الموسم: ' + text + '.');
+  preBubble(st, 'رئيس النادي', 'اتفقنا. الوعد ده مكتوب في العقد.');
+  save();
+}
+function preSign(st){
+  const pre = st.career.pre, c = st.career;
+  if (!pre || pre.signed) return;
+  c.salary = pre.salary; c.contractYears = pre.years;
+  c.objective = pre.objective || c.objective;
+  const board = 58 - (pre.asks.salary===1?5:0) - (pre.asks.budget===1?6:0) - (pre.asks.years===1?3:0)
+              + (pre.tone==='طموح'?4:pre.tone==='واقعي'?2:0);
+  c.board = clamp(board, 28, 82);
+  c.morale = pre.tone==='طموح' ? 62 : pre.tone==='هادئ' ? 54 : 58;
+  st.budget += pre.bonus || 0;
+  pre.signed = true; pre.step = 3;
+  makeEvents(st); save();
+  return c;
+}
+function preOptions(st){
+  const rank = DB.clubs.findIndex(x=>x.id===st.club) + 1;
+  return rank <= 6
+    ? [{t:'ننافس على اللقب', r:2}, {t:'نخلص في المربع الأول', r:4}, {t:'نخلص في النصف الأول', r:10}]
+    : [{t:'نخلص في النصف الأول', r:10}, {t:'نبعد عن الهبوط بمرتاح', r:15}, {t:'نبقى في الدوري بس', r:18}];
+}
+function viewPreseason(st){
+  const pre = st.career.pre || initPreseason(st);
+  const meta = clubMeta(st.club);
+  const steps = ['عرض النادي','التفاوض','جلسة مع المدير','توقيع العقد'];
+  const stepBar = `<div class="card"><div class="card-h"><div><div class="eyebrow">بداية المسيرة · ${esc(cname(st.club))}</div><h3 style="font-size:16px;margin-top:2px">${esc(steps[Math.min(pre.step,3)])}</h3></div>${crest(st.club,42)}</div>
+    <div style="display:flex;gap:6px;margin-top:8px">${steps.map((s,i)=>`<div style="flex:1;height:5px;border-radius:3px;background:${i<=pre.step?'var(--accent)':'#1b2632'}"></div>`).join('')}</div></div>`;
+  const bubbles = `<div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${pre.bubbles.map(b=>`<div class="bubble ${b.who==='أنت'?'you':'them'}"><div class="who">${esc(b.who)}</div>${esc(b.text)}</div>`).join('')}</div>`;
+
+  if (pre.step === 0){
+    return `<div class="view-in">${stepBar}
+      <div class="card"><div class="card-h"><h3 style="font-size:14px">العرض</h3><span class="pill">${money(pre.salary)} / شهر</span></div>
+        <div class="grid g3"><div class="kpi"><span>مدة العقد</span><b>${AR(pre.years)} سنة</b></div>
+          <div class="kpi"><span>الهدف</span><b style="font-size:12px">${esc(objectiveFor(st.club))}</b></div>
+          <div class="kpi"><span>الميزانية</span><b>${money(st.budget)}</b></div></div>
+        ${bubbles}
+        <div class="grid g2" style="margin-top:12px">
+          <button class="btn btn-primary" data-act="pre" data-do="step1">ابدأ التفاوض</button>
+          <button class="btn btn-ghost" data-act="pre" data-do="signfast">وقّع على العرض زي ما هو</button>
+        </div></div></div>`;
+  }
+  if (pre.step === 1){
+    const left = 3 - pre.asked;
+    return `<div class="view-in">${stepBar}
+      <div class="card"><div class="card-h"><h3 style="font-size:14px">التفاوض</h3><span class="sub">فاضل ${AR(left)} طلب</span></div>
+        ${bubbles}
+        <div class="grid g3" style="margin-top:12px">
+          <button class="choice-btn" data-act="pre" data-do="ask-salary" ${pre.asks.salary||left<=0?'disabled':''}><b>اطلب راتب أعلى</b><span>+١٥٪ راتب، -٥ ثقة</span></button>
+          <button class="choice-btn" data-act="pre" data-do="ask-years" ${pre.asks.years||left<=0?'disabled':''}><b>٣ سنين عقد</b><span>أمان أكتر للمشروع</span></button>
+          <button class="choice-btn" data-act="pre" data-do="ask-budget" ${pre.asks.budget||left<=0?'disabled':''}><b>ميزانية أكبر</b><span>+٢٥ مليون للسوق</span></button>
+        </div>
+        <button class="btn btn-primary" style="margin-top:12px" data-act="pre" data-do="step2">خلصنا — قابل المدير</button></div></div>`;
+  }
+  if (pre.step === 2){
+    const opts = preOptions(st);
+    return `<div class="view-in">${stepBar}
+      <div class="card"><div class="card-h"><h3 style="font-size:14px">جلسة مع المدير</h3><span class="sub">نبرتك بتحدد ثقة المجلس</span></div>
+        ${bubbles}
+        <div class="grid g3" style="margin-top:12px">
+          <button class="choice-btn" data-act="pre" data-do="tone-طموح" ${pre.tone?'disabled':''}><b>طموح</b><span>+٤ ثقة، ضغط أعلى</span></button>
+          <button class="choice-btn" data-act="pre" data-do="tone-واقعي" ${pre.tone?'disabled':''}><b>واقعي</b><span>+٢ ثقة، توقعات متزنة</span></button>
+          <button class="choice-btn" data-act="pre" data-do="tone-هادئ" ${pre.tone?'disabled':''}><b>هادئ</b><span>صبر مقابل وقت</span></button>
+        </div>
+        ${pre.tone ? `<div style="margin-top:14px"><div class="eyebrow" style="margin-bottom:6px">هدف الموسم</div>
+          <div class="grid g3">${opts.map(o=>`<button class="choice-btn" data-act="pre" data-do="obj-${o.r}-${o.t}" ${pre.objective?'disabled':''}><b>${esc(o.t)}</b><span>المركز ${AR(o.r)} أو أحسن</span></button>`).join('')}</div></div>` : ''}
+        ${pre.objective ? `<button class="btn btn-primary" style="margin-top:12px" data-act="pre" data-do="step3">روح للتوقيع</button>` : ''}
+      </div></div>`;
+  }
+  const c = st.career;
+  return `<div class="view-in">${stepBar}
+    <div class="card"><div class="card-h"><h3 style="font-size:14px">توقيع العقد</h3><span class="pill win">جاهز</span></div>
+      <div class="grid g3">
+        <div class="kpi"><span>الراتب</span><b>${money(pre.salary)}</b></div>
+        <div class="kpi"><span>المدة</span><b>${AR(pre.years)} سنة</b></div>
+        <div class="kpi"><span>الميزانية</span><b>${money(st.budget)}</b></div>
+      </div>
+      <div class="row" style="grid-template-columns:1fr auto;margin-top:10px"><div class="nm"><b>الهدف</b><small>${esc(pre.objective || c.objective)}</small></div><span class="pill">${esc(pre.tone||'واقعي')}</span></div>
+      ${bubbles}
+      <button class="btn btn-primary" style="margin-top:12px" data-act="pre" data-do="sign">وقّع العقد وابدأ</button></div></div>`;
+}
+
+/* ================= hooks ================= */
+function afterRoundPhase2(st){
+  if (!st.cup) initCup(st);
+  if (!st.caf) initCaf(st);
+  let guard = 0;
+  while (!st.cup.done && st.cup.r < CUP_DATES.length && st.round >= CUP_DATES[st.cup.r] && guard++ < 8) playCupRound(st);
+  guard = 0;
+  while (!st.caf.done && st.caf.r < CAF_DATES.length && st.round >= CAF_DATES[st.caf.r] && guard++ < 8) playCafRound(st);
+  if (st.round >= st.fixtures.length && !st.offseason) buildOffseason(st);
+}
+function p2repair(st){
+  AFR_CLUBS.forEach(d=>regClub(d));
+  D2_CLUBS.forEach(d=>regClub(d));
+  st.season = st.season || 1;
+  if (!st.league) st.league = DB.clubs.filter(c=>!c.foreign && D2_CLUBS.every(d=>d.id!==c.id)).map(c=>c.id);
+  if (!st.cup) initCup(st);
+  if (!st.caf) initCaf(st);
+  return st;
+}
+
 /* ============ ZEKA LEAGUE · app ============ */
 const NAV = [
   {id:'office', label:'المكتب', icon:'<path d="M4 11.4 12 4l8 7.4V20H4z"/><path d="M9.6 20v-5.4h4.8V20"/>'},
@@ -1845,7 +2387,9 @@ function boot(){
   S = load();
   if (q.get('club')) S = newState(q.get('club'), 4242);
   if (!S){ renderPicker(); if (q.get('selftest')==='1') runSelfTest(); return }
+  if (typeof p2repair === 'function') p2repair(S);
   if (!S.lineup.xi || !S.lineup.xi.length) S.lineup.xi = autoXI(S, S.club, S.lineup.formation);
+  if (S.career && S.career.pre && !S.career.pre.signed) VIEW = 'preseason';
   if (q.get('screen')) VIEW = q.get('screen');
   const simN = parseInt(q.get('sim')||'0', 10);
   if (simN > 0){ for (let i=0;i<simN && S.round<S.fixtures.length;i++){ const rs = playRound(S); S.lastRes = rs.find(r=>r.home===S.club||r.away===S.club)||rs[0]; } save(); }
@@ -1910,6 +2454,10 @@ function render(){
   else if (VIEW==='contract') view.innerHTML = viewEventScreen(S,'contract');
   else if (VIEW==='offers') view.innerHTML = viewEventScreen(S,'cluboffer');
   else if (VIEW==='teamtalk') view.innerHTML = viewEventScreen(S,'social');
+  else if (VIEW==='cup') view.innerHTML = viewCup(S);
+  else if (VIEW==='caf') view.innerHTML = viewCaf(S);
+  else if (VIEW==='season') view.innerHTML = viewSeason(S);
+  else if (VIEW==='preseason') view.innerHTML = viewPreseason(S);
   else if (VIEW==='result' && S.lastRes) view.innerHTML = `<div class="view-in"><div class="card">${matchResultHTML(S, S.lastRes)}</div>${roundResultsHTML(S, S.round)}<div style="display:flex;gap:8px"><button class="btn btn-primary" data-act="go" data-view="table">شوف الجدول</button><button class="btn btn-ghost" data-act="go" data-view="match">الجولة اللي بعدها</button></div></div>`;
   const fs = document.getElementById('formationSel');
   if (fs) fs.onchange = e => { S.lineup.formation = e.target.value; S.lineup.xi = autoXI(S, S.club, S.lineup.formation); save(); render() };
@@ -2005,7 +2553,7 @@ document.addEventListener('click', (ev)=>{
   const act = t.dataset.act;
   if (act==='pick'){
     S = newState(t.dataset.id, 4242);
-    VIEW = 'home'; save(); render(); return;
+    VIEW = 'preseason'; save(); render(); return;
   }
   if (!S) return;
   if (act==='noop') return;
@@ -2095,6 +2643,22 @@ document.addEventListener('click', (ev)=>{
     save(); render(); return;
   }
   if (act==='ev'){ resolveEvent(S, t.dataset.id, +t.dataset.i); render(); return }
+  if (act==='pre'){
+    const d = t.dataset.do || '';
+    const pre = S.career.pre;
+    if (!pre) return;
+    if (d==='step1') pre.step = 1;
+    else if (d==='step2') pre.step = 2;
+    else if (d==='step3') pre.step = 3;
+    else if (d==='signfast'){ pre.objective = objectiveFor(S.club); preSign(S); toast('اتوقّع العقد — بالتوفيق'); }
+    else if (d==='sign'){ preSign(S); toast('العقد اتوقّع. الموسم بدأ'); }
+    else if (d.startsWith('ask-')) preAsk(S, d.slice(4));
+    else if (d.startsWith('tone-')) preTone(S, d.slice(5));
+    else if (d.startsWith('obj-')){ const parts = d.split('-'); const r = +parts[1]; const txt = parts.slice(2).join('-'); preObjective(S, r, txt) }
+    save(); render(); return;
+  }
+  if (act==='newseason'){ startNextSeason(S); VIEW = 'office'; toast('الموسم الجديد بدأ'); render(); return }
+  if (act==='takeover'){ startNextSeason(S, t.dataset.id); VIEW = 'office'; toast('مسيرة جديدة مع ' + cname(S.club)); render(); return }
   if (act==='go'){ VIEW = t.dataset.view; render(); document.getElementById('view').scrollTop = 0; return }
   if (act==='reset'){
     if (confirm('تبدأ لعبة جديدة؟ التقدم الحالي هيتمسح.')){
@@ -2221,6 +2785,27 @@ function runSelfTest(){
     const ptsOk = rows.every(r=> r.pts === r.w*3 + r.d && r.p === r.w+r.d+r.l);
     ok('points consistent', ptsOk);
     ok('sorted', rows.every((r,i)=> i===0 || rows[i-1].pts>=r.pts));
+    // phase 2: cups, continental, season rollover, career start
+    const s3 = newState('ahly', 2026);
+    ok('season 1 start', s3.season===1 && s3.league.length===20 && s3.fixtures.length===38);
+    ok('cup drawn', !!s3.cup && s3.cup.rounds.length===1 && s3.cup.rounds[0].length===4);
+    ok('caf drawn', !!s3.caf && s3.caf.teams.length===16 && s3.caf.teams.every(id=>s3.clubs[id]));
+    for (let i=0;i<38;i++) playRound(s3);
+    ok('cup complete', s3.cup.done && !!s3.cup.winner, s3.cup.winner);
+    ok('caf complete', s3.caf.done && !!s3.caf.winner, s3.caf.winner);
+    ok('offseason built', !!s3.offseason && s3.offseason.relegated.length===3 && s3.offseason.promoted.length===3);
+    ok('qualifiers', !!s3.offseason && s3.offseason.qualCL.length===3);
+    startNextSeason(s3);
+    ok('season 2 starts', s3.season===2 && s3.round===0 && s3.league.length===20 && s3.fixtures.length===38);
+    ok('squads survive', s3.league.every(id=>s3.clubs[id] && s3.clubs[id].length>=20));
+    const s4 = newState('zamalek', 55);
+    ok('preseason init', !!s4.career.pre && s4.career.pre.salary>0 && s4.career.pre.signed===false);
+    preAsk(s4,'salary'); preAsk(s4,'budget'); preTone(s4,'طموح'); preObjective(s4,10,'نخلص في النصف الأول'); preSign(s4);
+    ok('preseason signs', s4.career.pre.signed===true && s4.career.salary>0 && s4.career.objective==='نخلص في النصف الأول');
+    ['cup','caf','season','preseason'].forEach(v=>{
+      try{ VIEW=v; const html=({cup:viewCup,caf:viewCaf,season:viewSeason,preseason:viewPreseason})[v](s3); ok('render '+v, html.length>200) }
+      catch(e){ ok('render '+v, false, e.message) }
+    });
     // lineup
     ok('xi=11', st.lineup.xi.length===11);
     ok('xi unique', new Set(st.lineup.xi).size===11);
