@@ -274,6 +274,11 @@ input.search:focus{outline:none;border-color:rgba(52,211,153,.5)}
   .nav-btn span{font-size:9px;white-space:nowrap}
 }
 
+.inp{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;color:var(--txt);font-family:inherit;font-size:13px}
+.inp:focus{outline:none;border-color:rgba(52,211,153,.45)}
+.choice-btn.on{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.08)}
+.club-card.on{border-color:rgba(52,211,153,.5)}
+
 </style>
 </head>
 <body>
@@ -326,20 +331,28 @@ const fitOf = (p, slot) => (FIT[slot] && FIT[slot][p]) || (['CB','LB','RB'].incl
 const SAVE_KEY = 'zeka-league-v1';
 let DB = null, S = null, VIEW = 'home', UI = {sel:null, marketPos:'ALL', marketQ:'', live:null, screen:null};
 
-function newState(clubId, seed){
+function newState(clubId, seed, region){
+  const reg = region || 'eg';
   const clubs = {};
   DB.clubs.forEach(c => {
     const base = c.squad || (typeof genSquad === 'function' ? genSquad(c.id, c.str || 62, 1) : []);
     clubs[c.id] = base.map(p => Object.assign({}, p, {contract: 1 + (parseInt(p.id.replace(/\D/g,''),10) % 4)}));
   });
-  const ids = DB.clubs.filter(c=>!c.foreign && !(typeof D2_CLUBS!=='undefined' && D2_CLUBS.some(d=>d.id===c.id))).map(c => c.id);
+  const ids = (typeof BASE_LEAGUE !== 'undefined' && BASE_LEAGUE.length) ? BASE_LEAGUE.slice() : DB.clubs.map(c => c.id);
   const fixtures = makeFixtures(ids);
-  const budget = 40 + Math.round((DB.clubs.find(c=>c.id===clubId).ppg) * 80);
+  const budget = 40 + Math.round(((DB.clubs.find(c=>c.id===clubId)||{}).ppg || 2) * 80);
   const st = {v:1, club:clubId, round:0, fixtures, clubs, budget, scorers:{}, assists:{}, apps:{},
               lineup:{formation:'4-3-3', xi:[]}, history:[], seed: seed || (Date.now()%100000), champion:null, live:null};
   st.lineup.xi = autoXI(st, clubId, '4-3-3');
+  st.region = reg;
+  if (typeof buildRegionState === 'function' && reg !== 'eg'){
+    buildRegionState(st, reg);
+    st.budget = 90;
+    st.lineup.xi = autoXI(st, clubId, '4-3-3');
+  }
   initCareer(st);
   if (typeof p2init === 'function'){ p2init(st); initPreseason(st); }
+  if (typeof initOnboard === 'function') initOnboard(st);
   return st;
 }
 
@@ -532,7 +545,13 @@ function userFixture(st){
 }
 
 /* ============ ZEKA LEAGUE · views ============ */
-const clubMeta = id => DB.clubs.find(c=>c.id===id) || {id:id, name:String(id||'فريق'), short:String(id||'فريق'), c1:'#334155', c2:'#1e293b', city:'', ppg:2.0};
+function clubMeta(id){
+  const sid = String(id == null ? '' : id);
+  if (typeof S !== 'undefined' && S && S.meta && S.meta[sid]) return S.meta[sid];
+  const db = DB.clubs.find(c=>c.id===sid);
+  if (db) return db;
+  return {id:sid, name: sid || '—', short: sid || '—', c1:'#475569', c2:'#1e293b', city:'', ppg:2.0, unknown:true};
+}
 const ICON = {
   goal:'<svg viewBox="0 0 24 24" width="14" height="14"><circle cx="12" cy="12" r="9" fill="none" stroke="#9fb3c4" stroke-width="1.5"/><path d="M12 7.6l4.1 3-1.6 4.8H9.5L7.9 10.6z" fill="#e9f0f7"/></svg>',
   yellow:'<i class="crd y"></i>', red:'<i class="crd r"></i>'
@@ -1005,7 +1024,7 @@ const YL = ['الشريف','النجار','سليمان','الشرقاوي','ا�
 function initCareer(st){
   st.career = {
     morale: 58, board: 56, fans: 52, rep: 50,
-    objective: objectiveFor(st.club),
+    objective: objectiveFor(st.club, st),
     tactics: null,          // {atk, def, label} for next match only
     staff: null,            // {name, bonus, cost}
     shortlist: [],          // player ids
@@ -1027,10 +1046,11 @@ function initCareer(st){
   makeEvents(st);
   return st.career;
 }
-function objectiveFor(clubId){
+function objectiveFor(clubId, st){
   const c = clubMeta(clubId);
   if (!c) return 'المنافسة على المربع';
-  const rank = (DB.clubs.findIndex(x=>x.id===clubId)) + 1;
+  const league = st && Array.isArray(st.league) && st.league.length ? st.league : null;
+  const rank = (league ? league.indexOf(clubId) : DB.clubs.findIndex(x=>x.id===clubId)) + 1;
   if (rank <= 2) return 'الفوز بالدوري';
   if (rank <= 6) return 'المنافسة على المربع الأول';
   if (rank <= 13) return 'الوصول للنصف الأول';
@@ -1248,7 +1268,7 @@ function viewOffice(st){
       <div class="tiles">
         ${[['match','الماتش','الماتش الجاي والجولة'],['table','الجدول','ترتيب الدوري'],['squad','الفريق','التشكيل واللاعبين'],
            ['market','الانتقالات','السوق والميزانية'],['stats','الإحصائيات','الهدافين والدفاعات'],
-           ['cup','كأس مصر','خروج المغلوب'],['caf','أفريقيا','دوري الأبطال'],['season','الموسم','ملخص وأهداف'],['honours','سجل الأبطال','مين كسب إيه'],
+           ['cup','كأس مصر','خروج المغلوب'],['caf','أفريقيا','دوري الأبطال'],['season','الموسم','ملخص وأهداف'],['honours','سجل الأبطال','مين كسب إيه'],['supers','كؤوس السوبر','محلي وقاري'],['journey','رحلة الجولة','بالترتيب'],['day','يومك','إنبوكس وتحليل'],['social','السوشيال','X وانستجرام'],['status','حالتك في النادي','بورد وجماهير'],['boardmeeting','اجتماع البورد','ميزانية وتصويت'],['teammeeting','اجتماع الفريق','مراجعة فيديو'],['halftime','ما بين الشوطين','نبرة وهدف'],['postmatch','بعد الماتش','رد الفعل'],
            ['calendar','التقويم','كل جولات الموسم'],['teams','الفرق','كل أندية الدوري'],
            ['walk','التمشي في النادي','قابل الناس'],['report','تقرير المجلس','أداؤك مكتوب'],
            ['mail','البريد','محادثات وردود'],['agent','الوكيل','تفاوض خطوة بخطوة'],['board','البورد','تصويت الأعضاء'],
@@ -1874,12 +1894,22 @@ const P2_POS = ['GK','GK','GK','CB','CB','CB','CB','LB','LB','RB','RB','DM','DM'
 function hashStr(s){ let h=2166136261; for (let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619) } return h>>>0 }
 function p2value(r){ return Math.max(2, Math.round(60 * Math.pow(1.078, r-71))) }
 
-function genSquad(clubId, base, salt){
+const EN_F = ['Harry','Jack','Oliver','James','Liam','Noah','Ethan','Mason','Callum','Ryan','Tom','Ben','Sam','Luke','Joe','Adam','Lewis','Josh','Dean','Kieran'];
+const EN_L = ['Walker','Hughes','Bennett','Foster','Reid','Morgan','Palmer','Doyle','Grant','Shaw','Watts','Bishop','Hayes','Rowe','Barnes','Cole','Fletcher','Marsh','Pearce','Norris'];
+const ES_F = ['Sergio','Javier','Pablo','Alvaro','Marcos','Diego','Ivan','Ruben','Adrian','Hugo','Mateo','Lucas','Andres','Carlos','Miguel','Raul','Bruno','Nico','Jorge','Dani'];
+const ES_L = ['Garcia','Martinez','Lopez','Sanchez','Romero','Torres','Navarro','Molina','Ortega','Delgado','Castro','Rubio','Marin','Iglesias','Medina','Garrido','Cortes','Vega','Ramos','Herrera'];
+function namePool(region){
+  if (region === 'en') return [EN_F, EN_L];
+  if (region === 'es') return [ES_F, ES_L];
+  return [YF, YL];
+}
+function genSquad(clubId, base, salt, region){
   const rng = mulberry32(hashStr(clubId) + (salt||0)*7919);
+  const pool = namePool(region || 'eg');
   return P2_POS.map((pos,i)=>{
     const jitter = Math.round(rng()*14 - 6);
     const rating = clamp(base + jitter + (i<11?3:0), 42, 88);
-    const nm = YF[Math.floor(rng()*YF.length)] + ' ' + YL[Math.floor(rng()*YL.length)];
+    const nm = pool[0][Math.floor(rng()*pool[0].length)] + ' ' + pool[1][Math.floor(rng()*pool[1].length)];
     return {id: clubId+'-p'+i, name:nm, latin:nm, pos, age:19+Math.floor(rng()*15), rating,
             value:p2value(rating), club:clubId, contract:1+Math.floor(rng()*4)};
   });
@@ -1888,7 +1918,7 @@ function regClub(def, st){
   let meta = DB.clubs.find(c=>c.id===def.id);
   if (!meta){
     meta = {id:def.id, name:def.name, short:def.short, c1:def.c1, c2:def.c2,
-            city:def.country||'مصر', ppg:2.0, country:def.country||null, foreign:!!def.country};
+            city:def.country||'مصر', ppg:2.0, str:def.str||62, country:def.country||null, foreign:!!def.country};
     DB.clubs.push(meta);
   }
   if (st && !st.clubs[def.id]) st.clubs[def.id] = genSquad(def.id, def.str, 1);
@@ -1989,7 +2019,7 @@ function viewCup(st){
   const stt = cupStatus(st);
   return `<div class="view-in">
     <div class="card">
-      <div class="card-h"><div><div class="eyebrow">كأس مصر · الموسم ${AR(st.season||1)}</div><h3 style="font-size:16px;margin-top:2px">خروج المغلوب</h3></div>
+      <div class="card-h"><div><div class="eyebrow">${esc(regionCupName(st))} · الموسم ${AR(st.season||1)}</div><h3 style="font-size:16px;margin-top:2px">خروج المغلوب</h3></div>
         <span class="pill ${stt.cls}">${esc(stt.text)}</span></div>
       <p style="margin:0;font-size:12.5px;color:var(--txt-2);line-height:1.8">٢٠ نادي، ٥ أدوار. الـ١٢ الكبار بيرتاحوا الدور التمهيدي. التعادل بيتروح لركلات الترجيح مباشرة. بطل الكأس بياخد مكان في البطولة القارية.</p>
     </div>
@@ -2016,7 +2046,9 @@ function ccQualifiers(st){
 function initCC(st){
   const eg = ccQualifiers(st).filter(id=>st.league.includes(id) || id===st.club);
   const clIds = (st.caf && st.caf.teams) ? st.caf.teams : [];
-  const others = AFR_CLUBS.map(c=>c.id).filter(id=>!eg.includes(id) && !clIds.includes(id));
+  const pool = regionDef(st).pool || 'af';
+  (CONT_POOLS[pool] || AFR_CLUBS.map(c=>c.id)).forEach(id=>ensureContClub(id, pool));
+  const others = (CONT_POOLS[pool] || AFR_CLUBS.map(c=>c.id)).filter(id=>!eg.includes(id) && !clIds.includes(id));
   const sh = shuffleSeeded(others, (st.seed||1)*631 + (st.season||1)*37);
   const teams = eg.concat(sh.slice(0, 8-eg.length));
   const ranked = teams.slice().sort((a,b)=> teamStrength(st,b).overall - teamStrength(st,a).overall);
@@ -2034,15 +2066,25 @@ function cafQualifiers(st){
   if (prev && prev.qualCL && prev.qualCL.length) return prev.qualCL.slice(0,3);
   return seedRank(st).slice(0,3);
 }
+function ensureContClub(id, pool){
+  if (DB.clubs.some(c=>c.id===id)) return;
+  const idx = (CONT_POOLS[pool]||[]).indexOf(id);
+  const nm = (CONT_NAMES[pool]||[])[idx] || id;
+  regClub({id:id, name:nm, short:nm, c1:'#334155', c2:'#1e293b', str:77, country:''});
+}
 function initCaf(st){
+  const pool = regionDef(st).pool || 'af';
+  (CONT_POOLS[pool] || AFR_CLUBS.map(c=>c.id)).forEach(id=>ensureContClub(id, pool));
   const eg = cafQualifiers(st).filter(id=>st.league.includes(id) || id===st.club);
-  const others = AFR_CLUBS.map(c=>c.id).filter(id=>!eg.includes(id));
+  const poolIds = (CONT_POOLS[pool] || AFR_CLUBS.map(c=>c.id));
+  const others = poolIds.filter(id=>!eg.includes(id));
   const sh = shuffleSeeded(others, (st.seed||1)*577 + (st.season||1)*29);
   const teams = eg.concat(sh.slice(0, 16-eg.length));
   const ranked = teams.slice().sort((a,b)=> teamStrength(st,b).overall - teamStrength(st,a).overall);
   const ties = [];
   for (let i=0;i<8;i++) ties.push({h:ranked[i], a:ranked[15-i], l1:null, l2:null, aggH:0, aggA:0, played:false, winner:null, pen:null});
-  st.caf = {r:0, rounds:[ties], winner:null, runner:null, teams, done:false, names:CAF_NAMES, dates:CAF_DATES, qualified: eg.includes(st.club), out:false};
+  st.caf = {r:0, rounds:[ties], winner:null, runner:null, teams, done:false, names:CAF_NAMES, dates:CAF_DATES,
+            qualified: eg.includes(st.club), out:false, name: regionContName(st)};
   initCC(st);
   return st.caf;
 }
@@ -2116,7 +2158,7 @@ function viewCaf(st){
     : {t:'لسه في البطولة — ' + CAF_NAMES[Math.min(caf.r,3)], c:''};
   return `<div class="view-in">
     <div class="card">
-      <div class="card-h"><div><div class="eyebrow">دوري أبطال أفريقيا · الموسم ${AR(st.season||1)}</div><h3 style="font-size:16px;margin-top:2px">١٦ فريق · ذهاب وعودة</h3></div>
+      <div class="card-h"><div><div class="eyebrow">${esc(regionContName(st))} · الموسم ${AR(st.season||1)}</div><h3 style="font-size:16px;margin-top:2px">١٦ فريق · ذهاب وعودة</h3></div>
         <span class="pill ${status.c}">${esc(status.t)}</span></div>
       <p style="margin:0;font-size:12.5px;color:var(--txt-2);line-height:1.8">٣ أندية مصرية + ١٣ نادي من أفريقيا. كل دور مباراتين ما عدا النهائي. التأهل من مركزك في الدوري وبطولة الكأس.</p>
     </div>
@@ -2140,6 +2182,28 @@ function viewCaf(st){
 }
 
 /* ================= الدرجة الثانية والموسم ================= */
+function regionD2Ids(st){
+  const r = regionDef(st);
+  if (r.d2list && r.d2list.length){
+    (D2_EXTRA[st.region]||[]).forEach(d=>{ regClub({id:d[0], name:d[1], short:d[2], c1:'#475569', c2:'#1e293b', str:60}); ensureSquad(st, d[0]) });
+    return r.d2list;
+  }
+  return D2_CLUBS.map(c=>c.id);
+}
+function simMini(st, ids){
+  const fx = makeFixtures(ids);
+  const t = {}; ids.forEach(id=>{ t[id] = {id, p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0} });
+  fx.forEach((rd,ri)=>rd.forEach((m,mi)=>{
+    const res = simulateMatch(st, m.home, m.away, (st.seed||1)*7717 + (st.season||1)*313 + ri*29 + mi*13 + 9);
+    const h = t[m.home], a = t[m.away];
+    h.p++; a.p++; h.gf+=res.gh; h.ga+=res.ga; a.gf+=res.ga; a.ga+=res.gh;
+    if (res.gh>res.ga){ h.w++; a.l++; h.pts+=3 } else if (res.gh<res.ga){ a.w++; h.l++; a.pts+=3 } else { h.d++; a.d++; h.pts++; a.pts++ }
+  }));
+  const rows = Object.values(t).map(r=>Object.assign(r,{gd:r.gf-r.ga}));
+  rows.sort((x,y)=> y.pts-x.pts || y.gd-x.gd || y.gf-x.gf);
+  rows.forEach((r,i)=> r.rank = i+1);
+  return rows;
+}
 function simD2(st){
   const ids = D2_CLUBS.map(c=>c.id);
   const fx = makeFixtures(ids);
@@ -2159,7 +2223,7 @@ function buildOffseason(st){
   const rows = tableOf(st);
   const champion = rows[0].id;
   const relegated = rows.slice(-3).map(r=>r.id);
-  const d2 = simD2(st);
+  const d2 = simMini(st, regionD2Ids(st));
   const promoted = d2.slice(0,3).map(r=>r.id);
   const cupW = st.cup && st.cup.winner, cupR = st.cup && st.cup.runner;
   const cafW = st.caf && st.caf.winner;
@@ -2168,6 +2232,11 @@ function buildOffseason(st){
   qualCL = qualCL.slice(0,3);
   const qualCC = [rows[2].id, rows[3].id, cupR].filter((v,i,a)=>v && !qualCL.includes(v) && a.indexOf(v)===i).slice(0,2);
   const me = rows.find(r=>r.id===st.club);
+  if (st.career && Array.isArray(st.career.stages) && st.career.stages.length){
+    const stage = st.career.stages[0];
+    st.career.stageResult = {season: st.season||1, expected: stage.rank, actual: me?me.rank:null,
+      met: !!(me && me.rank <= stage.rank)};
+  }
   st.honours = st.honours || [];
   if (!st.honours.some(h=>h.season === (st.season||1))){
     st.honours.push({season: st.season||1, league: champion, cup: cupW||null,
@@ -2186,7 +2255,7 @@ function startNextSeason(st, takeoverClub){
   if (takeoverClub) st.club = takeoverClub;
   st.season = (st.season||1) + 1;
   Object.keys(st.clubs).forEach(cid=>{ st.clubs[cid].forEach(p=>{ p.age=(p.age||24)+1; p.contract=Math.max(0,(p.contract||1)-1) }) });
-  off.promoted.forEach(id=>{ if (!st.clubs[id]) st.clubs[id] = genSquad(id, (D2_CLUBS.find(d=>d.id===id)||{}).str || 62, st.season) });
+  off.promoted.forEach(id=>{ if (!st.clubs[id]) st.clubs[id] = genSquad(id, (clubMeta(id)||{}).str || 62, st.season, st.region||'eg') });
   st.league = st.league.filter(id=>!off.relegated.includes(id)).concat(off.promoted);
   if (!st.league.includes(st.club)) st.league = st.league.filter(id=>id!==st.league[st.league.length-1]).concat([st.club]);
   st.fixtures = makeFixtures(st.league);
@@ -2208,6 +2277,11 @@ function viewSeason(st){
   const off = st.offseason;
   const rows = tableOf(st);
   const me = rows.find(r=>r.id===st.club);
+  if (st.career && Array.isArray(st.career.stages) && st.career.stages.length){
+    const stage = st.career.stages[0];
+    st.career.stageResult = {season: st.season||1, expected: stage.rank, actual: me?me.rank:null,
+      met: !!(me && me.rank <= stage.rank)};
+  }
   if (!off){
     const left = Math.max(0, st.fixtures.length - st.round);
     return `<div class="view-in">
@@ -2231,6 +2305,9 @@ function viewSeason(st){
   return `<div class="view-in">
     <div class="card" style="background:radial-gradient(700px 240px at 15% -10%,${clubMeta(st.club).c1}22,#0d151d)">
       <div class="card-h"><div><div class="eyebrow">نهاية الموسم ${AR(off.season)}</div><h3 style="font-size:16px;margin-top:2px">${esc(verdict)}</h3></div>${crest(st.club,44)}</div>
+      ${st.career && st.career.stageResult ? `<div class="row" style="grid-template-columns:1fr auto;margin-top:10px;padding:8px 4px;border-radius:10px;background:${st.career.stageResult.met?'rgba(52,211,153,.08)':'rgba(239,68,68,.08)'}">
+        <div class="nm"><b>اتفاق المرحلة الأولى</b><small>اتفقت على المركز ${AR(st.career.stageResult.expected)} أو أحسن — خلصت ${AR(st.career.stageResult.actual||0)}</small></div>
+        <span class="pill ${st.career.stageResult.met?'win':'loss'}">${st.career.stageResult.met?'اتحقق':'متحققش'}</span></div>`:''}
       <div class="grid g3" style="margin-top:10px">
         <div class="kpi"><span>مركزك</span><b>${AR(off.userRank)}</b></div>
         <div class="kpi"><span>بطل الدوري</span><b style="font-size:12px">${esc(cshort(off.champion))}</b></div>
@@ -2322,7 +2399,14 @@ function preSign(st){
   c.board = clamp(board, 28, 82);
   c.morale = pre.tone==='طموح' ? 62 : pre.tone==='هادئ' ? 54 : 58;
   st.budget += pre.bonus || 0;
+  const baseRank = pre.objectiveRank || (c.objective && 10) || 10;
+  c.stages = [
+    {season: 1, rank: baseRank, text: 'الموسم الأول: المركز ' + baseRank + ' أو أحسن'},
+    {season: 2, rank: Math.max(1, baseRank - 2), text: 'الموسم التاني: المركز ' + Math.max(1, baseRank - 2) + ' أو أحسن + دور متقدم في الكأس'}
+  ];
+  c.salary = pre.salary;
   pre.signed = true; pre.step = 3;
+  if (st.onboard && st.onboard.step === 'pre'){ st.onboard.step = 'captain'; st.onboard.capStep = 0; st.onboard.bubbles = []; }
   makeEvents(st); save();
   return c;
 }
@@ -2403,6 +2487,7 @@ function afterRoundPhase2(st){
   if (!st.cc) initCC(st);
   guard = 0;
   while (!st.cc.done && st.cc.r < CC_DATES.length && st.round >= CC_DATES[st.cc.r] && guard++ < 8) playCCRound(st);
+  try { maybeMakeSupers(st) } catch(e){}
   if (st.round >= st.fixtures.length && !st.offseason) buildOffseason(st);
 }
 function ensureSquad(st, id){
@@ -2412,7 +2497,7 @@ function ensureSquad(st, id){
   if (Array.isArray(sq) && sq.length) return sq;
   const meta = clubMeta(id) || {};
   const base = meta.str || (meta.ppg ? 58 + Math.round(meta.ppg*5) : 62);
-  st.clubs[id] = genSquad(id, base, 1);
+  st.clubs[id] = genSquad(id, base, 1, (st.region||'eg'));
   return st.clubs[id];
 }
 function careerRepair(st){
@@ -2448,8 +2533,11 @@ function p2repair(st){
   if (!Array.isArray(st.league) || !st.league.length){
     const ids = [];
     (st.fixtures||[]).forEach(rd=>(rd||[]).forEach(m=>{ if(m&&m.home&&!ids.includes(m.home)) ids.push(m.home); if(m&&m.away&&!ids.includes(m.away)) ids.push(m.away) }));
-    st.league = ids.length ? ids : DB.clubs.filter(c=>!c.foreign && D2_CLUBS.every(d=>d.id!==c.id)).map(c=>c.id);
+    st.league = ids.length ? ids : ((typeof BASE_LEAGUE !== 'undefined' && BASE_LEAGUE.length) ? BASE_LEAGUE.slice() : DB.clubs.map(c=>c.id));
   }
+  const extra = [];
+  (st.fixtures||[]).forEach(rd=>(rd||[]).forEach(mt=>{ if (mt&&mt.home&&!st.league.includes(mt.home)) extra.push(mt.home); if (mt&&mt.away&&!st.league.includes(mt.away)) extra.push(mt.away) }));
+  extra.forEach(id=>{ if (!st.league.includes(id)) st.league.push(id) });
   st.league.forEach(id=>ensureSquad(st, id));
   ensureSquad(st, st.club);
   const needRounds = Math.max(1, (st.league.length - 1) * 2);
@@ -2461,6 +2549,13 @@ function p2repair(st){
   if (!Number.isFinite(+st.round) || +st.round < 0) st.round = 0;
   st.round = Math.min(Math.floor(+st.round), st.fixtures.length);
   const squad = st.clubs[st.club] || [];
+  Object.keys(st.clubs).forEach(cid=>{ (st.clubs[cid]||[]).forEach(pl=>{ if (!pl) return;
+    if (!pl.name || typeof pl.name !== 'string') pl.name = pl.latin || pl.id || 'لاعب';
+    if (!pl.pos) pl.pos = 'CM';
+    if (!Number.isFinite(+pl.rating) || +pl.rating < 20) pl.rating = 60;
+    if (!Number.isFinite(+pl.age) || +pl.age < 14) pl.age = 24;
+    if (!Number.isFinite(+pl.value) || +pl.value < 1) pl.value = 20;
+  }) });
   const xi = Array.isArray(st.lineup.xi) ? st.lineup.xi.filter(id=>squad.some(p=>p.id===id)) : [];
   if (xi.length !== 11) st.lineup.xi = autoXI(st, st.club, st.lineup.formation);
   else st.lineup.xi = xi;
@@ -2473,6 +2568,8 @@ function p2repair(st){
     comp.rounds.forEach(rd=>(rd||[]).forEach(t=>{ if (t.h) ensureSquad(st, t.h); if (t.a) ensureSquad(st, t.a) }));
   });
   st.honours = Array.isArray(st.honours) ? st.honours : [];
+  initSupers(st);
+  if (!st.onboard) st.onboard = {step:'done', capStep:0, form:null};
   return st;
 }
 
@@ -2509,6 +2606,514 @@ function viewHonours(st){
     : `<div class="card"><div class="empty-note">السجل بيفتح بعد أول موسم كامل — كل بطل دوري وكأس وأفريقيا بيتسجل هنا أوتوماتيك.</div></div>`}
   </div>`;
 }
+/* ================= مسارات المسيرة (مناطق) ================= */
+const REGIONS = {
+  eg: {name:'مصر', league:'الدوري المصري الممتاز', cup:'كأس مصر', cupShort:'كأس مصر', cont:'دوري أبطال أفريقيا',
+       contShort:'أفريقيا', clubs:null, pool:null, d2:true},
+  af: {name:'أفريقيا', league:'الدوري التونسي', cup:'كأس تونس', cupShort:'كأس تونس', cont:'دوري أبطال أفريقيا',
+       contShort:'أفريقيا', d2:false, pool:'af',
+       clubs:[['est','الترجي التونسي','الترجي','#e11d2e','#7a0d16'],['css','النادي الصفاقسي','الصفاقسي','#111827','#000000'],
+              ['ess','النجم الساحلي','النجم','#dc2626','#7a1010'],['ca','النادي الإفريقي','الإفريقي','#dc2626','#111827'],
+              ['usmo','الاتحاد المنستيري','المنستيري','#1d4ed8','#0f2d80'],['st','الملعب التونسي','الملعب','#16a34a','#14532d'],
+              ['asm','المستقبل الرياضي بالمرسى','المرسى','#0ea5e9','#075985'],['oba','الأولمبي الباجي','الباجي','#f59e0b','#7c4a03'],
+              ['csh','نادي حمام الأنف','حمام الأنف','#22c55e','#166534'],['usbg','الاتحاد ببنقردان','بنقردان','#eab308','#7a5b03'],
+              ['jsk','الشبيبة القيروانية','القيروان','#ef4444','#7f1d1d'],['js','جندوبة الرياضية','جندوبة','#6366f1','#3730a3'],
+              ['csg','نادي قابس','قابس','#14b8a6','#115e59'],['hsc','الهلال الشابي','الهلال','#a855f7','#6b21a8'],
+              ['csl','الملعب القابسي','القابسي','#f97316','#9a3412'],['cab','النادي البنزرتي','بنزرت','#0f766e','#134e4a']]},
+  eu: {name:'أوروبا', league:'الدوري البلجيكي', cup:'كأس بلجيكا', cupShort:'كأس بلجيكا', cont:'دوري أبطال أوروبا',
+       contShort:'أوروبا', d2:false, pool:'eu',
+       clubs:[['brugge','كلوب بروج','بروج','#0b3ea8','#062566'],['ander','أندرلخت','أندرلخت','#7c3aed','#4c1d95'],
+              ['gent','خينت','خينت','#1d4ed8','#0f2d80'],['genk','خينك','خينك','#0ea5e9','#075985'],
+              ['std','ستاندارد لييج','ستاندارد','#dc2626','#7a1010'],['antw','أنتويرب','أنتويرب','#ef4444','#7f1d1d'],
+              ['cercle','سيركل بروج','سيركل','#16a34a','#14532d'],['char','شارلروا','شارلروا','#111827','#374151'],
+              ['mech','ميتشلين','ميتشلين','#facc15','#a16207'],['west','فيسترلو','فيسترلو','#0f766e','#134e4a'],
+              ['stvv','سينت ترويدن','ترويدن','#f59e0b','#7c4a03'],['oost','أوستنده','أوستنده','#22c55e','#166534'],
+              ['kort','كورتريك','كورتريك','#e11d48','#7f1029'],['eup','إيوبين','إيوبين','#6366f1','#3730a3'],
+              ['beer','بيرشوت','بيرشوت','#0b6ef0','#073a80'],['dend','دندر','دندر','#a855f7','#6b21a8']]},
+  as: {name:'آسيا', league:'دوري روشن السعودي', cup:'كأس الملك', cupShort:'كأس الملك', cont:'دوري أبطال آسيا',
+       contShort:'آسيا', d2:false, pool:'as',
+       clubs:[['hilal','الهلال','الهلال','#1d4ed8','#0f2d80'],['nassr','النصر','النصر','#facc15','#a16207'],
+              ['ittihad','الاتحاد','الاتحاد','#111827','#facc15'],['ahli','الأهلي','الأهلي','#16a34a','#14532d'],
+              ['shabab','الشباب','الشباب','#e11d48','#7f1029'],['ittifaq','الاتفاق','الاتفاق','#0ea5e9','#075985'],
+              ['fateh','الفتح','الفتح','#f97316','#9a3412'],['damak','ضمك','ضمك','#22c55e','#166534'],
+              ['fayha','الفيحاء','الفيحاء','#a855f7','#6b21a8'],['riyadh','الرياض','الرياض','#14b8a6','#115e59'],
+              ['khalij','الخليج','الخليج','#6366f1','#3730a3'],['orouba','العروبة','العروبة','#eab308','#7a5b03'],
+              ['qadsiah','القادسية','القادسية','#dc2626','#7a1010'],['wahda','الوحدة','الوحدة','#0f766e','#134e4a'],
+              ['taee','الطائي','الطائي','#0b6ef0','#073a80'],['hazm','الحزم','الحزم','#ef4444','#7f1d1d']]},
+  sa: {name:'أمريكا الجنوبية', league:'الدوري الأرجنتيني', cup:'كأس الأرجنتين', cupShort:'كأس الأرجنتين', cont:'كوبا ليبرتادوريس',
+       contShort:'ليبرتادوريس', d2:false, pool:'sa',
+       clubs:[['boca','بوكا جونيورز','بوكا','#1d4ed8','#facc15'],['river','ريفر بليت','ريفر','#dc2626','#ffffff'],
+              ['racing','راسينغ','راسينغ','#0ea5e9','#075985'],['indep','إندبندينتي','إندبندينتي','#dc2626','#7a1010'],
+              ['sanlo','سان لورينزو','سان لورينزو','#1d4ed8','#0f2d80'],['velez','فيليز سارسفيلد','فيليز','#ffffff','#111827'],
+              ['estud','إستوديانتس','إستوديانتس','#dc2626','#ffffff'],['gimnasia','جيمناسيا','جيمناسيا','#0b6ef0','#073a80'],
+              ['newells','نيولز أولد بويز','نيولز','#dc2626','#111827'],['central','روزاريو سنترال','سنترال','#1d4ed8','#ffffff'],
+              ['talleres','تاليريس','تاليريس','#111827','#374151'],['lanus','لانوس','لانوس','#7c3aed','#4c1d95'],
+              ['banfield','بانفيلد','بانفيلد','#16a34a','#14532d'],['argj','أرجنتينوس جونيورز','أرجنتينوس','#dc2626','#facc15'],
+              ['huracan','هوراكان','هوراكان','#ffffff','#dc2626'],['colon','كولون','كولون','#dc2626','#111827']]}
+};
+
+/* ---- England & Spain ---- */
+REGIONS.en = {name:'إنجلترا', league:'الدوري الإنجليزي الممتاز', cup:'كأس الاتحاد الإنجليزي', cupShort:'كأس إنجلترا',
+  cup2:'كأس الرابطة', superName:'درع المجتمع', cont:'دوري أبطال أوروبا', contShort:'أوروبا', d2:false, pool:'eu',
+  d2list:['leeds','burnley','sheffield','sunderland','middlesbrough','westbrom','norwich','coventry'],
+  clubs:[['ars','أرسنال','أرسنال','#e11d2e','#ffffff'],['avl','أستون فيلا','فيلا','#7f1d3a','#0ea5e9'],
+    ['bou','بورنموث','بورنموث','#dc2626','#111827'],['bre','برينتفورد','برينتفورد','#e11d2e','#ffffff'],
+    ['bha','برايتون','برايتون','#1d4ed8','#ffffff'],['che','تشيلسي','تشيلسي','#1d4ed8','#0f2d80'],
+    ['cry','كريستال بالاس','بالاس','#1d4ed8','#dc2626'],['eve','إيفرتون','إيفرتون','#1d4ed8','#ffffff'],
+    ['ful','فولهام','فولهام','#ffffff','#111827'],['ips','إبسويتش','إبسويتش','#1d4ed8','#ffffff'],
+    ['lei','ليستر سيتي','ليستر','#1d4ed8','#facc15'],['liv','ليفربول','ليفربول','#dc2626','#7a1010'],
+    ['mci','مانشستر سيتي','سيتي','#6cabdd','#1c2c5b'],['mun','مانشستر يونايتد','يونايتد','#dc2626','#111827'],
+    ['new','نيوكاسل','نيوكاسل','#111827','#ffffff'],['nfo','نوتنغهام فورست','فورست','#dc2626','#ffffff'],
+    ['sou','ساوثهامبتون','ساوثهامبتون','#dc2626','#ffffff'],['tot','توتنهام','توتنهام','#ffffff','#111827'],
+    ['whu','وست هام','وست هام','#7f1d3a','#0ea5e9'],['wol','وولفرهامبتون','وولفرهامبتون','#f59e0b','#111827']]};
+
+REGIONS.es = {name:'إسبانيا', league:'الدوري الإسباني', cup:'كأس الملك', cupShort:'كأس الملك',
+  cup2:null, superName:'كأس السوبر الإسباني', cont:'دوري أبطال أوروبا', contShort:'أوروبا', d2:false, pool:'eu',
+  d2list:['almeria','granada','valladolid','zaragoza','sporting','racing','levante','eibar'],
+  clubs:[['rma','ريال مدريد','ريال','#ffffff','#1d4ed8'],['fcb','برشلونة','برشلونة','#a50044','#004d98'],
+    ['atm','أتلتيكو مدريد','أتلتيكو','#dc2626','#1d4ed8'],['ath','أتلتيك بلباو','بلباو','#dc2626','#ffffff'],
+    ['vil','فياريال','فياريال','#facc15','#1d4ed8'],['rso','ريال سوسيداد','سوسيداد','#1d4ed8','#ffffff'],
+    ['bet','ريال بيتيس','بيتيس','#16a34a','#ffffff'],['sev','إشبيلية','إشبيلية','#dc2626','#ffffff'],
+    ['val','فالنسيا','فالنسيا','#ffffff','#f59e0b'],['gir','خيرونا','خيرونا','#dc2626','#ffffff'],
+    ['cel','سيلتا فيغو','سيلتا','#0ea5e9','#ffffff'],['osa','أوساسونا','أوساسونا','#dc2626','#111827'],
+    ['mll','مايوركا','مايوركا','#dc2626','#111827'],['lpa','لاس بالماس','لاس بالماس','#facc15','#1d4ed8'],
+    ['get','خيتافي','خيتافي','#1d4ed8','#ffffff'],['ray','رايو فاليكانو','رايو','#ffffff','#dc2626'],
+    ['ala','ألافيس','ألافيس','#1d4ed8','#ffffff'],['esp','إسبانيول','إسبانيول','#1d4ed8','#ffffff'],
+    ['leg','ليجانيس','ليجانيس','#1d4ed8','#ffffff'],['vll','بلد الوليد','بلد الوليد','#7c3aed','#ffffff']]};
+
+const D2_EXTRA = {
+  en: [['leeds','ليدز يونايتد','ليدز'],['burnley','بيرنلي','بيرنلي'],['sheffield','شيفيلد يونايتد','شيفيلد'],
+       ['sunderland','سندرلاند','سندرلاند'],['middlesbrough','ميدلسبره','ميدلسبره'],['westbrom','وست بروميتش','وست بروميتش'],
+       ['norwich','نوريتش','نوريتش'],['coventry','كوفنتري','كوفنتري']],
+  es: [['almeria','ألميريا','ألميريا'],['granada','غرناطة','غرناطة'],['valladolid','بلد الوليد','بلد الوليد'],
+       ['zaragoza','ريال سرقسطة','سرقسطة'],['sporting','سبورتنغ خيخون','خيخون'],['racing','راسينغ سانتاندير','سانتاندير'],
+       ['levante','ليفانتي','ليفانتي'],['eibar','إيبار','إيبار']]
+};
+const CONT_POOLS = {
+  af: ['taraji','wydad','raja','sundowns','mazembe','hilal','simba','setif','crbel','petro','safaksi','etoile','pirates','zesco','enymba','yangasc'],
+  eu: ['real','barca','bayern','city','liverpool','psg','inter','dortmund','atletico','juve','ajax','benfica','porto','napoli','leverkusen','arsenal'],
+  as: ['hilal','nassr','ittihad','ulsan','kawasaki','shanghai','persepolis','sadd','ahli','shabab','sepahan','pakhtakor','bangkok','johor','melbourne','kashiwa'],
+  sa: ['flamengo','boca','river','palmeiras','saopaulo','penarol','nacional','mineiro','fluminense','gremio','libertad','colo','ucatolica','ldu','bolivar','cerro']
+};
+const CONT_NAMES = {eu:['ريال مدريد','برشلونة','بايرن ميونخ','مانشستر سيتي','ليفربول','باريس سان جيرمان','إنتر ميلان','دورتموند','أتلتيكو مدريد','يوفنتوس','أياكس','بنفيكا','بورتو','نابولي','ليفركوزن','آرسنال'],
+  as:['الهلال','النصر','الاتحاد','أولسان','كاواساكي','شنجهاي','برسيبوليس','السد','الأهلي','الشباب','سباهان','باختاكور','بانكوك','جوهور','ملبورن','كاشيوا'],
+  sa:['فلامنغو','بوكا جونيورز','ريفر بليت','بالميراس','ساو باولو','بينارول','ناسيونال','أتلتيكو مينيرو','فلومينينسي','غريميو','ليبرتاد','كولو كولو','يونيفرسيداد','ليغا دي كيتو','بوليڤار','سيرو بورتينو']};
+
+/* ================= region wiring ================= */
+function regionDef(st){ return REGIONS[(st && st.region) || 'eg'] || REGIONS.eg }
+function regionClubDefs(region){
+  const r = REGIONS[region] || REGIONS.eg;
+  if (!r.clubs) return null;
+  return r.clubs.map(c=>({id:c[0], name:c[1], short:c[2], c1:c[3], c2:c[4], str:66}));
+}
+function buildRegionState(st, region){
+  const r = REGIONS[region] || REGIONS.eg;
+  st.region = region;
+  if (!r.clubs) return st;             // Egypt keeps the real squads from data.json
+  const defs = regionClubDefs(region);
+  st.clubs = {};
+  defs.forEach(d=>{ regClub(d); st.clubs[d.id] = genSquad(d.id, d.str, 1, region) });
+  st.league = defs.map(d=>d.id);
+  st.fixtures = makeFixtures(st.league);
+  return st;
+}
+function regionCupName(st){ return regionDef(st).cup || 'كأس مصر' }
+function regionContName(st){ return regionDef(st).cont || 'دوري أبطال أفريقيا' }
+function regionContShort(st){ return regionDef(st).contShort || 'أفريقيا' }
+
+/* super cups */
+function initSupers(st){
+  st.supers = Array.isArray(st.supers) ? st.supers : [];
+  return st.supers;
+}
+function maybeMakeSupers(st){
+  initSupers(st);
+  const rows = tableOf(st);
+  const leader = rows.length ? rows[0].id : null;
+  const cupW = st.cup && st.cup.winner;
+  if (cupW && leader && !st.supers.some(s=>s.kind==='domestic' && s.season===(st.season||1))){
+    const h = (st.prevSeason && st.prevSeason.champion) || leader;
+    if (h && h !== cupW){
+      st.supers.push({kind:'domestic', season: st.season||1, h, a: cupW, played:false, winner:null,
+                      name: regionDef(st).superName || 'كأس السوبر', round: st.round});
+    }
+  }
+  if (st.caf && st.caf.done && st.cc && st.cc.done && st.caf.winner && st.cc.winner &&
+      !st.supers.some(s=>s.kind==='caf' && s.season===(st.season||1))){
+    st.supers.push({kind:'caf', season: st.season||1, h: st.caf.winner, a: st.cc.winner, played:false, winner:null,
+                    name: st.region==='eg' ? 'السوبر الأفريقي' : 'السوبر القاري', round: st.round});
+  }
+  st.supers.filter(s=>!s.played).forEach((s,i)=>{
+    const res = simulateMatch(st, s.h, s.a, (st.seed||1)*8123 + (st.season||1)*97 + i*13 + 5);
+    s.gh = res.gh; s.ga = res.ga; s.played = true;
+    if (res.gh === res.ga){
+      s.pen = pens(mulberry32((st.seed||1)*31 + i*7), teamStrength(st,s.h).overall, teamStrength(st,s.a).overall);
+      s.winner = s.pen[0] > s.pen[1] ? s.h : s.a;
+    } else s.winner = res.gh > res.ga ? s.h : s.a;
+  });
+}
+function viewSupers(st){
+  const list = (st.supers||[]).slice().reverse();
+  return `<div class="view-in">
+    <div class="card"><div class="card-h"><div><div class="eyebrow">كؤوس السوبر · الموسم ${AR(st.season||1)}</div>
+      <h3 style="font-size:16px;margin-top:2px">${esc(regionDef(st).superName || 'كأس السوبر')}${st.region==='eg'?' + السوبر الأفريقي':''}</h3></div>${crest(st.club,40)}</div>
+      <p style="margin:0;font-size:12.5px;color:var(--txt-2);line-height:1.8">السوبر المحلي بين بطل الدوري وبطل الكأس، والسوبر القاري بين بطل دوري الأبطال وبطل الكونفدرالية. مباراة واحدة، ولو التعادل بيروح ركلات ترجيح.</p></div>
+    ${list.length ? list.map(s=>`<div class="card"><div class="card-h"><h3 style="font-size:14px">${esc(s.name)}</h3><span class="sub">الموسم ${AR(s.season)}</span></div>
+      <div class="row" style="grid-template-columns:1fr auto 1fr;${(s.h===st.club||s.a===st.club)?'background:rgba(52,211,153,.06)':''}">
+        <div class="nm" style="text-align:start"><b style="${s.winner===s.h?'color:var(--accent)':''}">${esc(cname(s.h))}</b></div>
+        <div style="font-size:12px;color:var(--txt-2);white-space:nowrap">${AR(s.gh)} - ${AR(s.ga)}${s.pen?` · ترجيح ${AR(s.pen[0])}-${AR(s.pen[1])}`:''}</div>
+        <div class="nm" style="text-align:end"><b style="${s.winner===s.a?'color:var(--accent)':''}">${esc(cname(s.a))}</b></div>
+      </div>
+      <div style="margin-top:6px;font-size:11.5px;color:var(--muted)">البطل: ${esc(cname(s.winner))}</div></div>`).join('')
+    : `<div class="card"><div class="empty-note">السوبر بيتحدد بعد ما الكأس والدوري يخلصوا — بيتعمل أوتوماتيك.</div></div>`}
+  </div>`;
+}
+
+/* ================= الدخلة: الابليكيشن + الكابتن ================= */
+const APP_REGIONS = ['eg','en','es','af'];
+function regionLabel(r){ return (REGIONS[r]||{}).name || r }
+function onboardActive(st){ return !!(st && st.onboard && st.onboard.step !== 'done') }
+function initOnboard(st){
+  st.onboard = {step:'apply', capStep:0, form:null};
+  return st.onboard;
+}
+function applyClubs(region){
+  if (region === 'eg') return DB.clubs.filter(c=>!c.foreign && !D2_CLUBS.some(d=>d.id===c.id)).map(c=>({id:c.id, name:c.name, short:c.short, c1:c.c1, c2:c.c2}));
+  return (REGIONS[region].clubs||[]).map(c=>({id:c[0], name:c[1], short:c[2], c1:c[3], c2:c[4]}));
+}
+function viewApply(){
+  const A = UI.apply || (UI.apply = {step:1, region:null, club:null, name:'المدير الفني', exp:'مدرب ناشئين', license:'A', style:'متوازن'});
+  const stepBar = `<div style="display:flex;gap:6px;margin:6px 0 2px">${[1,2,3].map(i=>`<div style="flex:1;height:5px;border-radius:3px;background:${i<=A.step?'var(--accent)':'#1b2632'}"></div>`).join('')}</div>`;
+  if (A.step === 1){
+    return `<div class="picker" style="align-items:stretch">
+      <div style="text-align:center"><div class="eyebrow">Gamers Masr · Zeka</div>
+        <h1 style="margin:6px 0">ابليكيشن المدير الفني</h1>
+        <p style="margin:0;color:var(--txt-2);font-size:12.5px">املا بياناتك، اختار مسارك، وبعدها هتقابل الإدارة على العقد.</p></div>
+      ${stepBar}
+      <div class="card"><div class="card-h"><h3 style="font-size:14px">بياناتك</h3><span class="sub">خطوة ١ من ٣</span></div>
+        <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px">الاسم</label>
+        <input id="applyName" class="inp" value="${esc(A.name)}" style="width:100%;margin-bottom:12px">
+        <div class="grid g2">
+          <div><div class="eyebrow" style="margin-bottom:6px">خبرتك</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">${['لاعب سابق','مدرب مساعد','مدرب ناشئين'].map(x=>`<button class="pill ${A.exp===x?'win':''}" data-act="apply" data-k="exp" data-v="${x}" style="cursor:pointer">${x}</button>`).join('')}</div></div>
+          <div><div class="eyebrow" style="margin-bottom:6px">الرخصة</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">${['PRO','A','B'].map(x=>`<button class="pill ${A.license===x?'win':''}" data-act="apply" data-k="license" data-v="${x}" style="cursor:pointer">${x}</button>`).join('')}</div></div>
+        </div>
+        <div style="margin-top:12px"><div class="eyebrow" style="margin-bottom:6px">أسلوبك</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">${['هجومي','متوازن','دفاعي'].map(x=>`<button class="pill ${A.style===x?'win':''}" data-act="apply" data-k="style" data-v="${x}" style="cursor:pointer">${x}</button>`).join('')}</div></div>
+      </div>
+      <div class="card"><div class="card-h"><h3 style="font-size:14px">مسارك</h3><span class="sub">منين تبدأ</span></div>
+        <div class="grid g2">${APP_REGIONS.map(r=>`<button class="choice-btn ${A.region===r?'on':''}" data-act="apply" data-k="region" data-v="${r}">
+          <b>${esc(regionLabel(r))}</b><span>${esc((REGIONS[r]||{}).league||'')}</span></button>`).join('')}</div>
+      </div>
+      <button class="btn btn-primary" data-act="apply" data-k="next" ${A.region?'':'disabled'}>التالي — اختار النادي</button>
+    </div>`;
+  }
+  if (A.step === 2){
+    const clubs = applyClubs(A.region);
+    return `<div class="picker" style="align-items:stretch">
+      <div style="text-align:center"><h1 style="margin:0 0 4px">اختار النادي</h1>
+        <p style="margin:0;color:var(--txt-2);font-size:12.5px">${esc(regionLabel(A.region))} — ${esc((REGIONS[A.region]||{}).league||'')}</p></div>
+      ${stepBar}
+      <div class="club-grid">${clubs.map(c=>`<button class="club-card ${A.club===c.id?'on':''}" data-act="apply" data-k="club" data-v="${c.id}">
+        <span class="dot" style="background:${c.c1};width:12px;height:12px"></span>
+        <span class="nm"><b>${esc(c.name)}</b><small>${esc(c.short)}</small></span></button>`).join('')}</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost" data-act="apply" data-k="back">رجوع</button>
+        <button class="btn btn-primary" style="flex:1" data-act="apply" data-k="submit" ${A.club?'':'disabled'}>قدّم الطلب</button>
+      </div>
+    </div>`;
+  }
+  const club = applyClubs(A.region).find(c=>c.id===A.club) || {name:A.club};
+  return `<div class="picker" style="align-items:stretch">
+    <div style="text-align:center"><h1 style="margin:0 0 4px">الطلب اتقدّم</h1><p style="margin:0;color:var(--txt-2);font-size:12.5px">الإدارة راجعت ملفك وقبلت المقابلة.</p></div>
+    ${stepBar}
+    <div class="card"><div class="card-h"><h3 style="font-size:14px">ملفك</h3><span class="pill">مقبول للمقابلة</span></div>
+      <div class="grid g2">
+        <div class="kpi"><span>الاسم</span><b style="font-size:12.5px">${esc(A.name)}</b></div>
+        <div class="kpi"><span>المسار</span><b style="font-size:12.5px">${esc(regionLabel(A.region))}</b></div>
+        <div class="kpi"><span>النادي</span><b style="font-size:12.5px">${esc(club.name)}</b></div>
+        <div class="kpi"><span>الخبرة</span><b style="font-size:12.5px">${esc(A.exp)} · ${esc(A.license)}</b></div>
+      </div></div>
+    <button class="btn btn-primary" data-act="apply" data-k="meet">ادخل قابل الإدارة على العقد</button>
+  </div>`;
+}
+function startCareerFromApply(){
+  const A = UI.apply;
+  S = newState(A.club, 4242, A.region);
+  S.onboard = {step:'pre', capStep:0, form:{name:A.name, exp:A.exp, license:A.license, style:A.style, region:A.region}};
+  S.career.coachName = A.name; S.career.style = A.style; S.career.license = A.license;
+  initPreseason(S);
+  save();
+  VIEW = 'preseason'; render();
+}
+function viewCaptain(st){
+  const ob = st.onboard || (st.onboard = {step:'captain', capStep:0});
+  const cap = st.captain || (st.captain = (st.clubs[st.club]||[]).slice().sort((a,b)=>b.rating-a.rating)[0] || {name:'الكابتن'});
+  const capName = cap.name || 'الكابتن';
+  const bubbles = (ob.bubbles||[]).map(b=>`<div class="bubble ${b.who==='أنت'?'you':'them'}"><div class="who">${esc(b.who)}</div>${esc(b.text)}</div>`).join('');
+  if (ob.capStep === 0){
+    return `<div class="view-in">
+      <div class="card"><div class="card-h"><div><div class="eyebrow">أول يوم · غرفة الملابس</div><h3 style="font-size:16px;margin-top:2px">مقابلة الكابتن</h3></div><span class="pill">${esc(capName)}</span></div>
+        <p style="margin:0;font-size:12.5px;color:var(--txt-2);line-height:1.8">الكابتن ${esc(capName)} مستنيك. أول كلمة بتقولها بتحدد شكل العلاقة طول الموسم.</p>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">${bubbles}</div>
+        <div class="grid g3" style="margin-top:12px">
+          <button class="choice-btn" data-act="cap" data-do="meet-احترام"><b>«أنا هنا أتعلم منكم»</b><span>+٤ معنويات، +٢ ثقة</span></button>
+          <button class="choice-btn" data-act="cap" data-do="meet-حسم"><b>«فيه قواعد جديدة من بكرة»</b><span>+٣ ثقة، -٢ معنويات</span></button>
+          <button class="choice-btn" data-act="cap" data-do="meet-قصة"><b>«احكيلي عن النادي»</b><span>+٥ معنويات، +١ جماهير</span></button>
+        </div></div></div>`;
+  }
+  if (ob.capStep >= 1 && ob.capStep <= 3){
+    const lessons = [
+      {t:'محاضرة ١ — الشكل الخططي', b:`${capName} شرح للفريق شكل اللعب اللي اتفقنا عليه، وأكد إن الجناحين لازم يرجعوا في الدفاع.`, eff:'+٢ دفاع في الماتش الجاي', key:'def'},
+      {t:'محاضرة ٢ — الضغط والانتقال', b:`${capName} ورّى الفريق فيديو للضغط العالي، واتفقنا نبدأ الضغط من نص الملعب.`, eff:'+٢ هجوم في الماتش الجاي', key:'atk'},
+      {t:'محاضرة ٣ — الانضباط', b:`${capName} اتكلم عن الالتزام في التمرين والوزن، والفريق كله وافق.`, eff:'+٣ معنويات', key:'morale'}
+    ];
+    const L = lessons[ob.capStep-1];
+    return `<div class="view-in">
+      <div class="card"><div class="card-h"><div><div class="eyebrow">محاضرات الكابتن · ${AR(ob.capStep)} من ٣</div><h3 style="font-size:16px;margin-top:2px">${esc(L.t)}</h3></div>${crest(st.club,40)}</div>
+        <p style="margin:0;font-size:12.5px;color:var(--txt-2);line-height:1.8">${esc(L.b)}</p>
+        <div class="row" style="grid-template-columns:1fr auto;margin-top:10px"><div class="nm"><b>الأثر</b><small>${esc(L.eff)}</small></div><span class="pill win">اتنفذ</span></div>
+        <button class="btn btn-primary" style="margin-top:12px" data-act="cap" data-do="next">${ob.capStep===3?'ابدأ الموسم':'المحاضرة اللي بعدها'}</button></div>
+      <div class="card"><div class="card-h"><h3 style="font-size:14px">كلام الكابتن</h3></div>
+        <div style="display:flex;flex-direction:column;gap:8px">${bubbles}</div></div>
+    </div>`;
+  }
+  return `<div class="view-in"><div class="card"><div class="card-h"><h3>جاهز</h3></div>
+    <button class="btn btn-primary" data-act="cap" data-do="finish">ابدأ الموسم</button></div></div>`;
+}
+
+/* ============ ZEKA LEAGUE · journey layer (WZRD order) ============ */
+const JOURNEY = [
+  {id:'office',      view:'office',       t:'مكتبك',            d:'كل حاجة من هنا'},
+  {id:'day',         view:'day',          t:'يومك',             d:'الإنبوكس وتحليل البورد'},
+  {id:'agent',       view:'agent',        t:'الوكيل',           d:'تجديد أو انتقال بنبرة'},
+  {id:'social',      view:'social',       t:'السوشيال',         d:'X وانستجرام والصفقات'},
+  {id:'scouting',    view:'market',       t:'السكاوتنج',        d:'فلاتر وشورت ليست'},
+  {id:'status',      view:'status',       t:'حالتك في النادي',  d:'دعم البورد والجماهير'},
+  {id:'calendar',    view:'calendar',     t:'التقويم',          d:'اجتماعات ومقابلات'},
+  {id:'board',       view:'boardmeeting', t:'اجتماع البورد',    d:'ميزانية وتصويت'},
+  {id:'team',        view:'teammeeting',  t:'اجتماع الفريق',    d:'مراجعة فيديو وقرار'},
+  {id:'halftime',    view:'halftime',     t:'ما بين الشوطين',   d:'نبرة وهدف'},
+  {id:'prematch',    view:'prematch',     t:'قبل الماتش',       d:'خطة وكلام'},
+  {id:'postmatch',   view:'postmatch',    t:'بعد الماتش',       d:'رد الفعل والتحليل'}
+];
+function initJourney(st){
+  st.journey = st.journey || {round: st.round||0, done:{}, log:[]};
+  if (st.journey.round !== (st.round||0)){ st.journey = {round: st.round||0, done:{}, log: st.journey.log||[]} }
+  return st.journey;
+}
+function journeyMark(st, id){
+  const j = initJourney(st);
+  if (!j.done[id]) j.done[id] = true;
+}
+function journeyProgress(st){
+  const j = initJourney(st);
+  const done = JOURNEY.filter(s=>j.done[s.id]).length;
+  return {done, total: JOURNEY.length, next: (JOURNEY.find(s=>!j.done[s.id])||null)};
+}
+function viewJourney(st){
+  const j = initJourney(st);
+  const p = journeyProgress(st);
+  return `<div class="view-in">
+    <div class="card"><div class="card-h"><div><div class="eyebrow">رحلة الجولة ${AR((st.round||0)+1)}</div>
+      <h3 style="font-size:16px;margin-top:2px">${AR(p.done)} من ${AR(p.total)} خلصت</h3></div>
+      <span class="pill ${p.done===p.total?'win':''}">${p.next?esc(p.next.t):'خلصت'}</span></div>
+      <div style="display:flex;gap:4px;margin-top:8px">${JOURNEY.map(s=>`<div style="flex:1;height:5px;border-radius:3px;background:${j.done[s.id]?'var(--accent)':'#1b2632'}"></div>`).join('')}</div></div>
+    <div class="card"><div class="card-h"><h3 style="font-size:14px">الترتيب</h3><span class="sub">زي ما بيمشي الكارير</span></div>
+      <div class="list">${JOURNEY.map((s,i)=>`<div class="row" style="grid-template-columns:26px 1fr auto">
+        <span class="val">${AR(i+1)}</span>
+        <div class="nm"><b>${esc(s.t)}</b><small>${esc(s.d)}</small></div>
+        ${j.done[s.id]?`<span class="pill win">خلصت</span>`:`<button class="btn btn-ghost btn-sm" data-act="go" data-view="${s.view}">افتح</button>`}
+      </div>`).join('')}</div></div>
+  </div>`;
+}
+
+/* ---------- يومك: إنبوكس البورد والتحليل ---------- */
+function viewDay(st){
+  const rows = tableOf(st), me = rows.find(r=>r.id===st.club) || {rank:0,pts:0};
+  const c = st.career;
+  const msgs = (c.dayMsgs && c.dayMsgs.round === (st.round||0)) ? c.dayMsgs.list : buildDayMsgs(st);
+  return `<div class="view-in">
+    <div class="card"><div class="card-h"><div><div class="eyebrow">يومك</div><h3 style="font-size:16px;margin-top:2px">إنبوكس النهارده</h3></div><span class="pill">${AR(msgs.length)} رسالة</span></div>
+      <p style="margin:0;font-size:12.5px;color:var(--txt-2);line-height:1.8">رسايل البورد وتحليل الأداء بتوصل هنا كل جولة. كل رسالة ليها رد، والرد بيفرق في ثقة المجلس.</p></div>
+    <div class="card"><div class="card-h"><h3 style="font-size:14px">تحليل سريع</h3><span class="sub">الجولة ${AR((st.round||0))}</span></div>
+      <div class="grid g3"><div class="kpi"><span>المركز</span><b>${AR(me.rank)}</b></div>
+        <div class="kpi"><span>النقاط</span><b>${AR(me.pts)}</b></div>
+        <div class="kpi"><span>ثقة المجلس</span><b>${AR(c.board)}</b></div></div></div>
+    ${msgs.map((m,i)=>`<div class="card"><div class="card-h"><div><div class="eyebrow">${esc(m.from)}</div><h3 style="font-size:14px;margin-top:2px">${esc(m.subject)}</h3></div>${m.read?'<span class="pill">اتقرأت</span>':''}</div>
+      <p style="margin:0 0 10px;font-size:12.5px;color:var(--txt-2);line-height:1.8">${esc(m.body)}</p>
+      ${m.read?'':`<div class="grid g3">${m.choices.map((ch,j)=>`<button class="choice-btn" data-act="day" data-i="${i}" data-j="${j}"><b>${esc(ch.label)}</b><span>${esc(ch.note)}</span></button>`).join('')}</div>`}
+    </div>`).join('')}
+    <button class="btn btn-primary" data-act="journey-done" data-id="day">خلصت يومي</button>
+  </div>`;
+}
+function buildDayMsgs(st){
+  const rows = tableOf(st), me = rows.find(r=>r.id===st.club) || {rank:10, pts:0};
+  const list = [
+    {from:'مجلس الإدارة', subject:'تحليل الأداء', body:`المجلس راجع أرقام الجولة. إحنا في المركز ${AR(me.rank)} بـ${AR(me.pts)} نقطة. عايزين نعرف خطة التحسن.`, read:false,
+     choices:[{label:'خطة تدريبية واضحة', note:'+٤ ثقة', eff:{board:4}}, {label:'الفريق محتاج وقت', note:'-٢ ثقة، +٢ معنويات', eff:{board:-2, morale:2}}, {label:'مش هرد', note:'-٣ ثقة', eff:{board:-3}}]},
+    {from:'محلل الأداء', subject:'تقرير الماتش', body:`الاستحواذ والفرص اتحسنوا، بس التحويل لسه ضعيف. عندك ٣ قرارات تقدر تعملها في التمرين.`, read:false,
+     choices:[{label:'تمرين على التسديد', note:'+٢ هجوم', eff:{tactics:{atk:2, def:0, label:'تمرين تسديد'}}}, {label:'تمرين على الضغط', note:'+٢ دفاع', eff:{tactics:{atk:0, def:2, label:'تمرين ضغط'}}}, {label:'راحة للفريق', note:'+٣ معنويات', eff:{morale:3}}]}
+  ];
+  st.career.dayMsgs = {round: st.round||0, list};
+  return list;
+}
+
+/* ---------- السوشيال ---------- */
+function socialState(st){
+  const c = st.career;
+  c.social = c.social || {followers: 12000 + Math.round((st.budget||50)*400), posts: [], offers: 0};
+  return c.social;
+}
+function viewSocial(st){
+  const s = socialState(st);
+  const posts = (s.posts||[]).slice(-4).reverse();
+  return `<div class="view-in">
+    <div class="card"><div class="card-h"><div><div class="eyebrow">السوشيال</div><h3 style="font-size:16px;margin-top:2px">X · انستجرام</h3></div><span class="pill">${AR(s.followers)} متابع</span></div>
+      <p style="margin:0;font-size:12.5px;color:var(--txt-2);line-height:1.8">البوستات بتزوّد الجماهير أو بتضايق المجلس. الصفقات والتصريحات بتوصل للناس قبل الجرنال.</p></div>
+    <div class="card"><div class="card-h"><h3 style="font-size:14px">بوست جديد</h3><span class="sub">اختار نبرتك</span></div>
+      <div class="grid g3">
+        <button class="choice-btn" data-act="social" data-k="hype"><b>حماس للجمهور</b><span>+٥ جماهير، -١ ثقة</span></button>
+        <button class="choice-btn" data-act="social" data-k="calm"><b>رسالة هدوء</b><span>+٢ جماهير، +٢ ثقة</span></button>
+        <button class="choice-btn" data-act="social" data-k="deal"><b>أعلن صفقة</b><span>+٤ جماهير، -٣ ميزانية</span></button>
+      </div></div>
+    <div class="card"><div class="card-h"><h3 style="font-size:14px">آخر البوستات</h3><span class="sub">${AR(posts.length)}</span></div>
+      ${posts.length? `<div class="list">${posts.map(p=>`<div class="row" style="grid-template-columns:1fr auto"><div class="nm"><b>${esc(p.text)}</b><small>${esc(p.when)} · ${AR(p.likes)} لايك</small></div><span class="pill">${esc(p.tag)}</span></div>`).join('')}</div>` : '<div class="empty-note">لسه مفيش بوستات</div>'}
+    </div>
+    <button class="btn btn-primary" data-act="journey-done" data-id="social">خلصت السوشيال</button>
+  </div>`;
+}
+function doSocial(st, kind){
+  const s = socialState(st), c = st.career;
+  const map = {
+    hype: {text:'الجمهور هو اللاعب رقم ١٢ — هنقاتل على كل كورة.', tag:'تحفيز', fans:5, board:-1, likes: 900+Math.round(s.followers*0.04)},
+    calm: {text:'بنبني بهدوء. النتايج هتيجي بالشغل مش بالكلام.', tag:'هدوء', fans:2, board:2, likes: 500+Math.round(s.followers*0.02)},
+    deal: {text:'صفقة جديدة وصلت النادي — أهلاً بيك في العيلة.', tag:'صفقة', fans:4, budget:-3, likes: 1400+Math.round(s.followers*0.06)}
+  };
+  const m = map[kind]; if (!m) return;
+  if (m.fans) c.fans = clamp(c.fans + m.fans, 0, 100);
+  if (m.board) c.board = clamp(c.board + m.board, 0, 100);
+  if (m.budget) st.budget = Math.max(0, st.budget + m.budget);
+  s.followers += Math.round(m.likes * 0.3);
+  s.posts = s.posts || [];
+  s.posts.push({text: m.text, tag: m.tag, likes: m.likes, when: 'الجولة ' + AR((st.round||0)+1)});
+  journeyMark(st, 'social');
+  save();
+}
+
+/* ---------- حالتك في النادي ---------- */
+function viewStatus(st){
+  const rows = tableOf(st), me = rows.find(r=>r.id===st.club) || {rank:0,pts:0};
+  const c = st.career;
+  const fx = (typeof userFixture === 'function') ? userFixture(st) : null;
+  const opp = fx ? (fx.home===st.club?fx.away:fx.home) : null;
+  const bar = (v,cls)=>`<div class="bar ${cls||''}"><i style="width:${clamp(v,3,100)}%"></i></div>`;
+  return `<div class="view-in">
+    <div class="card"><div class="card-h"><div><div class="eyebrow">حالتك في النادي</div><h3 style="font-size:16px;margin-top:2px">${esc(cname(st.club))}</h3></div>${crest(st.club,42)}</div>
+      <div class="bars" style="margin-top:6px">
+        <div class="bar-row"><span class="lab">دعم البورد</span>${bar(c.board,'gold')}<b>${AR(c.board)}</b></div>
+        <div class="bar-row"><span class="lab">الجماهير</span>${bar(c.fans)}<b>${AR(c.fans)}</b></div>
+        <div class="bar-row"><span class="lab">المعنويات</span>${bar(c.morale)}<b>${AR(c.morale)}</b></div>
+      </div></div>
+    <div class="grid g3">
+      <div class="kpi"><span>مركزك</span><b>${AR(me.rank)}</b></div>
+      <div class="kpi"><span>نقطتك</span><b>${AR(me.pts)}</b></div>
+      <div class="kpi"><span>الماتش الجاي</span><b style="font-size:12px">${opp?esc(cshort(opp)):'—'}</b></div>
+    </div>
+    <button class="btn btn-primary" data-act="journey-done" data-id="status">تمام</button>
+  </div>`;
+}
+
+/* ---------- اجتماع البورد ---------- */
+const BOARD_NAMES = ['م. شريف عبدالنور','د. هالة فتحي','أ. كمال الدين','م. طارق شلبي','د. منى الشرقاوي','أ. عمرو الجندي'];
+function boardState(st){
+  const c = st.career;
+  c.boardMeeting = c.boardMeeting || {round: -1, budget: 20, members: null, done:false, result:null, asked:false};
+  if (c.boardMeeting.round !== (st.round||0)){
+    const rng = mulberry32((st.seed||1)*97 + (st.round||0)*13);
+    c.boardMeeting = {round: st.round||0, budget: 20, done:false, result:null, asked:false,
+      members: BOARD_NAMES.map((n,i)=>({name:n, weight: 1+Math.round(rng()*2), stance: (i%3===0?-1:0)}))};
+  }
+  return c.boardMeeting;
+}
+function viewBoardMeeting(st){
+  const b = boardState(st);
+  const yes = b.members.filter(m=>m.stance===1).reduce((a,m)=>a+m.weight,0);
+  const no = b.members.filter(m=>m.stance===-1).reduce((a,m)=>a+m.weight,0);
+  return `<div class="view-in">
+    <div class="card"><div class="card-h"><div><div class="eyebrow">اجتماع البورد</div><h3 style="font-size:16px;margin-top:2px">طلب ميزانية</h3></div><span class="pill ${b.done?(b.result?'win':'loss'):''}">${b.done?(b.result?'موافقة':'رفض'):'مفتوح'}</span></div>
+      <p style="margin:0;font-size:12.5px;color:var(--txt-2);line-height:1.8">حدد الميزانية اللي عايزها، اتكلم بأسلوبك، والأعضاء بيصوتوا واحد واحد.</p>
+      ${b.done?'':`<div style="margin-top:12px">
+        <label style="font-size:11.5px;color:var(--muted)">الميزانية المطلوبة: <b id="budgetLabel">${money(b.budget)}</b></label>
+        <input type="range" min="5" max="80" step="5" value="${b.budget}" id="budgetSlider" style="width:100%;margin-top:6px">
+      </div>`}
+    </div>
+    <div class="card"><div class="card-h"><h3 style="font-size:14px">الأعضاء</h3><span class="sub">موافق ${AR(yes)} · رافض ${AR(no)}</span></div>
+      <div class="list">${b.members.map((m,i)=>`<div class="row" style="grid-template-columns:1fr auto auto">
+        <div class="nm"><b>${esc(m.name)}</b><small>وزنه ${AR(m.weight)}</small></div>
+        <span class="pill ${m.stance===1?'win':m.stance===-1?'loss':''}">${m.stance===1?'موافق':m.stance===-1?'رافض':'محايد'}</span>
+        ${b.done?'':`<button class="btn btn-ghost btn-sm" data-act="boardtalk" data-i="${i}">اتكلم معاه</button>`}
+      </div>`).join('')}</div></div>
+    ${b.done? `<div class="card"><div class="card-h"><h3 style="font-size:14px">النتيجة</h3></div>
+      <div class="row" style="grid-template-columns:1fr auto"><div class="nm"><b>${b.result?'القرار عدّى':'القرار سقط'}</b><small>${b.result? '+'+money(b.budget)+' للميزانية':'-٥ ثقة'}</small></div><span class="pill ${b.result?'win':'loss'}">${b.result?'موافقة':'رفض'}</span></div></div>`
+    : `<button class="btn btn-primary" data-act="boardvote">صوّت دلوقتي</button>`}
+  </div>`;
+}
+
+/* ---------- اجتماع الفريق ---------- */
+function viewTeamMeeting(st){
+  const c = st.career;
+  c.teamMeeting = c.teamMeeting || {round: -1};
+  const done = c.teamMeeting.round === (st.round||0) && c.teamMeeting.choice;
+  return `<div class="view-in">
+    <div class="card"><div class="card-h"><div><div class="eyebrow">اجتماع الفريق</div><h3 style="font-size:16px;margin-top:2px">مراجعة فيديو</h3></div><span class="pill ${done?'win':''}">${done?esc(c.teamMeeting.choice):'مفتوح'}</span></div>
+      <p style="margin:0;font-size:12.5px;color:var(--txt-2);line-height:1.8">الفريق قاعد بيتفرج على لقطات الماتش الأخير. اختار اللي هتركز عليه — القرار بيفرق في الماتش الجاي.</p></div>
+    ${done?'':`<div class="grid g3">
+      <button class="choice-btn" data-act="teammeet" data-k="def"><b>الأخطاء الدفاعية</b><span>+٢ دفاع، -١ معنويات</span></button>
+      <button class="choice-btn" data-act="teammeet" data-k="atk"><b>الفرص الضايعة</b><span>+٢ هجوم</span></button>
+      <button class="choice-btn" data-act="teammeet" data-k="mental"><b>التركيز الذهني</b><span>+٤ معنويات</span></button>
+    </div>`}
+  </div>`;
+}
+
+/* ---------- ما بين الشوطين ---------- */
+function viewHalftime(st){
+  const c = st.career;
+  c.halftime = c.halftime || {round: -1};
+  const done = c.halftime.round === (st.round||0) && c.halftime.tone;
+  return `<div class="view-in">
+    <div class="card"><div class="card-h"><div><div class="eyebrow">ما بين الشوطين</div><h3 style="font-size:16px;margin-top:2px">كلام الغرفة</h3></div><span class="pill ${done?'win':''}">${done?esc(c.halftime.tone):'مفتوح'}</span></div>
+      <p style="margin:0;font-size:12.5px;color:var(--txt-2);line-height:1.8">النبرة اللي هتكلم بيها بتحرك المعنويات، والهدف اللي هتحدده بيغيّر خطة الشوط التاني.</p></div>
+    ${done?'':`<div class="card"><div class="card-h"><h3 style="font-size:14px">النبرة</h3></div>
+      <div class="grid g3">
+        <button class="choice-btn" data-act="half" data-k="هادئ"><b>هدوء وترتيب</b><span>+٣ معنويات</span></button>
+        <button class="choice-btn" data-act="half" data-k="غاضب"><b>زعيق</b><span>+٢ دفاع، -٢ معنويات</span></button>
+        <button class="choice-btn" data-act="half" data-k="محفز"><b>تحفيز هجومي</b><span>+٢ هجوم، +١ معنويات</span></button>
+      </div></div>`}
+  </div>`;
+}
+
+/* ---------- بعد الماتش ---------- */
+function viewPostMatch(st){
+  const res = st.lastRes;
+  const c = st.career;
+  const done = c.postMatch && c.postMatch.round === (st.round||0);
+  if (!res) return `<div class="view-in"><div class="card"><div class="empty-note">لسه مفيش ماتش — العب الجولة الأول.</div></div></div>`;
+  const mine = res.home===st.club ? res.gh : res.ga, theirs = res.home===st.club ? res.ga : res.gh;
+  const verdict = mine>theirs?'فوز':(mine===theirs?'تعادل':'خسارة');
+  return `<div class="view-in">
+    <div class="card"><div class="card-h"><div><div class="eyebrow">بعد الماتش</div><h3 style="font-size:16px;margin-top:2px">${esc(verdict)} ${AR(mine)}-${AR(theirs)}</h3></div>${crest(st.club,42)}</div>
+      <p style="margin:0;font-size:12.5px;color:var(--txt-2)">${esc(cname(res.home))} ضد ${esc(cname(res.away))} · الاستحواذ ${AR(res.poss)}٪</p></div>
+    ${done? `<div class="card"><div class="row" style="grid-template-columns:1fr auto"><div class="nm"><b>رد فعلك</b><small>${esc(c.postMatch.choice)}</small></div><span class="pill win">اتسجل</span></div></div>`
+    : `<div class="card"><div class="card-h"><h3 style="font-size:14px">رد فعلك في المؤتمر</h3></div>
+      <div class="grid g3">
+        <button class="choice-btn" data-act="post" data-k="support"><b>ادعم اللاعيبة</b><span>+٤ معنويات</span></button>
+        <button class="choice-btn" data-act="post" data-k="critical"><b>انتقد الأداء</b><span>+٣ ثقة، -٣ معنويات</span></button>
+        <button class="choice-btn" data-act="post" data-k="fans"><b>كلّم الجماهير</b><span>+٤ جماهير</span></button>
+      </div></div>`}
+  </div>`;
+}
 
 /* ============ ZEKA LEAGUE · app ============ */
 const NAV = [
@@ -2521,15 +3126,34 @@ const NAV = [
   {id:'stats',  label:'الإحصائيات',icon:'<path d="M5 20V10M12 20V4M19 20v-7"/>'},
   {id:'cup',    label:'الكأس',   icon:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/><path d="M12 14v4M9 21h6"/>'},
   {id:'caf',    label:'أفريقيا', icon:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'},
-  {id:'honours',label:'الأبطال', icon:'<path d="M8 4h8v4a4 4 0 0 1-8 0z"/><path d="M12 12v6M9 20h6"/><path d="M5 8h3M16 8h3"/>'}
+  {id:'honours',label:'الأبطال', icon:'<path d="M8 4h8v4a4 4 0 0 1-8 0z"/><path d="M12 12v6M9 20h6"/><path d="M5 8h3M16 8h3"/>'},
+  {id:'supers', label:'السوبر',  icon:'<path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-2.7L7 19l1-6-4-4 5.5-.5z"/>'},
+  {id:'journey',label:'الرحلة', icon:'<path d="M4 6h6v12H4zM14 6h6v12h-6z"/><path d="M10 12h4"/>'}
 ];
 
+let BASE_LEAGUE = [];
 function loadDB(){
   const node = document.getElementById('data');
   DB = JSON.parse(node.textContent);
+  BASE_LEAGUE = DB.clubs.map(c=>c.id);
+}
+function snapshotMeta(){
+  const m = {};
+  if (!S) return m;
+  const ids = new Set([].concat(S.league||[], Object.keys(S.clubs||{})));
+  (S.fixtures||[]).forEach(rd=>(rd||[]).forEach(mt=>{ if (mt&&mt.home) ids.add(mt.home); if (mt&&mt.away) ids.add(mt.away) }));
+  ids.forEach(id=>{
+    const c = DB.clubs.find(x=>x.id===id);
+    m[id] = c ? {name:c.name, short:c.short, c1:c.c1, c2:c.c2, city:c.city||'', country:c.country||null, ppg:c.ppg||2}
+              : {name:String(id), short:String(id), c1:'#475569', c2:'#1e293b', city:'', country:null, ppg:2};
+  });
+  return m;
 }
 function save(){
-  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)) }catch(e){}
+  try{
+    if (S) S.meta = snapshotMeta();
+    localStorage.setItem(SAVE_KEY, JSON.stringify(S));
+  }catch(e){}
 }
 function load(){
   try{
@@ -2546,8 +3170,8 @@ function boot(){
   const q = new URLSearchParams(location.search);
   if (q.get('reset')==='1'){ try{ localStorage.removeItem(SAVE_KEY) }catch(e){} }
   S = load();
-  if (q.get('club')) S = newState(q.get('club'), 4242);
-  if (!S){ renderPicker(); if (q.get('selftest')==='1') runSelfTest(); return }
+  if (q.get('club')){ S = newState(q.get('club'), 4242, q.get('region')||'eg'); S.onboard = {step:'done', capStep:0}; }
+  if (!S){ renderApply(); if (q.get('selftest')==='1') runSelfTest(); return }
   if (typeof p2repair === 'function') p2repair(S);
   if (!S.lineup.xi || !S.lineup.xi.length) S.lineup.xi = autoXI(S, S.club, S.lineup.formation);
   if (S.career && S.career.pre && !S.career.pre.signed) VIEW = 'preseason';
@@ -2555,6 +3179,7 @@ function boot(){
   const simN = parseInt(q.get('sim')||'0', 10);
   if (simN > 0){ for (let i=0;i<simN && S.round<S.fixtures.length;i++){ const rs = playRound(S); S.lastRes = rs.find(r=>r.home===S.club||r.away===S.club)||rs[0]; } save(); }
   render();
+  if (typeof regionDef === 'function' && S && S.region) document.title = (regionDef(S).league || 'الدوري المصري') + ' — لعبة إدارة · Gamers Masr';
   if (q.get('selftest')==='1') runSelfTest();
 }
 
@@ -2565,7 +3190,7 @@ function renderShell(){
     <header class="topbar">
       <div class="brand">
         <div class="brand-mark"><svg viewBox="0 0 40 40" width="34" height="34"><rect width="40" height="40" rx="10" fill="#0e1a23"/><circle cx="20" cy="20" r="11" fill="none" stroke="#34d399" stroke-width="2"/><path d="M20 13l5 4-2 6h-6l-2-6z" fill="#34d399"/></svg></div>
-        <div class="brand-txt"><b>الدوري المصري</b><i>Gamers Masr · Zeka</i></div>
+        <div class="brand-txt"><b>${esc(typeof regionDef==='function' ? (regionDef(S).league || 'الدوري المصري') : 'الدوري المصري')}</b><i>Gamers Masr · Zeka</i></div>
       </div>
       <div class="chips">
         <span class="chip"><i class="dot" style="background:${clubMeta(S.club).c1}"></i><b>${esc(cname(S.club))}</b></span>
@@ -2577,16 +3202,28 @@ function renderShell(){
       </div>
     </header>
     <nav class="rail">
-      ${NAV.map(n=>`<button class="nav-btn ${VIEW===n.id?'on':''}" data-act="go" data-view="${n.id}">
+      ${(S && S.onboard && S.onboard.step !== 'done')
+        ? `<div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 6px;text-align:center">
+             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#5b6b7c" stroke-width="1.6"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+             <span style="font-size:10px;color:#5b6b7c;line-height:1.6">المحتوى مقفول<br>لحد توقيع العقد</span></div>`
+        : `${NAV.map(n=>`<button class="nav-btn ${VIEW===n.id?'on':''}" data-act="go" data-view="${n.id}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${n.icon}</svg>
         <span>${n.label}</span></button>`).join('')}
-      <div class="rail-foot">نسخة تجريبية<br>شرحة أولى</div>
+      <div class="rail-foot">نسخة تجريبية<br>شرحة أولى</div>`}
     </nav>
     <main class="view" id="view"></main>`;
 }
 function render(){
   if (!S){ renderPicker(); return }
   document.body.innerHTML = '<div class="app"></div>';
+  if (S.onboard && S.onboard.step !== 'done'){
+    if (S.onboard.step === 'pre') VIEW = 'preseason';
+    else VIEW = 'captain';
+    renderShell();
+    const v = document.getElementById('view');
+    v.innerHTML = (VIEW==='preseason') ? viewPreseason(S) : viewCaptain(S);
+    return;
+  }
   renderShell();
   const view = document.getElementById('view');
   if (VIEW==='office' || VIEW==='office2') view.innerHTML = viewOffice(S);
@@ -2620,13 +3257,29 @@ function render(){
   else if (VIEW==='season') view.innerHTML = viewSeason(S);
   else if (VIEW==='preseason') view.innerHTML = viewPreseason(S);
   else if (VIEW==='honours') view.innerHTML = viewHonours(S);
+  else if (VIEW==='supers') view.innerHTML = viewSupers(S);
+  else if (VIEW==='captain') view.innerHTML = viewCaptain(S);
+  else if (VIEW==='journey') view.innerHTML = viewJourney(S);
+  else if (VIEW==='day') view.innerHTML = viewDay(S);
+  else if (VIEW==='social') view.innerHTML = viewSocial(S);
+  else if (VIEW==='status') view.innerHTML = viewStatus(S);
+  else if (VIEW==='boardmeeting') view.innerHTML = viewBoardMeeting(S);
+  else if (VIEW==='teammeeting') view.innerHTML = viewTeamMeeting(S);
+  else if (VIEW==='halftime') view.innerHTML = viewHalftime(S);
+  else if (VIEW==='postmatch') view.innerHTML = viewPostMatch(S);
   else if (VIEW==='result' && S.lastRes) view.innerHTML = `<div class="view-in"><div class="card">${matchResultHTML(S, S.lastRes)}</div>${roundResultsHTML(S, S.round)}<div style="display:flex;gap:8px"><button class="btn btn-primary" data-act="go" data-view="table">شوف الجدول</button><button class="btn btn-ghost" data-act="go" data-view="match">الجولة اللي بعدها</button></div></div>`;
   const fs = document.getElementById('formationSel');
   if (fs) fs.onchange = e => { S.lineup.formation = e.target.value; S.lineup.xi = autoXI(S, S.club, S.lineup.formation); save(); render() };
+  const bs = document.getElementById('budgetSlider');
+  if (bs) bs.oninput = e => { const c = S.career; if (c && c.boardMeeting){ c.boardMeeting.budget = +e.target.value; const lab = document.getElementById('budgetLabel'); if (lab) lab.textContent = money(+e.target.value) } };
   const sc = document.getElementById('scoutClub');
   if (sc) sc.onchange = e => { UI.scout = UI.scout||{}; UI.scout.club = e.target.value; render() };
   const ms = document.getElementById('marketSearch');
   if (ms) ms.oninput = e => { UI.marketQ = e.target.value; const v = document.getElementById('view'); v.innerHTML = viewMarket(S); const n = document.getElementById('marketSearch'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); };
+}
+function renderApply(){
+  document.body.innerHTML = '<div id="applyRoot"></div>';
+  document.getElementById('applyRoot').outerHTML = viewApply();
 }
 function renderPicker(){
   document.body.innerHTML = '<div id="pickerRoot"></div>';
@@ -2717,6 +3370,21 @@ document.addEventListener('click', (ev)=>{
     S = newState(t.dataset.id, 4242);
     VIEW = 'preseason'; save(); render(); return;
   }
+  if (act==='apply'){
+    const k = t.dataset.k, v = t.dataset.v;
+    UI.apply = UI.apply || {step:1, region:null, club:null, name:'المدير الفني', exp:'مدرب ناشئين', license:'A', style:'متوازن'};
+    const A = UI.apply;
+    const nm = document.getElementById('applyName'); if (nm) A.name = nm.value || 'المدير الفني';
+    if (k==='region'){ A.region = v; A.club = null }
+    else if (k==='club') A.club = v;
+    else if (k==='exp' || k==='license' || k==='style') A[k] = v;
+    else if (k==='next'){ const n2 = document.getElementById('applyName'); if (n2) A.name = n2.value || 'المدير الفني'; A.step = 2 }
+    else if (k==='back') A.step = 1;
+    else if (k==='submit') A.step = 3;
+    else if (k==='meet'){ startCareerFromApply(); return }
+    if (S) { save(); render() } else renderApply();
+    return;
+  }
   if (!S) return;
   if (act==='noop') return;
   if (act==='setform'){ S.lineup.formation = t.dataset.v; S.lineup.xi = autoXI(S,S.club,S.lineup.formation); save(); render(); return }
@@ -2805,6 +3473,96 @@ document.addEventListener('click', (ev)=>{
     save(); render(); return;
   }
   if (act==='ev'){ resolveEvent(S, t.dataset.id, +t.dataset.i); render(); return }
+  if (act==='journey-done'){ journeyMark(S, t.dataset.id); save(); render(); return }
+  if (act==='day'){
+    const i = +t.dataset.i, j = +t.dataset.j;
+    const m = S.career.dayMsgs && S.career.dayMsgs.list[i];
+    if (!m || m.read) return;
+    const ch = m.choices[j]; const e = ch.eff||{};
+    if (e.board) S.career.board = clamp(S.career.board + e.board, 0, 100);
+    if (e.morale) S.career.morale = clamp(S.career.morale + e.morale, 5, 100);
+    if (e.fans) S.career.fans = clamp(S.career.fans + e.fans, 0, 100);
+    if (e.tactics) S.career.tactics = e.tactics;
+    m.read = true; m.chosen = ch.label;
+    save(); render(); return;
+  }
+  if (act==='social'){ doSocial(S, t.dataset.k); render(); return }
+  if (act==='boardtalk'){
+    const b = S.career.boardMeeting; const m = b && b.members[+t.dataset.i];
+    if (!m || b.done) return;
+    if (m.stance !== 1){ m.stance = 1; S.career.board = clamp(S.career.board - 1, 0, 100) }
+    save(); render(); return;
+  }
+  if (act==='boardvote'){
+    const b = S.career.boardMeeting;
+    if (!b || b.done) return;
+    const yes = b.members.filter(m=>m.stance===1).reduce((a,m)=>a+m.weight,0);
+    const no = b.members.filter(m=>m.stance===-1).reduce((a,m)=>a+m.weight,0);
+    b.done = true; b.result = yes > no;
+    if (b.result){ S.budget += b.budget; S.career.board = clamp(S.career.board + 3, 0, 100) }
+    else S.career.board = clamp(S.career.board - 5, 0, 100);
+    journeyMark(S, 'board'); save(); toast(b.result ? 'الميزانية اتعتمدت' : 'الطلب اترفض'); render(); return;
+  }
+  if (act==='teammeet'){
+    const k = t.dataset.k; const c = S.career;
+    c.teamMeeting = {round: S.round, choice: k==='def'?'الأخطاء الدفاعية':k==='atk'?'الفرص الضايعة':'التركيز الذهني'};
+    if (k==='def'){ c.tactics = {atk:0, def:2, label:'تركيز دفاعي'}; c.morale = clamp(c.morale-1,5,100) }
+    if (k==='atk'){ c.tactics = {atk:2, def:0, label:'تركيز هجومي'} }
+    if (k==='mental'){ c.morale = clamp(c.morale+4,5,100) }
+    journeyMark(S,'team'); save(); render(); return;
+  }
+  if (act==='half'){
+    const k = t.dataset.k; const c = S.career;
+    const map = { 'هادئ': {tone:'هادئ وترتيب', morale:3, tac:{atk:0,def:1,label:'هدوء'}},
+                  'غاضب': {tone:'زعيق', morale:-2, tac:{atk:0,def:2,label:'زعيق'}},
+                  'محفز': {tone:'تحفيز هجومي', morale:1, tac:{atk:2,def:0,label:'هجوم'}} };
+    const m = map[k] || map['هادئ'];
+    c.halftime = {round: S.round, tone: m.tone};
+    c.morale = clamp(c.morale + m.morale, 5, 100);
+    c.tactics = m.tac;
+    journeyMark(S,'halftime'); save(); render(); return;
+  }
+  if (act==='post'){
+    const k = t.dataset.k; const c = S.career;
+    const map = { support:{t:'ادعم اللاعيبة', morale:4, board:0, fans:0},
+                  critical:{t:'انتقد الأداء', morale:-3, board:3, fans:0},
+                  fans:{t:'كلّم الجماهير', morale:0, board:0, fans:4} };
+    const m = map[k] || map.support;
+    c.morale = clamp(c.morale + m.morale, 5, 100);
+    c.board = clamp(c.board + m.board, 0, 100);
+    c.fans = clamp(c.fans + m.fans, 0, 100);
+    c.postMatch = {round: S.round, choice: m.t};
+    journeyMark(S,'postmatch'); save(); render(); return;
+  }
+  if (act==='cap'){
+    const ob = S.onboard; const d = t.dataset.do || '';
+    ob.bubbles = ob.bubbles || [];
+    if (d.startsWith('meet-')){
+      const kind = d.slice(5);
+      const cap = (S.captain && S.captain.name) || 'الكابتن';
+      const lines = {
+        'احترام': ['أنا هنا أتعلم منكم، وأنتم اللي تعرفوا النادي أكتر مني.', '+٤ معنويات، +٢ ثقة', {morale:4, board:2}],
+        'حسم': ['من بكرة فيه قواعد جديدة، واللي مش هيمشي عليها هيقعد بره.', '+٣ ثقة، -٢ معنويات', {board:3, morale:-2}],
+        'قصة': ['احكيلي عن النادي وعن الجمهور، عايز أفهم قبل ما أتكلم.', '+٥ معنويات، +١ جماهير', {morale:5, fans:1}]
+      };
+      const L = lines[kind] || lines['احترام'];
+      ob.bubbles.push({who:'أنت', text:L[0]});
+      ob.bubbles.push({who:cap, text: kind==='حسم' ? 'ماشي يا كابتن، بس الفريق مش بيحب الكلام الكبير.' : 'تمام، إحنا معاك.'});
+      const e = L[2];
+      if (e.morale) S.career.morale = clamp(S.career.morale + e.morale, 5, 100);
+      if (e.board) S.career.board = clamp(S.career.board + e.board, 0, 100);
+      if (e.fans) S.career.fans = clamp(S.career.fans + e.fans, 0, 100);
+      ob.capStep = 1;
+    } else if (d==='next'){
+      const step = ob.capStep;
+      if (step === 1){ S.career.tactics = {atk:0, def:2, label:'شكل الكابتن'}; ob.bubbles.push({who:'الكابتن', text:'الجناحين هيرجعوا في الدفاع، ده اللي اتفقنا عليه.'}) }
+      if (step === 2){ S.career.tactics = {atk:2, def:0, label:'ضغط عالي'}; ob.bubbles.push({who:'الكابتن', text:'الضغط من نص الملعب، الفريق جاهز.'}) }
+      if (step === 3){ S.career.morale = clamp(S.career.morale + 3, 5, 100); ob.bubbles.push({who:'الكابتن', text:'الالتزام أول، والباقي هييجي.'}) }
+      if (step >= 3){ ob.step = 'done'; VIEW = 'office'; toast('الموسم بدأ'); }
+      else ob.capStep = step + 1;
+    } else if (d==='finish'){ ob.step = 'done'; VIEW = 'office' }
+    save(); render(); return;
+  }
   if (act==='pre'){
     const d = t.dataset.do || '';
     const pre = S.career.pre;
@@ -2914,7 +3672,7 @@ function runSelfTest(){
   const R = [];
   const ok = (name, cond, extra) => R.push({name, pass:!!cond, extra:extra||''});
   try{
-    const st = newState('ahly', 12345);
+    const st = newState('ahly', 12345); st.onboard={step:'done',capStep:0};
     ok('rounds=38', st.fixtures.length===38, st.fixtures.length);
     const games = st.fixtures.reduce((a,r)=>a+r.length,0);
     ok('matches=380', games===380, games);
@@ -2942,13 +3700,13 @@ function runSelfTest(){
     ok('table totals', sumP===760 && sumGF===sumGA && sumGF===goals, `p=${sumP} gf=${sumGF} ga=${sumGA} goals=${goals}`);
     const avg = goals/380;
     ok('goals/match sane', avg>1.9 && avg<3.4, avg.toFixed(2));
-    const st2 = newState('ahly', 999);
+    const st2 = newState('ahly', 999); st2.onboard={step:'done',capStep:0};
     ok('strength spread', true, ['ahly','pyramids','zamalek','ceramica','gouna','asyut'].map(c=>c+'='+Math.round(teamStrength(st2,c).overall)).join(' '));
     const ptsOk = rows.every(r=> r.pts === r.w*3 + r.d && r.p === r.w+r.d+r.l);
     ok('points consistent', ptsOk);
     ok('sorted', rows.every((r,i)=> i===0 || rows[i-1].pts>=r.pts));
     // phase 2: cups, continental, season rollover, career start
-    const s3 = newState('ahly', 2026);
+    const s3 = newState('ahly', 2026); s3.onboard={step:'done',capStep:0};
     ok('season 1 start', s3.season===1 && s3.league.length===20 && s3.fixtures.length===38);
     ok('cup drawn', !!s3.cup && s3.cup.rounds.length===1 && s3.cup.rounds[0].length===4);
     ok('caf drawn', !!s3.caf && s3.caf.teams.length===16 && s3.caf.teams.every(id=>s3.clubs[id]));
@@ -2962,26 +3720,60 @@ function runSelfTest(){
     startNextSeason(s3);
     ok('season 2 starts', s3.season===2 && s3.round===0 && s3.league.length===20 && s3.fixtures.length===38);
     ok('squads survive', s3.league.every(id=>s3.clubs[id] && s3.clubs[id].length>=20));
-    const s4 = newState('zamalek', 55);
+    const s4 = newState('zamalek', 55); s4.onboard={step:'done',capStep:0};
     ok('preseason init', !!s4.career.pre && s4.career.pre.salary>0 && s4.career.pre.signed===false);
     preAsk(s4,'salary'); preAsk(s4,'budget'); preTone(s4,'طموح'); preObjective(s4,10,'نخلص في النصف الأول'); preSign(s4);
     ok('preseason signs', s4.career.pre.signed===true && s4.career.salary>0 && s4.career.objective==='نخلص في النصف الأول');
+    ok('contract stages agreed', Array.isArray(s4.career.stages) && s4.career.stages.length===2 && s4.career.stages[0].rank>0);
     ['cup','caf','season','preseason','honours'].forEach(v=>{
       try{ VIEW=v; const html=({cup:viewCup,caf:viewCaf,season:viewSeason,preseason:viewPreseason,honours:viewHonours})[v](s3); ok('render '+v, html.length>200) }
       catch(e){ ok('render '+v, false, e.message) }
     });
+    // onboarding gate + region leagues
+    const s5 = newState('ars', 11, 'en');
+    ok('england league', s5.region==='en' && s5.league.length===20 && s5.fixtures.length===38, s5.league.length);
+    ok('onboarding starts', !!s5.onboard && s5.onboard.step==='apply' && onboardActive(s5));
+    s5.onboard.step='pre';
+    preSign(s5);
+    ok('sign opens captain', s5.onboard.step==='captain');
+    s5.onboard.step='done';
+    ok('gate releases', !onboardActive(s5));
+    for (let i=0;i<6;i++) playRound(s5);
+    ok('england plays', s5.round===6 && !!s5.cup && !!s5.caf && s5.caf.teams.length===16);
+    ok('supers screen', (()=>{ try{ return viewSupers(s5).length>100 }catch(e){ return false } })());
+    const s6 = newState('rma', 12, 'es'); s6.onboard={step:'done',capStep:0};
+    ok('spain league', s6.region==='es' && s6.league.length===20 && s6.league.includes('rma') && s6.fixtures.length===38);
+    ok('apply screen', (()=>{ try{ return viewApply().length>500 }catch(e){ return false } })());
     // legacy save (from a pre-phase-2 build) must load, not crash
     try{
-      const legacySt = {v:1, club:'ahly', round:12, fixtures: makeFixtures(DB.clubs.filter(c=>!c.foreign && !D2_CLUBS.some(d=>d.id===c.id)).map(c=>c.id)),
+      const legacySt = {v:1, club:'ahly', round:12, fixtures: makeFixtures(BASE_LEAGUE.slice()),
         clubs:{}, budget:50, scorers:{}, assists:{}, apps:{}, history:[], seed:7, lineup:{formation:'4-3-3', xi:[]}, career:{morale:50}};
       legacySt.clubs.ahly = DB.clubs.find(c=>c.id==='ahly').squad.map(p=>Object.assign({},p));
       legacySt.clubs.zamalek = DB.clubs.find(c=>c.id==='zamalek').squad.map(p=>Object.assign({},p));
-      p2repair(legacySt);
+      p2repair(legacySt); legacySt.onboard={step:'done',capStep:0};
       ok('legacy repaired', legacySt.league.length===20 && legacySt.lineup.xi.length===11 && !!legacySt.cup && !!legacySt.caf && !!legacySt.career.events);
       let legacyOk = true;
       try{ playRound(legacySt) }catch(e){ legacyOk = false }
       ok('legacy plays', legacyOk && legacySt.round===13);
     }catch(e){ ok('legacy load', false, e.message) }
+    // mod compatibility: names come from the save, unknown items degrade gracefully
+    try{
+      const sm = newState('ahly', 77); sm.onboard={step:'done',capStep:0};
+      sm.meta = Object.assign({}, sm.meta||{});
+      sm.meta['ahly'] = {name:'نادي مود', short:'مود', c1:'#7c3aed', c2:'#4c1d95', city:'', country:null, ppg:2};
+      sm.clubs['modclub'] = [{id:'m1', pos:'GK', rating:60, age:22, value:10, contract:2}];
+      sm.league = sm.league.concat(['modclub']);
+      sm.lineup.formation = '9-9-9';
+      const savedS3 = S; S = sm;
+      p2repair(sm);
+      ok('mod name from save', clubMeta('ahly').name === 'نادي مود');
+      ok('unknown club raw id', clubMeta('zzz-club').name === 'zzz-club');
+      ok('unknown formation fixed', !!FORMATIONS[sm.lineup.formation]);
+      ok('mod club kept', sm.league.includes('modclub') && sm.clubs['modclub'].length > 0);
+      ok('mod team renders', (()=>{ try{ const h = viewTeams(sm); return h.length>200 && h.indexOf('مود')>-1 }catch(e){ return false } })());
+      ok('mod squad renders', (()=>{ try{ return viewSquad(sm).length>200 }catch(e){ return false } })());
+      S = savedS3;
+    }catch(e){ ok('mod compat', false, e.message) }
     // lineup
     ok('xi=11', st.lineup.xi.length===11);
     ok('xi unique', new Set(st.lineup.xi).size===11);
@@ -3009,7 +3801,7 @@ function runSelfTest(){
     });
     // interaction: live match flow
     try{
-      S = newState('ahly', 777); VIEW = 'match'; UI.live = null; render();
+      S = newState('ahly', 777); S.onboard={step:'done',capStep:0}; VIEW = 'match'; UI.live = null; render();
       const pb = document.querySelector('[data-act="play"]');
       ok('play button', !!pb);
       if (pb){
