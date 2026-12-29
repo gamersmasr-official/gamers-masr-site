@@ -473,6 +473,35 @@ main{padding-top:16px}
 .rrel a:before{content:"←";color:var(--gold);margin-inline-end:8px;font-size:12px}
 .rrel a:hover{color:var(--gold)}
 
+/* روابط التحميل جوه صفحة المقال */
+.rlinks{
+  margin-top:20px;
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  background:var(--panel);
+  padding:12px 14px;
+}
+.rlinks b{
+  display:block;
+  font-size:11.5px;
+  letter-spacing:.08em;
+  color:var(--gold);
+  margin-bottom:6px;
+}
+.rlink{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:11px 0;
+  border-top:1px solid var(--line);
+  font-size:13.5px;
+  color:var(--txt);
+}
+.rlink .rln{flex:0 0 auto;font-weight:800;color:#f4f2ec}
+.rlink .rlh{flex:1 1 auto;min-width:0;color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rlink .rla{flex:0 0 auto;color:var(--gold);font-size:13px}
+.rlink:hover .rln,.rlink:hover .rla{color:var(--gold)}
+
 /* ---------------- ١١) بوابة المودات ---------------- */
 .modintro{
   border:1px solid rgba(255,210,63,.28);
