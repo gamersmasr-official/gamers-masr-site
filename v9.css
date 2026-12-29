@@ -560,7 +560,10 @@ body.ny .typo{background-color:#1a1710}
 /* ---------------- ١٥) استجابة الشاشات ---------------- */
 @media (min-width:600px){
   .grid{gap:18px}
-  .hero-in .himg{aspect-ratio:16/8.6}
+  /* ديسكتوب: العنوان فوق الصورة — عنوان فوق الطية وغلاف مجلة */
+  .hero-in{display:flex;flex-direction:column}
+  .hero-in .hbody{order:-1;padding:0 0 16px}
+  .hero-in .himg{aspect-ratio:16/7.2}
 }
 
 @media (min-width:768px){
@@ -570,14 +573,14 @@ body.ny .typo{background-color:#1a1710}
   .tabs button{font-size:13px;padding:12px 15px 11px}
   .sech h2{font-size:21px}
   .cbody h3{font-size:16px}
-  .hero-in .himg{aspect-ratio:16/8}
+  .hero-in .himg{aspect-ratio:16/7}
   .rart h1{font-size:clamp(26px,3vw,40px)}
 }
 
 @media (min-width:1024px){
   main,.foot{max-width:1200px;margin-inline:auto}
   .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-  .hero-in .himg{aspect-ratio:16/7.4}
+  .hero-in .himg{aspect-ratio:16/6.6}
   .sec{margin-top:44px}
   .rail>*{flex:0 0 min(46%,286px)}
 }
@@ -585,7 +588,7 @@ body.ny .typo{background-color:#1a1710}
 @media (min-width:1440px){
   main,.foot{max-width:1240px}
   .grid{gap:22px}
-  .hero-in .himg{aspect-ratio:16/6.9}
+  .hero-in .himg{aspect-ratio:16/6.2}
   .hero-in h1{font-size:44px}
 }
 
