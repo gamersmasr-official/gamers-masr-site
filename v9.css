@@ -1,0 +1,607 @@
+/* ============================================================
+   Gamers Masr — v9 «طبعة المطبعة»
+   طبقة شكل جديدة فوق gm.css / gm-pc.css.
+   هوية سودا/أصفر GM، ورق أسود، حروف كبيرة، كروت مسطحة بحرف واحد،
+   هيدر ماست هيد، تابات خط سفلي، وأغلفة أطول بكتير من النسخة القديمة.
+   مفيش أي تغيير في الأقسام ولا التنقل ولا المحتوى — عرض بس.
+   ============================================================ */
+
+/* ---------------- ١) الألوان والقياسات ---------------- */
+:root{
+  --ink:#08090a;
+  --ink2:#0b0c0e;
+  --panel:#101114;
+  --panel2:#16181c;
+  --line:rgba(255,255,255,.09);
+  --line2:rgba(255,255,255,.22);
+  --txt:#ecebe6;
+  --mut:#a7a59d;
+  --dim:#86847c;
+  --red:#ff5a3c;
+  --red2:#ff8a70;
+  --gold:#ffd23f;
+  --gold2:#ffe98a;
+  --mint:#8fd6a8;
+  --violet:#9c93ff;
+
+  --r:6px;
+  --r-sm:4px;
+  --r-lg:10px;
+  --pad:16px;
+
+  --f-body:"Cairo","Almarai",system-ui,Tahoma,sans-serif;
+  --f-disp:"Almarai","Cairo",system-ui,Tahoma,sans-serif;
+}
+
+/* ---------------- ٢) الأساس ---------------- */
+html{background:var(--ink)}
+body{
+  background-color:var(--ink);
+  background-image:
+    radial-gradient(circle at 1px 1px,rgba(255,255,255,.045) 1px,transparent 0);
+  background-size:26px 26px;
+  background-attachment:fixed;
+  color:var(--txt);
+  font-size:15px;
+  line-height:1.7;
+  letter-spacing:0;
+}
+h1,h2,h3,h4{letter-spacing:-.015em;font-weight:800;color:#f6f4ee}
+::selection{background:var(--gold);color:#0a0a0a}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:2px}
+
+/* ---------------- ٣) الهيدر: ماست هيد ---------------- */
+#chrome{
+  background:rgba(8,9,10,.95);
+  border-bottom:1px solid var(--line);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+}
+.hdr{
+  padding:13px var(--pad) 9px;
+  gap:11px;
+}
+.hdr:after{display:none}                 /* شيل الخط المتحرك القديم */
+
+.logo{
+  width:46px;height:46px;
+  border-radius:11px;
+  border:1px solid rgba(255,210,63,.55);
+  animation:none;
+  box-shadow:4px 4px 0 rgba(255,210,63,.16);
+}
+.brand b{
+  font-size:19px;
+  font-weight:800;
+  letter-spacing:-.01em;
+  color:#fbf9f3;
+}
+.brand b:after{
+  content:"";
+  display:block;
+  width:38px;height:3px;
+  background:var(--gold);
+  margin-top:5px;
+  border-radius:1px;
+}
+.brand small{
+  color:var(--gold);
+  font-size:8px;
+  letter-spacing:.34em;
+  font-weight:700;
+  margin-top:4px;
+}
+.iconbtn{
+  width:40px;height:40px;
+  border-radius:4px;
+  border:1px solid var(--line2);
+  background:transparent;
+}
+.iconbtn:hover{background:var(--gold);border-color:var(--gold);color:#0a0a0a}
+
+/* التابات: خط سفلي بدل الحبوب */
+.tabs{
+  gap:0;
+  padding:0 var(--pad);
+  border-top:1px solid var(--line);
+}
+.tabs button{
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:var(--mut);
+  padding:11px 13px 10px;
+  font-size:12.5px;
+  font-weight:700;
+  letter-spacing:.01em;
+  position:relative;
+  transition:color .18s;
+}
+.tabs button:hover{color:#fbf9f3}
+.tabs button.on{
+  color:#fbf9f3;
+  background:transparent;
+  border-color:transparent;
+  box-shadow:none;
+}
+.tabs button.on:after{
+  content:"";
+  position:absolute;
+  inset-inline:9px;
+  bottom:0;
+  height:3px;
+  background:var(--gold);
+  border-radius:1px 1px 0 0;
+}
+
+/* ---------------- ٤) المحتوى والأقسام ---------------- */
+main{padding-top:16px}
+.sec{margin-top:34px}
+
+.sech{
+  margin-bottom:15px;
+  padding-bottom:9px;
+  border-bottom:1px solid var(--line);
+}
+.sech h2{font-size:19px;letter-spacing:-.02em}
+.sech .line{background:transparent}
+.num{
+  font-family:var(--f-disp);
+  font-size:10.5px;
+  font-weight:800;
+  color:#0a0a0a;
+  background:var(--gold);
+  border:0;
+  border-radius:2px;
+  padding:2px 6px;
+  letter-spacing:.06em;
+}
+.sech .more{
+  color:var(--gold);
+  font-size:11.5px;
+  font-weight:800;
+  letter-spacing:.02em;
+}
+.sech .more:hover{text-decoration:underline;text-underline-offset:4px}
+
+/* شريط عاجل */
+.ticker{
+  border-block:1px solid var(--line);
+  background:#0d0e11;
+}
+.tlabel{
+  background:var(--gold);
+  color:#0a0a0a;
+  font-weight:800;
+  letter-spacing:.08em;
+  padding:6px 12px;
+}
+.trow span{color:#d9d6cd}
+.trow span:before{color:var(--gold)}
+
+/* مفتاح راس السنة */
+.nybar{
+  border:1px solid var(--line);
+  border-radius:4px;
+  background:transparent;
+}
+.nyswitch{
+  border-radius:3px;
+  border:1px solid var(--line2);
+  background:transparent;
+  font-size:11.5px;
+}
+.nyswitch[aria-pressed="true"]{color:#0a0a0a;background:var(--gold);border-color:var(--gold)}
+.nyswitch[aria-pressed="true"] .sw{background:rgba(10,10,10,.35)}
+.nyswitch[aria-pressed="true"] .sw:after{background:#0a0a0a}
+
+/* شرائح الأقسام */
+.chips{gap:6px}
+.chips button{
+  border:1px solid var(--line2);
+  border-radius:3px;
+  background:transparent;
+  color:var(--mut);
+  padding:6px 12px;
+  font-size:12px;
+  font-weight:700;
+}
+.chips button:hover{color:#fbf9f3;border-color:rgba(255,210,63,.6)}
+.chips button.on{
+  background:var(--gold);
+  border-color:var(--gold);
+  color:#0a0a0a;
+  font-weight:800;
+}
+
+/* ---------------- ٥) الهيرو: غلاف مجلة ---------------- */
+.hero-in{
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  overflow:visible;
+}
+.hero-in .himg{
+  aspect-ratio:16/10;
+  border-radius:var(--r-lg);
+  border:1px solid var(--line);
+  filter:saturate(1.04) contrast(1.02);
+}
+.hero-in .hbody{
+  position:static;
+  padding:15px 0 0;
+  background:none;
+}
+
+/* موبايل: العنوان فوق الصورة زي غلاف مجلة عشان يبان من غير تمرير */
+@media (max-width:599px){
+  .hero-in{position:relative;overflow:hidden;border-radius:var(--r-lg);border:1px solid var(--line)}
+  .hero-in .himg{aspect-ratio:16/11;border:0;border-radius:0}
+  .hero-in .hbody{
+    position:absolute;
+    inset-inline:0;bottom:0;
+    padding:76px 14px 14px;
+    background:linear-gradient(to top,rgba(6,6,8,.98) 4%,rgba(6,6,8,.92) 38%,rgba(6,6,8,.45) 72%,rgba(6,6,8,0) 100%);
+  }
+  .hero-in h1{font-size:22px;line-height:1.25;margin-bottom:6px;color:#fff}
+  .hero-in .dek{font-size:12px;line-height:1.65;color:#c9c6bd;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .hero-in .meta{margin-top:6px;font-size:10.5px}
+}
+.kick{
+  display:inline-block;
+  background:var(--gold);
+  color:#0a0a0a;
+  border-radius:2px;
+  padding:3px 9px;
+  font-size:10.5px;
+  font-weight:800;
+  letter-spacing:.07em;
+  margin-bottom:10px;
+}
+.hero-in h1{
+  font-size:clamp(23px,4.6vw,42px);
+  line-height:1.18;
+  letter-spacing:-.025em;
+  margin-bottom:9px;
+  text-shadow:none;
+  color:#fbf9f3;
+}
+.hero-in .dek{
+  color:var(--mut);
+  font-size:13.5px;
+  line-height:1.85;
+  max-width:68ch;
+}
+.meta{
+  color:var(--dim);
+  font-size:11.5px;
+  letter-spacing:.02em;
+  gap:9px;
+}
+.meta i{background:var(--gold);opacity:.55}
+
+/* ---------------- ٦) الكروت ---------------- */
+.grid{gap:16px}
+.card{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  transition:border-color .22s,transform .22s var(--ease),box-shadow .22s;
+}
+.card:hover{
+  border-color:rgba(255,210,63,.5);
+  transform:translateY(-3px);
+  box-shadow:0 20px 40px -32px #000;
+}
+.cov{
+  aspect-ratio:16/9.6;
+  background:var(--panel2);
+}
+.cov:before{display:none}
+.cov img{transition:transform .5s var(--ease);object-position:50% 40%}
+.card:hover .cov img{transform:scale(1.035)}
+.cbody{padding:12px 13px 14px}
+.cbody .kick{font-size:9.5px;padding:2px 7px;margin-bottom:8px;letter-spacing:.06em}
+.cbody h3{
+  font-size:15px;
+  line-height:1.45;
+  font-weight:700;
+  letter-spacing:-.01em;
+  color:#f4f2ec;
+  margin-bottom:5px;
+}
+.cbody .dek{font-size:12.5px;line-height:1.7;color:var(--mut)}
+.typo{
+  aspect-ratio:16/9.6;
+  border-radius:0;
+  background-color:var(--t2,#12141a);
+}
+.typo:after{background:linear-gradient(var(--ga,160deg),rgba(6,6,8,.05) 4%,rgba(6,6,8,.6) 62%,rgba(6,6,8,.94) 100%)}
+.typo .tg{color:rgba(255,255,255,.8);border-color:rgba(255,255,255,.25);border-radius:2px}
+.ep .cov:after{background:rgba(6,6,8,.34);font-size:22px}
+
+/* ---------------- ٧) الشرايط الأفقية ---------------- */
+.rail{gap:14px}
+.rail>*{flex:0 0 min(76%,258px)}
+.mcard,.pcard{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+}
+.mcard .mcov{aspect-ratio:16/9.6}
+.mcard h3{font-size:14px;line-height:1.5}
+.mcard .mtag{
+  color:var(--gold);
+  border:1px solid rgba(255,210,63,.45);
+  background:rgba(255,210,63,.08);
+  border-radius:2px;
+  font-size:9.5px;
+  letter-spacing:.05em;
+}
+.pcard .pico{
+  border-radius:4px;
+  color:var(--gold);
+  background:#15161a;
+  border:1px solid var(--line2);
+}
+.pcard h3{font-size:14px}
+
+/* ---------------- ٨) أزرار وحالات ---------------- */
+.btn{
+  border-radius:4px;
+  background:var(--gold);
+  color:#0a0a0a;
+  font-weight:800;
+  font-size:12.5px;
+  padding:11px 17px;
+  letter-spacing:.01em;
+}
+.btn:hover{transform:translateY(-1px);box-shadow:0 14px 26px -20px rgba(255,210,63,.8)}
+.btn.ghost{background:transparent;border:1px solid var(--line2);color:var(--txt)}
+.btn.ghost:hover{border-color:var(--gold);color:var(--gold)}
+.empty{
+  border:1px dashed var(--line2);
+  border-radius:var(--r);
+  color:var(--mut);
+}
+.searchbox{
+  border-radius:4px;
+  border:1px solid var(--line2);
+  background:transparent;
+}
+.foot{
+  border-top:1px solid var(--line);
+  color:var(--dim);
+}
+.foot b{color:var(--gold);font-size:12px;letter-spacing:.22em}
+.foot .fl a:hover{color:var(--gold)}
+
+/* ---------------- ٩) البار السفلي ---------------- */
+#dock{
+  background:rgba(8,9,10,.96);
+  border-top:1px solid var(--line);
+}
+.dockbtn{
+  border-radius:4px;
+  border:1px solid var(--line2);
+  background:transparent;
+  font-size:12px;
+  font-weight:700;
+}
+.dockbtn:hover{background:rgba(255,210,63,.1);border-color:var(--gold);color:var(--gold)}
+#btnTop{color:var(--gold);border-color:rgba(255,210,63,.45)}
+#toast{
+  background:#15171b;
+  border:1px solid var(--line2);
+  border-radius:4px;
+  font-size:12.5px;
+}
+
+/* ---------------- ١٠) قارئ المقال ---------------- */
+.reader{background:var(--ink)}
+.rbar{
+  background:rgba(8,9,10,.97);
+  border-bottom:1px solid var(--line);
+}
+.rbar .rt{font-size:11.5px;color:var(--dim);letter-spacing:.02em}
+.rbar .rbtn{
+  border-radius:4px;
+  border:1px solid var(--line2);
+  background:transparent;
+}
+.rbar .rbtn:hover{color:#0a0a0a;background:var(--gold);border-color:var(--gold)}
+
+.rart{padding-top:22px;max-width:780px}
+.rart h1{
+  font-size:clamp(23px,3.2vw,38px);
+  line-height:1.2;
+  letter-spacing:-.025em;
+  margin:8px 0 10px;
+  color:#fbf9f3;
+}
+.rart .rcov{
+  border-radius:var(--r);
+  border:1px solid var(--line);
+  aspect-ratio:16/9;
+  margin-bottom:20px;
+}
+.rart .rdek{
+  border:0;
+  border-top:2px solid var(--gold);
+  border-radius:0;
+  background:none;
+  padding:16px 0 0;
+  margin-top:18px;
+  font-size:16px;
+  line-height:1.95;
+  color:#e4e1d8;
+  font-weight:500;
+}
+.rart .rdesc{
+  font-size:15.5px;
+  line-height:2.05;
+  color:#d5d2c9;
+  margin-top:16px;
+}
+.rart .rnote{
+  border:1px solid var(--line2);
+  border-radius:var(--r);
+  color:var(--mut);
+}
+.rshare{gap:8px;margin-top:26px;padding-top:16px;border-top:1px solid var(--line)}
+.rshare button{
+  border-radius:3px;
+  border:1px solid var(--line2);
+  background:transparent;
+  font-size:11.5px;
+  padding:8px 12px;
+  color:var(--mut);
+}
+.rshare button:hover{border-color:var(--gold);color:var(--gold);background:rgba(255,210,63,.06)}
+.rrel{margin-top:30px}
+.rrel a{
+  border:0;
+  border-bottom:1px solid var(--line);
+  border-radius:0;
+  padding:13px 0;
+  margin:0;
+  font-size:13.5px;
+  line-height:1.65;
+  color:#e2dfd6;
+}
+.rrel a:before{content:"←";color:var(--gold);margin-inline-end:8px;font-size:12px}
+.rrel a:hover{color:var(--gold)}
+
+/* ---------------- ١١) بوابة المودات ---------------- */
+.modintro{
+  border:1px solid rgba(255,210,63,.28);
+  border-radius:var(--r);
+  background:rgba(255,210,63,.05);
+  padding:15px 16px;
+}
+.modintro b{font-size:15px;color:var(--gold);letter-spacing:-.01em}
+.modintro span{color:var(--mut);font-size:12.5px}
+.modgames,.modvers{gap:9px}
+.modgame,.modver{
+  border-radius:var(--r);
+  border:1px solid var(--line);
+  background:var(--panel);
+  padding:15px 16px;
+  transition:border-color .2s,background .2s;
+}
+.modgame:hover,.modver:hover{border-color:rgba(255,210,63,.55);background:#14151a}
+.mgname{font-size:15.5px;font-weight:800;letter-spacing:-.01em}
+.mgcount{font-size:11px;color:var(--dim);letter-spacing:.04em}
+.mgchev{color:var(--gold)}
+.modgate{border-radius:var(--r);border:1px dashed rgba(255,210,63,.4);background:rgba(255,210,63,.04)}
+.mgtxt b{color:var(--gold)}
+
+/* ---------------- ١٢) حسابي + إحصاءات ---------------- */
+.mehead{
+  border-radius:var(--r);
+  border:1px solid var(--line);
+  background:var(--panel);
+}
+.mehead .av{
+  border-radius:4px;
+  color:#0a0a0a;
+  background:var(--gold);
+  border:0;
+}
+.stat{border-radius:var(--r);border:1px solid var(--line);background:var(--panel)}
+.stat b{color:var(--gold)}
+.rowlink{border-radius:var(--r);border:1px solid var(--line);background:var(--panel)}
+.rowlink:hover{border-color:var(--gold);color:var(--gold)}
+
+/* ---------------- ١٣) أدوات pc.html + كارت الأداة ---------------- */
+.pchero{
+  border-radius:var(--r);
+  border:1px solid var(--line);
+  background:var(--panel);
+}
+.pckick{color:var(--gold);letter-spacing:.16em}
+.pcf{border-radius:var(--r);border:1px solid var(--line);background:var(--panel)}
+.pcpick,.pcshbar input,.pcshx{border-radius:4px;border:1px solid var(--line2);background:#0c0d10}
+.pcrb{border-radius:3px;border:1px solid var(--line2);background:transparent}
+.pcrb.on{background:var(--gold);color:#0a0a0a;border-color:var(--gold)}
+.pccard{border-radius:var(--r);border:1px solid var(--line);background:var(--panel)}
+.pctcard{
+  border-radius:var(--r);
+  border:1px solid rgba(255,210,63,.3);
+  background:var(--panel);
+}
+.pcti{border-radius:4px;background:rgba(255,210,63,.1);border:1px solid rgba(255,210,63,.35)}
+.pctg{color:var(--gold)}
+.pcnfb{border-radius:3px;background:var(--gold);color:#0a0a0a}
+
+/* ---------------- ١٤) كارت اللمة + مود راس السنة ---------------- */
+.elmaCard{
+  border-radius:var(--r);
+  border:1px solid var(--line);
+  background:var(--panel);
+  animation:none;
+}
+.elmaCard::before,.elmaCard::after{display:none}
+.elmaInner{animation:none}
+.elmaKick{color:var(--gold);letter-spacing:.1em;font-size:11px}
+.elmaName{letter-spacing:-.01em}
+.elmaSub{color:var(--mut)}
+body.ny{
+  background-color:var(--ink);
+  background-image:radial-gradient(circle at 1px 1px,rgba(255,210,63,.06) 1px,transparent 0);
+  background-size:26px 26px;
+}
+body.ny #chrome{border-bottom-color:rgba(255,210,63,.4)}
+body.ny .nyband{border-radius:var(--r);border:1px solid rgba(255,210,63,.3);background:var(--panel)}
+body.ny .nyband .nyh{background:none;-webkit-text-fill-color:var(--gold);color:var(--gold)}
+body.ny .typo{background-color:#1a1710}
+
+/* ---------------- ١٥) استجابة الشاشات ---------------- */
+@media (min-width:600px){
+  .grid{gap:18px}
+  /* ديسكتوب: العنوان فوق الصورة — عنوان فوق الطية وغلاف مجلة */
+  .hero-in{display:flex;flex-direction:column}
+  .hero-in .hbody{order:-1;padding:0 0 16px}
+  .hero-in .himg{aspect-ratio:16/7.2}
+}
+
+@media (min-width:768px){
+  body{font-size:15.5px}
+  .brand b{font-size:21px}
+  .logo{width:50px;height:50px}
+  .tabs button{font-size:13px;padding:12px 15px 11px}
+  .sech h2{font-size:21px}
+  .cbody h3{font-size:16px}
+  .hero-in .himg{aspect-ratio:16/7}
+  .rart h1{font-size:clamp(26px,3vw,40px)}
+}
+
+@media (min-width:1024px){
+  main,.foot{max-width:1200px;margin-inline:auto}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+  .hero-in .himg{aspect-ratio:16/6.6}
+  .sec{margin-top:44px}
+  .rail>*{flex:0 0 min(46%,286px)}
+}
+
+@media (min-width:1440px){
+  main,.foot{max-width:1240px}
+  .grid{gap:22px}
+  .hero-in .himg{aspect-ratio:16/6.2}
+  .hero-in h1{font-size:44px}
+}
+
+@media (max-width:430px){
+  .tabs{padding-inline:8px}
+  .tabs button{padding:10px 6px 9px;font-size:11.3px;letter-spacing:-.15px}
+  .tabs button.on:after{inset-inline:4px;height:2.5px}
+  .hdr{padding:11px var(--pad) 8px}
+  .logo{width:44px;height:44px}
+  .brand b{font-size:18px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .logo{animation:none}
+}
