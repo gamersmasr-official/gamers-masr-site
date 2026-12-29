@@ -73,6 +73,62 @@
       return !/^\s*#/.test(l) && !/^\s*(🔗|https?:)/i.test(l);
     }).join(" ").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
   }
+  /* المقتطف: بنشيل اللينكات وسطور عناوين التحميل، وبنسيب الكلام زي ما هو.
+     النص الأصلي في الداتا ما بيتغيرش — التنقية في العرض بس. */
+  var EX_LABEL = /^(?:روابط تحميل إضافية|رابط التحميل|روابط التحميل|التحميل|خيار\s*[0-9٠-٩]+|[0-9٠-٩]+\))\s*:?$/;
+  function cleanExcerpt(t) {
+    var out = String(t || "").split(/\n+/).map(function (l) {
+      var s = l.replace(/https?:\/\/\S+/gi, " ").replace(/\s+/g, " ").trim();
+      if (!s) return "";
+      if (EX_LABEL.test(s)) return "";
+      return s;
+    }).filter(Boolean).join(" ")
+      .replace(/\s+(?:روابط تحميل إضافية|رابط التحميل|روابط التحميل|التحميل)\s*:?\s*$/,"")
+      .replace(/\s+/g, " ").trim();
+    return out;
+  }
+  function firstYtIn(t) {
+    var m = String(t || "").match(/https?:\/\/(?:www\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/))[A-Za-z0-9_-]{6,}/i);
+    return m ? m[0] : "";
+  }
+  /* سطر «شاهد على يوتيوب: <لينك>» بيتحوّل لزرار تحت، مش نص خام في المتن */
+  function stripWatchLines(t) {
+    return String(t || "").split(/\n+/).filter(function (l) {
+      if (!/https?:\/\/(?:www\.)?(?:youtu\.be|youtube\.com)\//i.test(l)) return true;
+      var words = l.replace(/https?:\/\/\S+/g, " ").split(/\s+/).filter(Boolean).length;
+      return words > 6;
+    }).join("\n").trim();
+  }
+  /* متن المقال: السطور اللي كلها لينكات (أو عنوان تحميل + لينك) بتتحول لقايمة لينكات.
+     أي سطر فيه كلام + لينك بيفضل زي ما هو (اللينك جوّاه بيفضل قابل للضغط). */
+  var BODY_LABEL = /^(?:روابط تحميل إضافية|رابط التحميل|روابط التحميل|التحميل|خيار\s*[0-9\u0660-\u0669]+|[0-9\u0660-\u0669]+\s*\)?)\s*:?$/;
+  function splitBodyLinks(t) {
+    var keep = [], links = [], seen = {};
+    String(t || "").split(/\n+/).forEach(function (l) {
+      var urls = l.match(/https?:\/\/[^\s<>"'()\]]+/g) || [];
+      var rest = l.replace(/https?:\/\/[^\s<>"'()\]]+/g, " ").replace(/\s+/g, " ").trim();
+      if (urls.length && (!rest || BODY_LABEL.test(rest))) {
+        urls.forEach(function (u) {
+          u = u.replace(/[.,،;:]+$/, "");
+          if (seen[u]) return;
+          seen[u] = 1; links.push(u);
+        });
+        return;
+      }
+      keep.push(l);
+    });
+    return { text: keep.join("\n").trim(), links: links };
+  }
+  function hostOf(u) { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ""); } catch (e) { return ""; } }
+  function linksBlock(us) {
+    return '<div class="rlinks"><b>روابط التحميل (' + ar(us.length) + ')</b>' +
+      us.map(function (u, i) {
+        return '<a class="rlink" href="' + E(u) + '" target="_blank" rel="noopener">' +
+          '<span class="rln">' + (us.length > 1 ? "تحميل " + ar(i + 1) : "تحميل") + '</span>' +
+          '<span class="rlh">' + E(hostOf(u) || u) + '</span>' +
+          '<span class="rla" aria-hidden="true">↗</span></a>';
+      }).join("") + '</div>';
+  }
   var MOD_LINK_BLOCK = /(^|\.)(gamersmasrofficial\.blogspot\.com|youtube\.com|youtu\.be|instagram\.com|t\.me|telegram\.me|facebook\.com|fb\.com|discord\.gg|discord\.com|twitter\.com|x\.com)$/i;
   function modExtraLinks(desc, main) {
     var out = [], seen = {}, mm;
@@ -299,7 +355,7 @@
   }
 
   function cardHTML(p) {
-    var d = excerptOf(p), hasPhoto = !!covOf(p);
+    var d = cleanExcerpt(excerptOf(p)), hasPhoto = !!covOf(p);
     return '<article class="card">' +
       (isOwner() ? '<button class="kebab" data-kebab="p:' + E(p.id) + '" aria-label="خيارات">⋯</button>' : '') +
       '<a class="cardlink" href="#/p/' + encodeURIComponent(p.id) + '">' +
@@ -399,7 +455,7 @@
     var lead = heroPick(ps);
     if (!lead) return "";
     var src = S.photos[lead.id] || "";
-    var d = excerptOf(lead);
+    var d = cleanExcerpt(excerptOf(lead));
     return '<section class="b"><div class="hero-in">' +
       (src
         ? '<img class="himg" src="' + E(src) + '" alt="' + E(lead.title) + '" fetchpriority="high" decoding="async">'
@@ -1284,8 +1340,12 @@
     var body = String(p.body || "").trim();
     /* الديك لازم يبقى ملخص حقيقي من data/excerpts.json — لو مفيش، excerptOf بيرجّع نص البوست نفسه
        وكان بيظهر مرتين (ديك + متن). بنشيله في الحالة دي. (٢٣ ديسمبر) */
-    var d = (S.ex && S.ex[p.id]) ? String(S.ex[p.id]).trim() : "";
+    var d = cleanExcerpt((S.ex && S.ex[p.id]) ? String(S.ex[p.id]).trim() : "");
     if (d && body && (d === body || body.indexOf(d) === 0)) d = "";
+    var ytLink = p.yt || firstYtIn(body);
+    var sp = splitBodyLinks(body);
+    var bodyShown = stripWatchLines(sp.text);
+    var bodyLinks = sp.links.filter(function (u) { return u !== ytLink; });
     var saved = S.saved.indexOf(p.id) >= 0;
     var rel = allPosts().filter(function (x) { return x.id !== p.id && catOf(x) === catOf(p); }).slice(0, 4);
     var url = location.origin + location.pathname + "#/p/" + p.id;
@@ -1294,11 +1354,12 @@
       '<div class="meta"><span>' + E(fdate(p.createdAt)) + '</span><i></i><span>' + ar(rtime(p.title + " " + d)) + ' دقايق قراءة</span></div>' +
       (src ? '<img class="rcov" src="' + E(src) + '" alt="' + E(p.title) + '" style="margin-top:14px" loading="lazy" decoding="async">' : '') +
       (d ? '<div class="rdek">' + E(d) + '</div>' : '') +
-      (body && !isBlogStub(body) ? '<div class="rdesc">' + linkifyText(body) + '</div>' : '') +
+      (bodyShown && !isBlogStub(bodyShown) ? '<div class="rdesc">' + linkifyText(bodyShown) + '</div>' : '') +
       (body && isBlogStub(body) ? '<div class="rnote">المقال كامل على مدونة جيمرز مصر. اضغط الزرار تحت تكمّل القراءة هناك.</div>' : '') +
+      (bodyLinks.length && !isBlogStub(body) ? linksBlock(bodyLinks) : '') +
       '<div class="btnrow" style="margin-top:16px">' +
       (body && isBlogStub(body) ? '<a class="btn" href="' + E(body) + '" target="_blank" rel="noopener">اقرأ المقال كامل ↗</a>' : '') +
-      (p.yt ? '<a class="btn ghost" href="' + E(p.yt) + '" target="_blank" rel="noopener">شاهد الحلقة على يوتيوب ↗</a>' : '') +
+      (ytLink ? '<a class="btn ghost" href="' + E(ytLink) + '" target="_blank" rel="noopener">شاهد الحلقة على يوتيوب ↗</a>' : '') +
       '<button class="btn ghost" data-save="' + E(p.id) + '">' + (saved ? "♥ متحفظ" : "♡ حفظ") + '</button>' +
       '</div>' +
       '<div class="rshare">' +
