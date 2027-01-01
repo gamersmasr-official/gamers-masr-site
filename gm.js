@@ -51,6 +51,16 @@
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
   var ARD = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+  function ic(n, sz) {
+    var z = sz || 18, a = 'viewBox="0 0 24 24" width="' + z + '" height="' + z + '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+    var P = {
+      plus: '<path d="M12 5v14M5 12h14"/>',
+      heart: '<path d="M12 20s-7-4.3-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.7-7 9-7 9Z"/>',
+      monitor: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/>',
+      play: '<path d="M9 6.5v11l9-5.5Z"/>'
+    };
+    return '<svg ' + a + '>' + (P[n] || '') + '</svg>';
+  }
   function ar(n) { return String(n).replace(/\d/g, function (d) { return ARD[+d]; }); }
   var MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
   function fdate(ts) {
@@ -273,7 +283,7 @@
     S.loading = Promise.all([
       grab("data/posts.json"), grab("data/covers.json"), grab("data/posts_thumb.json"),
       grab("data/excerpts.json"), grab("data/review.json"), grab("data/photos.json"),
-      grab("data/mods.json"), grab("data/catalog.json"), grab("data/theme.json"), grab("data/photos2.json"), grab("data/games.json")
+      grab("data/mods.json"), grab("data/catalog.json"), grab("data/theme.json"), grab("data/photos2.json"), grab("data/games.json"), grab("data/game-info.json")
     ]).then(function (r) {
       var rev = (r[4] && Array.isArray(r[4].posts)) ? r[4].posts : null;
       var ok = {}; if (rev) rev.forEach(function (id) { ok[id] = 1; });
@@ -298,6 +308,7 @@
       S.thumbs = (r[2] && typeof r[2] === "object") ? r[2] : {};
       S.ex = (r[3] && typeof r[3] === "object") ? r[3] : {};
       S.photos = (r[5] && typeof r[5] === "object") ? r[5] : {};
+      S.ginfo = (r[11] && typeof r[11] === "object") ? r[11] : {};
       S.theme = (r[8] && typeof r[8] === "object") ? r[8] : {};
       S.photos2 = (r[9] && typeof r[9] === "object") ? r[9] : {};
       S.games = (r[10] && typeof r[10] === "object") ? r[10] : {};
@@ -376,6 +387,33 @@
       '<div class="cov">' + (src ? '<img src="' + E(src) + '" alt="' + E(p.title) + '" loading="lazy" decoding="async">' : '') + '</div>' +
       '<div class="cbody"><span class="kick">حلقة</span><h3>' + E(p.title) + '</h3>' +
       '<div class="meta"><span>' + E(fdate(p.createdAt)) + '</span></div></div></a></article>';
+  }
+
+  function sqCard(p) {
+    var src = covOf(p);
+    return '<a class="sq" href="#/p/' + encodeURIComponent(p.id) + '">' +
+      '<span class="sqim">' + (src
+        ? '<img class="sbg" src="' + E(src) + '" alt="" aria-hidden="true" loading="lazy" decoding="async"><img class="sfg" src="' + E(src) + '" alt="' + E(p.title) + '" loading="lazy" decoding="async">'
+        : '<span class="sqtypo">' + E(catOf(p)) + '</span>') + '</span>' +
+      '<span class="sqt">' + E(p.title) + '</span></a>';
+  }
+  function sqEp(p) {
+    var id = ytId(p.yt);
+    var src = id ? ("https://i.ytimg.com/vi/" + id + "/hqdefault.jpg") : covOf(p);
+    return '<a class="sq" href="#/p/' + encodeURIComponent(p.id) + '">' +
+      '<span class="sqim">' + (src
+        ? '<img class="sbg" src="' + E(src) + '" alt="" aria-hidden="true" loading="lazy" decoding="async"><img class="sfg" src="' + E(src) + '" alt="' + E(p.title) + '" loading="lazy" decoding="async">'
+        : '<span class="sqtypo">حلقة</span>') + '<span class="sqpl">▶</span></span>' +
+      '<span class="sqt">' + E(p.title) + '</span></a>';
+  }
+  function sqProg(g) {
+    var nm = g.name || g.title || "";
+    var _lbl = g.nameAr || nm;
+    return '<a class="sq" href="#/prog/' + encodeURIComponent(nm) + '">' +
+      '<span class="sqim">' + (g.cover
+        ? '<img class="sbg" src="' + E(g.cover) + '" alt="" aria-hidden="true" loading="lazy" decoding="async"><img class="sfg" src="' + E(g.cover) + '" alt="" loading="lazy" decoding="async">'
+        : '<span class="sqtypo">' + E(_lbl.slice(0, 2)) + '</span>') + '</span>' +
+      '<span class="sqt">' + E(_lbl) + '</span></a>';
   }
 
   function modCard(m) {
@@ -465,6 +503,8 @@
       '<h1>' + E(lead.title) + '</h1>' +
       (d ? '<p class="dek">' + E(dek(d, 170)) + '</p>' : '') +
       '<div class="meta"><span>' + E(fdate(lead.createdAt)) + '</span><i></i><span>' + ar(rtime(lead.title + " " + d)) + ' دقايق قراءة</span></div>' +
+      '<div class="heroacts"><button class="btn heroadd" type="button" data-save="' + E(lead.id) + '">' +
+      (S.saved.indexOf(lead.id) >= 0 ? ic("heart", 18) + '<span>في قائمتي</span>' : ic("plus", 18) + '<span>أضف لقائمتي</span>') + '</button></div>' +
       '</div>' +
       '<a class="cardlink" href="#/p/' + encodeURIComponent(lead.id) + '" aria-label="' + E(lead.title) + '" style="position:absolute;inset:0"></a>' +
       '</div></section>';
@@ -561,7 +601,7 @@
   function latestGridHTML() {
     var ps = gridPosts(), n = S.shown.home;
     if (!ps.length) return '<div class="empty">مفيش مقالات في القسم ده دلوقتي.</div>';
-    return '<div class="grid" id="latestGrid">' + ps.slice(0, n).map(cardHTML).join("") +
+    return '<div class="sqgrid" id="latestGrid">' + ps.slice(0, n).map(sqCard).join("") +
       moreBtn("home", ps.length - n) + '</div>';
   }
   function latestHTML() {
@@ -577,14 +617,14 @@
     if (gs.length < 4) return "";
     return '<section class="sec" id="games"><div class="b"><header class="sech"><span class="num">٠٢</span><h2>أحدث الألعاب</h2><span class="line"></span>' +
       '<button class="more" data-cat="ألعاب">كل الألعاب ‹</button></header></div>' +
-      '<div class="rail" data-xscroll>' + gs.slice(0, 10).map(cardHTML).join("") + '</div></section>';
+      '<div class="sqrail" data-xscroll>' + gs.slice(0, 10).map(sqCard).join("") + '</div></section>';
   }
 
   function episodesHTML() {
     var eps = allPosts().filter(function (p) { return p.yt && ytId(p.yt); }).slice(0, 8);
     if (!eps.length) return "";
     return '<section class="sec" id="eps"><div class="b"><header class="sech"><span class="num">٠٣</span><h2>حلقات يوتيوب</h2><span class="line"></span></header></div>' +
-      '<div class="rail" data-xscroll>' + eps.map(epCard).join("") + '</div></section>';
+      '<div class="sqrail" data-xscroll>' + eps.map(sqEp).join("") + '</div></section>';
   }
 
   function modsRailHTML() {
@@ -600,7 +640,7 @@
     if (!gs.length) return "";
     return '<section class="sec"><div class="b"><header class="sech"><span class="num">٠٥</span><h2>برامج وأدوات</h2><span class="line"></span>' +
       '<button class="more" data-go="#/progs">كل البرامج ‹</button></header>' +
-      '<div class="grid" id="homeProgGrid">' + gs.map(progCard).join("") + '</div></div></section>';
+      '<div class="sqgrid" id="homeProgGrid">' + gs.map(sqProg).join("") + '</div></div></section>';
   }
 
   function footHTML() {
@@ -619,7 +659,7 @@
       '<a href="https://facebook.com/gamersmasrofficial" target="_blank" rel="noopener">فيسبوك</a>' +
       '<a href="https://gamersmasrofficial.blogspot.com" target="_blank" rel="noopener">المدونة</a>' +
       '</div>' +
-      '<div style="margin-top:10px;opacity:.7">© جيمرز مصر · بناء جديد ٢٠٢٦</div>' +
+      '<div class="fcopy">© جيمرز مصر · بناء جديد ' + ar(new Date().getFullYear()) + '</div>' +
       '</footer>';
   }
 
@@ -670,7 +710,7 @@
   }
   function pcTeaserHTML() {
     return '<section class="b pcteaser"><button type="button" class="pctcard" data-go="#/pc">' +
-      '<span class="pcti">🖥️</span>' +
+      '<span class="pcti">' + ic("monitor", 24) + '</span>' +
       '<span class="pctt"><b>هل جهازي يشغّل اللعبة؟</b>' +
       '<small>اختار كارتك وبروسيسورك واللعبة — ونقولك هتشتغل على أنهي إعداد.</small></span>' +
       '<span class="pctg">جرّب ‹</span></button></section>';
@@ -689,6 +729,20 @@
     else el.innerHTML = '<div class="pcempty">الأداة لسه بتحمّل… جرّب تحديث الصفحة.</div>';
   }
 
+  function discoverScreenHTML() {
+    var rows = [
+      ["#/progs", "برامج وأدوات", "برامج مختارة للجيمنج — تحميل وشروحات.", "٠١"],
+      ["#/pc", "هل جهازي يشغّل اللعبة؟", "اختار كارتك وبروسيسورك ونقولك هتشتغل على أنهي إعداد.", "٠٢"],
+      ["#/games", "كتالوج الألعاب", "كل الألعاب بأغلفتها — ابحث وافتح صفحة أي لعبة.", "٠٣"],
+      ["#/elma", "المجلة", "أخبار ومراجعات وحكايات من جيمرز مصر.", "٠٤"],
+      ["#/search", "بحث", "دوّر على لعبة أو مود أو خبر.", "٠٥"],
+      ["#/saved", "مكتبتي", "اللي حفظته من الألعاب والمقالات.", "٠٦"]
+    ];
+    return '<section class="b"><header class="sech"><span class="num">◇</span><h2>اكتشف</h2><span class="line"></span></header>' +
+      rows.map(function (r) {
+        return '<button class="rowlink" data-go="' + r[0] + '"><span>' + E(r[1]) + '<small style="display:block;font-size:11.5px;opacity:.75;margin-top:3px">' + E(r[2]) + '</small></span><span class="rv">‹</span></button>';
+      }).join("") + '</section>' + footHTML();
+  }
   function elmaScreenHTML() {
     return '<section class="b elmaSec">' +
       '<div class="elmabar">' +
@@ -717,9 +771,183 @@
     f.addEventListener("load", fit);
     fit();
   }
+
+  /* ---------------- home phase 2: بحث + أفضل ١٠٠ + مزاج + سلاسل + أصدقاء + جهازك ---------------- */
+  var MOODS = [
+    ["", "الكل"], ["Action", "أكشن"], ["Adventure", "مغامرة"], ["RPG", "RPG"],
+    ["Strategy", "استراتيجية"], ["Simulation", "محاكاة"], ["Racing", "سباق"], ["Sports", "رياضة"]
+  ];
+  function gCover(g) {
+    var info = gInfo(g.name || "");
+    return (info && (info.header || info.capsule)) || g.cover || "";
+  }
+  function gLabel(g) { return g.nameAr || g.name || ""; }
+  function sqG(g, rank) {
+    var src = gCover(g), lbl = gLabel(g);
+    return '<a class="sq" href="#/g/' + encodeURIComponent(g.name || "") + '">' +
+      '<span class="sqim">' + (src
+        ? '<img class="sbg" src="' + E(src) + '" alt="" aria-hidden="true" loading="lazy" decoding="async"><img class="sfg" src="' + E(src) + '" alt="' + E(lbl) + '" loading="lazy" decoding="async">'
+        : '<span class="sqtypo">' + E(lbl.slice(0, 2)) + '</span>') +
+      (rank ? '<span class="sqrk">' + ar(rank) + '</span>' : '') + '</span>' +
+      '<span class="sqt">' + E(lbl) + '</span></a>';
+  }
+  function playable() {
+    var seen = {}, out = [];
+    catGames().forEach(function (g) {
+      if (!gInfo(g.name || "") && !g.cover) return;
+      var k = String(g.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+      if (!k || seen[k]) return;
+      seen[k] = 1; out.push(g);
+    });
+    return out;
+  }
+  function moodList(mood) {
+    return playable().filter(function (g) {
+      if (!mood) return true;
+      var info = gInfo(g.name || "");
+      var gs = (info && info.genres) || [];
+      return gs.indexOf(mood) >= 0;
+    });
+  }
+  function homeSearchHTML() {
+    var n = annList().length;
+    return '<section class="b h2search"><div class="h2sbar">' +
+      '<button class="h2sgo" data-go="#/search" aria-label="بحث"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>' +
+      '<button class="h2sfield" data-go="#/search">دوّر على لعبة أو مود أو خبر…</button>' +
+      '<button class="h2sbell" data-go="#/home" aria-label="إشعارات"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 3a5 5 0 0 0-5 5v3.2c0 .6-.2 1.2-.6 1.7L5 15h14l-1.4-2.1a2.9 2.9 0 0 1-.6-1.7V8a5 5 0 0 0-5-5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 18a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' + (n ? '<i>' + ar(n) + '</i>' : '') + '</button>' +
+      '</div></section>';
+  }
+  function bestHTML() {
+    var gs = playable().filter(function (g) { var i = gInfo(g.name || ""); return i && i.meta > 0; })
+      .sort(function (a, b) { return gInfo(b.name).meta - gInfo(a.name).meta; }).slice(0, 100);
+    if (gs.length < 6) return "";
+    return '<section class="sec" id="best100"><div class="b"><header class="sech"><span class="num">★</span><h2>أفضل ١٠٠</h2><span class="line"></span>' +
+      '<button class="more" data-go="#/games">الترتيب كامل ‹</button></header>' +
+      '<div class="h2sub">مرتبة بتقييم ميتاكريتيك — الرقم على المربع هو الترتيب.</div></div>' +
+      '<div class="sqrail" data-xscroll>' + gs.slice(0, 12).map(function (g, i) { return sqG(g, i + 1); }).join("") + '</div></section>';
+  }
+  function moodHTML() {
+    var list = moodList("");
+    if (!list.length) return "";
+    return '<section class="sec" id="mood"><div class="b"><header class="sech"><span class="num">◇</span><h2>اختار حسب مزاجك</h2><span class="line"></span></header>' +
+      '<div class="chips h2moods" data-xscroll>' + MOODS.map(function (m) {
+        return '<button data-mood="' + E(m[0]) + '" class="' + (m[0] === "" ? "on" : "") + '">' + E(m[1]) + '</button>';
+      }).join("") + '</div>' +
+      '<div class="sqgrid" id="moodGrid">' + moodList("").slice(0, 6).map(function (g) { return sqG(g); }).join("") + '</div></div></section>';
+  }
+  function seriesHTML() {
+    var buckets = {}, order = [];
+    var STOP = { "the": 1, "a": 1, "an": 1, "grand": 1, "lego": 1 };
+    playable().forEach(function (g) {
+      var nm = String(g.name || "").trim();
+      var ws = nm.split(/[\s:–-]+/).filter(Boolean);
+      var CONN = { "of": 1, "the": 1, "and": 1, "vs": 1 };
+      var n = 2;
+      if (ws.length > 2 && CONN[String(ws[1]).toLowerCase()]) n = 3;
+      var key = ws.slice(0, Math.min(n, ws.length)).join(" ");
+      if (ws.length > n + 1 && STOP[String(ws[0]).toLowerCase()]) key = ws.slice(1, n + 1).join(" ");
+      if (!key || STOP[String(ws[0]).toLowerCase()]) return;
+      if (!buckets[key]) { buckets[key] = []; order.push(key); }
+      buckets[key].push(g);
+    });
+    var series = order.filter(function (w) { return buckets[w].length >= 2; })
+      .sort(function (a, b) { return buckets[b].length - buckets[a].length; }).slice(0, 4);
+    if (!series.length) return "";
+    return '<section class="sec" id="series"><div class="b"><header class="sech"><span class="num">≡</span><h2>استكشف السلاسل</h2><span class="line"></span></header></div>' +
+      series.map(function (w) {
+        return '<div class="h2ser"><div class="b"><header class="sech"><h2>' + E(w) + '</h2><span class="line"></span><span class="num">' + ar(buckets[w].length) + ' ألعاب</span></header></div>' +
+          '<div class="sqrail" data-xscroll>' + buckets[w].slice(0, 8).map(function (g) { return sqG(g); }).join("") + '</div></div>';
+      }).join("") + '</section>';
+  }
+  function friendsHTML() {
+    var gs = playable().filter(function (g) {
+      var i = gInfo(g.name || "");
+      var c = (i && i.cats) || [];
+      return c.some(function (x) { return /Multi-player|Co-op|PvP|Online/i.test(x); });
+    }).slice(0, 10);
+    if (gs.length < 4) return "";
+    return '<section class="sec" id="friends"><div class="b"><header class="sech"><span class="num">◍</span><h2>الألعاب مع أصدقائك</h2><span class="line"></span></header>' +
+      '<div class="h2sub">ألعاب فيها لعب جماعي أو تعاوني — تلعبها مع صحابك أونلاين.</div></div>' +
+      '<div class="sqrail" data-xscroll>' + gs.map(function (g) { return sqG(g); }).join("") + '</div></section>';
+  }
+  function deviceHTML() {
+    var gs = playable().map(function (g) {
+      var i = gInfo(g.name || "");
+      var m = String((i && i.min && i.min.ram) || "").match(/(\d+)/);
+      return { g: g, ram: m ? parseInt(m[1], 10) : 999 };
+    }).filter(function (x) { return x.ram <= 8; })
+      .sort(function (a, b) { return a.ram - b.ram; })
+      .map(function (x) { return x.g; }).slice(4, 14);
+    if (!gs.length) return "";
+    return '<section class="sec" id="device"><div class="b"><header class="sech"><span class="num">⌘</span><h2>ألعاب تناسب جهازك</h2><span class="line"></span></header>' +
+      '<div class="h2dev"><div><b>اختار كارتك وبروسيسورك</b><span>ونقولك اللعبة هتشتغل على أنهي إعداد.</span></div>' +
+      '<button class="btn sm" data-go="#/pc">جرّب الأداة</button></div>' +
+      '<div class="sqgrid">' + gs.slice(0, 6).map(function (g) { return sqG(g); }).join("") + '</div></div></section>';
+  }
+  function home2HTML() {
+    return homeSearchHTML() + bestHTML() + moodHTML() + seriesHTML() + friendsHTML() + deviceHTML();
+  }
+
+  function moodClick(mood) {
+    var grid = document.getElementById("moodGrid");
+    if (!grid) return;
+    grid.innerHTML = moodList(mood).slice(0, 6).map(function (g) { return sqG(g); }).join("") ||
+      '<div class="empty">مفيش ألعاب في التصنيف ده.</div>';
+  }
+
   function homeHTML() {
-    var ps = allPosts();
-    return nybarHTML() + annHTML() + tickerHTML() + elmaHTML() + pcTeaserHTML() + heroHTML(feed()) + chipsHTML() + latestHTML() + gamesHTML() + episodesHTML() + modsRailHTML() + progsRailHTML() + footHTML();
+    return homeSearchHTML() + nybarHTML() + annHTML() + tickerHTML() + sliderHTML() + heroHTML(feed()) + chipsHTML() +
+      feedSectionsHTML() + home2HTML() + elmaHTML() + pcTeaserHTML() + modsRailHTML() + progsRailHTML() + footHTML();
+  }
+
+  /* ---------------- سلايدر الفيديوهات ---------------- */
+  function sliderHTML() {
+    var vids = allPosts().filter(function (p) { return !!ytId(p.yt); });
+    var items = orderFeed(vids).slice(0, 5);
+    if (!items.length) items = orderFeed(allPosts()).slice(0, 5);
+    if (!items.length) return "";
+    return '<section class="sl" id="topSlider" aria-label="أحدث فيديوهاتنا">' +
+      '<div class="slTrack" data-xscroll>' + items.map(function (p, i) {
+        var id = ytId(p.yt);
+        var src = id ? ("https://i.ytimg.com/vi/" + id + "/hqdefault.jpg") : covOf(p);
+        return '<article class="slCard">' +
+          '<div class="slMedia">' +
+          (src ? '<img class="slImg" src="' + E(src) + '" alt="" loading="' + (i ? "lazy" : "eager") + '" decoding="async">' : '') +
+          (id ? '<button class="slPlay" type="button" data-play="' + E(id) + '" aria-label="شغّل الفيديو">' + ic("play", 26) + '</button>' : '') +
+          '</div>' +
+          '<div class="slBody"><span class="slKick">' + E(catOf(p)) + '</span>' +
+          '<a class="slTitle" href="#/p/' + encodeURIComponent(p.id) + '">' + E(p.title) + '</a>' +
+          '<div class="slMeta">' + E(fdate(p.createdAt)) + (id ? " · فيديو" : "") + '</div></div></article>';
+      }).join("") + '</div>' +
+      '<div class="slDots">' + items.map(function (_, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join("") + '</div></section>';
+  }
+
+  /* ---------------- أقسام المجلة ---------------- */
+  var FEED_SECS = [["أخبار", "٠١"], ["ترفيه", "٠٢"], ["رياضة", "٠٣"], ["مودات", "٠٤"], ["ألعاب", "٠٥"]];
+  function sqModCard(m) {
+    var src = mcovOf(m);
+    return '<a class="sq" href="#/m/' + encodeURIComponent(m.id) + '">' +
+      '<span class="sqim">' + (src
+        ? '<img class="sbg" src="' + E(src) + '" alt="" aria-hidden="true" loading="lazy" decoding="async"><img class="sfg" src="' + E(src) + '" alt="' + E(m.title) + '" loading="lazy" decoding="async">'
+        : '<span class="sqtypo">' + E((m.title || "").slice(0, 2)) + '</span>') + '</span>' +
+      '<span class="sqt">' + E(m.title) + '</span></a>';
+  }
+  function feedSectionsHTML() {
+    return FEED_SECS.map(function (sec) {
+      var name = sec[0], num = sec[1];
+      if (name === "مودات") {
+        var ms = (S.mods || []).slice(0, 8);
+        if (!ms.length) return "";
+        return '<section class="sec" id="fs-mods"><div class="b"><header class="sech"><span class="num">' + num + '</span><h2>مودات</h2><span class="line"></span>' +
+          '<button class="more" data-go="#/mods">كل المودات ‹</button></header></div>' +
+          '<div class="sqrail" data-xscroll>' + ms.map(sqModCard).join("") + '</div></section>';
+      }
+      var ps = orderFeed(allPosts().filter(function (p) { return catOf(p) === name; }));
+      if (!ps.length) return "";
+      return '<section class="sec" id="fs-' + num + '"><div class="b"><header class="sech"><span class="num">' + num + '</span><h2>' + name + '</h2><span class="line"></span>' +
+        '<button class="more" data-cat="' + name + '">كل ' + name + ' ‹</button></header></div>' +
+        '<div class="sqrail" data-xscroll>' + ps.slice(0, 8).map(sqCard).join("") + '</div></section>';
+    }).join("");
   }
 
   /* ---------------- mods / progs / saved / me / search ---------------- */
@@ -758,34 +986,162 @@
       .replace(/\b(ea|sports|official|store|game)\b/g, " ")
       .replace(/[^a-z0-9\u0600-\u06FF]+/g, " ").replace(/\s+/g, " ").trim();
   }
+  function gInfo(nm) { return (S.ginfo && S.ginfo[nm]) || null; }
+  function gStat(lbl, val) {
+    return '<div class="gstat"><b>' + E(val || "—") + '</b><span>' + E(lbl) + '</span></div>';
+  }
+  function gReqList(o) {
+    if (!o) return '<div class="greqnone">مش منشورة</div>';
+    var rows = [["نظام التشغيل", o.os], ["المعالج", o.cpu], ["الرام", o.ram], ["كارت الشاشة", o.gpu], ["المساحة", (function () { var m = String(o.disk || "").match(/([\d.]+)\s*(GB|MB|TB)/i); if (!m) return o.disk; var u = /MB/i.test(m[2]) ? "ميجا" : (/TB/i.test(m[2]) ? "تيرا" : "جيجا"); return ar(Math.round(parseFloat(m[1]))) + " " + u; })()]];
+    var h = "";
+    rows.forEach(function (r) {
+      if (!r[1]) return;
+      h += '<div class="greqrow"><span>' + E(r[0]) + '</span><b>' + E(r[1]) + '</b></div>';
+    });
+    return h || '<div class="greqnone">مش منشورة</div>';
+  }
+  function gSimilar(nm, info) {
+    var gs = (info.genres || []).map(function (x) { return String(x).toLowerCase(); });
+    if (!gs.length) return [];
+    var out = [];
+    Object.keys(S.ginfo || {}).forEach(function (k) {
+      if (k === nm) return;
+      var o = S.ginfo[k];
+      if (!o || !o.genres) return;
+      var hit = o.genres.some(function (x) { return gs.indexOf(String(x).toLowerCase()) >= 0; });
+      if (hit) out.push(k);
+    });
+    return out.slice(0, 8);
+  }
   function gamePageHTML(nm) {
     var _k = gkey(nm);
     var g = catGames().filter(function (x) { return gkey(x.name) === _k; })[0] || null;
     var mods = modsVisible().filter(function (m) { return gkey(m.game) === _k; });
     if (!g && !mods.length) return '<section class="b"><div class="empty">اللعبة مش موجودة في الكتالوج.</div></section>';
+    var info = gInfo(nm);
     var _rm = roomForGame(nm);
-    var tus = [];
-    mods.forEach(function (m) { var t = String(m.tu || "").trim(); if (tus.indexOf(t) < 0) tus.push(t); });
-    tus.sort(function (a, b) { return a < b ? 1 : -1; });
-    var sel = S.gtu || "";
-    var shown = sel ? mods.filter(function (m) { return String(m.tu || "").trim() === sel; }) : mods;
-    var h = '<section class="b">' +
-      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">' +
-      '<button class="chatback" data-go="#/games" aria-label="رجوع">›</button><b>لعبة</b></div>' +
-      '<header class="sech"><h2>' + E((g && g.nameAr) || nm) + '</h2><span class="line"></span></header>' +
-      (g && g.cover ? '<img src="' + E(g.cover) + '" alt="' + E((g && g.nameAr) || nm) + '" loading="lazy" decoding="async" style="width:100%;max-height:230px;object-fit:cover;border-radius:14px;margin:8px 0">' : '') +
-      (g ? '<div class="pmeta">' + E([g.store, g.platforms, GTYPE_AR[g.type]].filter(Boolean).join(" · ")) + '</div>' : '') +
-      (g && g.desc ? '<p style="line-height:1.9;color:#c9d2e3">' + E(g.desc) + '</p>' : '') +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">' +
-      (_rm ? '<button class="btn" data-openroom="' + E(_rm.id) + '">الغرفة</button>' : '') +
-      (g && g.url ? '<a class="btn ghost" href="' + E(g.url) + '" target="_blank" rel="noopener">فتح في المتجر</a>' : '') +
+    var title = (g && g.nameAr) || (info && info.name) || nm;
+
+    if (!info) {
+      /* مفيش بيانات ستيم للعبة دي — الصفحة القديمة زي ما هي */
+      return '<section class="b">' +
+        '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">' +
+        '<button class="chatback" data-go="#/games" aria-label="رجوع">›</button><b>لعبة</b></div>' +
+        '<header class="sech"><h2>' + E(title) + '</h2><span class="line"></span></header>' +
+        (g && g.desc ? '<p style="line-height:1.9;color:var(--gm-mut)">' + E(g.desc) + '</p>' : '') +
+        (mods.length ? '<header class="sech" style="margin-top:16px"><h2>مودات اللعبة (' + ar(mods.length) + ')</h2><span class="line"></span></header><div class="sqgrid">' + mods.map(modCard).join("") + '</div>' : '') +
+        '</section>';
+    }
+
+    var lic = info.free ? "مجاني" : "مدفوع";
+    var ARMO = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+    function hfmt(v) {
+    if (!v) return "";
+    var s2 = String(Math.round(v * 10) / 10).replace(".", "\u066B");
+    return ar(s2);
+  }
+  function playtimeHTML(info) {
+    var hl = (info && info.hltb) || null;
+    var rows = [["القصة", hl && hl.main], ["القصة + الإضافات", hl && hl.plus], ["التختيم الكامل", hl && hl.full]];
+    var any = !!(hl && (hl.main || hl.plus || hl.full));
+    return '<div class="gblock gplayblk"><b>وقت اللعب</b>' +
+      '<div class="gplay">' + rows.map(function (r) {
+        return '<div class="gplayrow"><span>' + r[0] + '</span><b>' + (r[1] ? hfmt(r[1]) + " ساعة" : "مش متاح") + '</b></div>';
+      }).join("") + '</div>' +
+      '<div class="gnote">' + (any ? "الأرقام من HowLongToBeat." : "مفيش أرقام على HowLongToBeat للعبة دي.") +
+      ' اللي جنبه «مش متاح» مالوش رقم عندهم.</div></div>';
+  }
+  var arDisk = function (v) {
+      if (!v) return "";
+      var m = String(v).match(/([\d.]+)\s*(GB|MB|TB)/i);
+      if (!m) return "";
+      var u = /MB/i.test(m[2]) ? "ميجا" : (/TB/i.test(m[2]) ? "تيرا" : "جيجا");
+      return ar(Math.round(parseFloat(m[1]))) + " " + u;
+    };
+    var arDate = function (v) {
+      if (!v) return "—";
+      var m = String(v).match(/([A-Za-z]{3,})\s+(\d{1,2}),?\s+(\d{4})/) || String(v).match(/(\d{1,2})\s+([A-Za-z]{3,})[,\s]+(\d{4})/);
+      if (!m) return String(v);
+      var dnum = /^[A-Za-z]/.test(m[1] || "") ? m[2] : m[1];
+      var mname = /^[A-Za-z]/.test(m[1] || "") ? m[1] : m[2];
+      var i = -1;
+      var ENMO = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+      for (var k = 0; k < ENMO.length; k++) { if (ENMO[k] === mname.slice(0, 3).toLowerCase()) { i = k; break; } }
+      if (i < 0) return String(v);
+      return ar(parseInt(dnum, 10)) + " " + ARMO[i] + " " + ar(m[3]);
+    };
+    var disk = (info.min && info.min.disk) || "";
+    var cats = info.cats || [];
+    var MODE_AR = { "Single-player": "فردي", "Multi-player": "جماعي", "Co-op": "تعاوني", "Online Co-op": "تعاوني أونلاين", "Local Co-op": "تعاوني محلي", "PvP": "ضد بعض", "Online PvP": "ضد بعض أونلاين", "LAN Co-op": "تعاوني على الشبكة", "Shared/Split Screen Co-op": "شاشة مقسومة" };
+    var mode = cats.filter(function (c) { return /Single-player|Multi-player|Co-op|PvP/i.test(c); })
+      .slice(0, 2).map(function (c) { return MODE_AR[c] || "جماعي"; }).join(" · ");
+    var plats = (info.plats || []).map(function (x) { return x === "windows" ? "PC" : (x === "mac" ? "Mac" : "Linux"); }).join(" · ");
+
+    var h = '<section class="b gpage">' +
+      '<div class="gbackrow"><button class="chatback" data-go="#/games" aria-label="رجوع">›</button>' +
+      '<b>لعبة</b><button class="btn ghost sm" data-go="#/pc" style="margin-inline-start:auto">جهازي يشغّلها؟</button></div>' +
+      (info.header ? '<div class="ghero"><img src="' + E(info.header) + '" alt="' + E(title) + '"><span class="glic">' + E(lic) + '</span></div>' : '') +
+      '<h1 class="gname">' + E(title) + '</h1>' +
+      '<div class="gsub">' + E([(info.dev || [])[0], arDate(info.rel)].filter(Boolean).join(" · ")) + '</div>' +
+      '<div class="gstats">' +
+        gStat("المساحة", arDisk(disk)) +
+        gStat("الترخيص", lic) +
+        gStat("النمط", mode) +
       '</div>' +
-      '<header class="sech" style="margin-top:16px"><h2>مودات اللعبة (' + ar(shown.length) + ')</h2><span class="line"></span></header>' +
-      (mods.length ? '<div class="chips" data-xscroll style="padding-inline:0">' +
-        '<button data-gtu="" class="' + (sel ? "" : "on") + '">الكل</button>' +
-        tus.map(function (t) { return '<button data-gtu="' + E(t) + '" class="' + (sel === t ? "on" : "") + '">' + (t ? E(t) : "بدون إصدار") + '</button>'; }).join("") +
-        '</div><div class="grid">' + shown.map(modCard).join("") + '</div>'
-        : '<div class="empty">مفيش مودات للعبة دي.</div>') +
+      '<div class="gtabs" data-xscroll>' +
+        '<button class="gtab on" data-gtab="1"><i>٠١</i>القصة وأسلوب اللعب</button>' +
+        '<button class="gtab" data-gtab="2"><i>٠٢</i>المتطلبات والمراجعات</button>' +
+        '<button class="gtab" data-gtab="3"><i>٠٣</i>بيانات الإصدار</button>' +
+        '<button class="gtab" data-gtab="4"><i>٠٤</i>التريلر والصور</button>' +
+      '</div>' +
+
+      '<div class="gsec on" data-gsec="1">' +
+        '<p class="gstory">' + E((g && g.desc && /[\u0600-\u06FF]/.test(g.desc) && g.desc.length > 18) ? g.desc : (info.short || (g && g.desc) || "")) + '</p>' +
+        ((info.genres || []).length ? '<div class="chips gchips">' + info.genres.map(function (x) { return '<span class="chipx">' + E(x) + '</span>'; }).join("") + '</div>' : '') +
+        ((info.cats || []).length ? '<div class="gblock"><b>أسلوب اللعب</b><div class="chips gchips">' + info.cats.slice(0, 8).map(function (x) { return '<span class="chipx">' + E(MODE_AR[x] || x) + '</span>'; }).join("") + '</div></div>' : '') +
+        (mods.length ? '<div class="gblock"><b>مودات جاهزة للعبة (' + ar(mods.length) + ')</b><div class="sqgrid">' + mods.slice(0, 4).map(modCard).join("") + '</div></div>' : '') +
+      '</div>' +
+
+      '<div class="gsec" data-gsec="2">' +
+        '<div class="gblock"><b>متطلبات التشغيل على PC</b>' +
+          '<div class="greq"><div class="greqcol"><h4>الحد الأدنى</h4>' + gReqList(info.min) + '</div>' +
+          '<div class="greqcol"><h4>الموصى بيه</h4>' + gReqList(info.rec) + '</div></div></div>' +
+        '<div class="gblock"><b>دليل العمر والمحتوى</b>' +
+          '<div class="gage">' +
+            (info.age && info.age.esrb ? '<span class="grate">ESRB ' + E(String(info.age.esrb).toUpperCase()) + '</span>' : '') +
+            (info.age && info.age.pegi ? '<span class="grate">PEGI ' + E(info.age.pegi) + '</span>' : '') +
+            '<span class="gaged">' + E(((info.age && (info.age.esrb_desc || info.age.pegi_desc)) || "مفيش تحذيرات مسجّلة").replace(/\\r?\\n/g, " · ")) + '</span>' +
+          '</div></div>' +
+        '<div class="gblock"><b>المراجعات</b><div class="gstats gstats2">' +
+          gStat("ميتاكريتيك", info.meta ? ar(info.meta) + "/١٠٠" : "") +
+          gStat("متوسط اللعب", "") +
+        '</div></div>' +
+      '</div>' +
+
+      '<div class="gsec" data-gsec="3">' +
+        '<div class="grel">' +
+          '<div><span>المطور</span><b>' + E((info.dev || []).join(" · ") || "—") + '</b></div>' +
+          '<div><span>الناشر</span><b>' + E((info.pub || []).join(" · ") || "—") + '</b></div>' +
+          '<div><span>تاريخ الإصدار</span><b>' + E(arDate(info.rel)) + '</b></div>' +
+          '<div><span>المنصات</span><b>' + E(plats || "—") + '</b></div>' +
+          '<div><span>الترخيص</span><b>' + E(lic) + '</b></div>' +
+          '<div><span>المساحة</span><b>' + E(arDisk(disk) || "—") + '</b></div>' +
+        '</div>' +
+        playtimeHTML(info) +
+      '</div>' +
+
+      '<div class="gsec" data-gsec="4">' +
+        ((info.movies || []).length ? '<div class="gblock"><b>التريلر</b><div class="gtrailers">' + info.movies.map(function (m) {
+          return '<a class="gtrailer" href="https://www.youtube.com/watch?v=' + E(m.id) + '" target="_blank" rel="noopener"><img src="' + E(m.thumb) + '" alt="" loading="lazy"><span class="gtplay">' + ic("play", 22) + '</span></a>';
+        }).join("") + '</div></div>' : '') +
+        ((info.shots || []).length ? '<div class="gblock"><b>صور اللعبة</b><div class="gshots">' + info.shots.map(function (s2) {
+          return '<a href="' + E(s2.replace("/capsule_231x87", "/1920x1080")) + '" target="_blank" rel="noopener"><img src="' + E(s2) + '" alt="" loading="lazy"></a>';
+        }).join("") + '</div></div>' : '') +
+      '</div>' +
+
+      (gSimilar(nm, info).length ? '<div class="gblock gsim"><b>ألعاب مشابهة</b><div class="sqrail" data-xscroll>' +
+        gSimilar(nm, info).map(function (k2) { var o = S.ginfo[k2]; return '<a class="sq" href="#/g/' + encodeURIComponent(k2) + '"><span class="sqim">' + (o.header ? '<img class="sbg" src="' + E(o.header) + '" alt=""><img class="sfg" src="' + E(o.header) + '" alt="">' : '') + '</span><span class="sqt">' + E(k2) + '</span></a>'; }).join("") +
+        '</div></div>' : '') +
       '</section>';
     return h;
   }
@@ -804,19 +1160,38 @@
       return ps.slice(0, n).map(cardHTML).join("") + moreBtn("games", ps.length - n);
     }
     var q = nz(S.q);
-    var list = catGames().filter(function (g) {
+    if (S.gtype === "store" || S.gtype === "subscription") {
+      var st = catGames().filter(function (g) {
+        if (g.type !== S.gtype) return false;
+        if (!q) return true;
+        return nz((g.name || "") + " " + (g.store || "") + " " + (g.desc || "")).indexOf(q) >= 0;
+      });
+      if (!st.length) return '<div class="empty">مفيش نتايج هنا — جرّب اسم تاني.</div>';
+      return st.map(catGameCard).join("");
+    }
+    var list = playable().filter(function (g) {
       if (S.gtype && g.type !== S.gtype) return false;
       if (!q) return true;
       return nz((g.name || "") + " " + (g.store || "") + " " + (g.desc || "")).indexOf(q) >= 0;
     });
-    if (!list.length) return '<div class="empty">مفيش نتايج للبحث ده في الألعاب — جرّب اسم تاني أو شيل الفلاتر.</div>';
-    var n2 = S.shown.games || 40;
-    return list.slice(0, n2).map(catGameCard).join("") + moreBtn("games", list.length - n2);
+    if (!list.length) return '<div class="empty">مفيش نتايج للبحث ده — جرّب اسم تاني أو شيل الفلاتر.</div>';
+    var n2 = list.length; /* الكتالوج يعرض كل الألعاب مرة واحدة، مش صفحة أولى وزر */
+    var out = '<div class="sqgrid" id="catGrid">' + list.slice(0, n2).map(function (g) { return sqG(g); }).join("") + '</div>';
+    out += moreBtn("games", list.length - n2);
+    if (!S.gtype && !q) {
+      var shops = catGames().filter(function (g) { return g.type === "store" || g.type === "subscription"; });
+      if (shops.length) {
+        out += '<header class="sech" style="margin-top:18px"><h2>المتاجر والاشتراكات</h2><span class="line"></span></header>' +
+          shops.map(catGameCard).join("");
+      }
+    }
+    return out;
   }
   function gamesCount() {
     if (S.gtype === "news") return gamesList().length;
     var q = nz(S.q);
-    return catGames().filter(function (g) {
+    var src = (S.gtype === "store" || S.gtype === "subscription") ? catGames() : playable();
+    return src.filter(function (g) {
       if (S.gtype && g.type !== S.gtype) return false;
       if (!q) return true;
       return nz((g.name || "") + " " + (g.store || "") + " " + (g.desc || "")).indexOf(q) >= 0;
@@ -826,7 +1201,7 @@
     var h = '<section class="b"><header class="sech"><span class="num">٠٢</span><h2>ألعاب</h2><span class="line"></span>' +
       '<span class="pill" id="gcount">' + ar(gamesCount()) + '</span></header>';
     h += '<div class="searchbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>' +
-      '<input id="ggq" type="search" placeholder="دوّر على لعبة أو متجر…" value="' + E(S.q) + '" aria-label="بحث في الألعاب"></div>';
+      '<input id="ggq" type="search" placeholder="دوّر على لعبة في الكتالوج…" value="' + E(S.q) + '" aria-label="بحث في الألعاب"></div>';
     h += '<div class="chips" data-xscroll style="padding-inline:0">' + GTYPES.map(function (t) {
       return '<button data-gtype="' + t[0] + '" class="' + (S.gtype === t[0] ? "on" : "") + '">' + t[1] + '</button>';
     }).join("") + '</div></section>';
@@ -1374,6 +1749,13 @@
     syncSaveBtn(p.id);
   }
   function syncSaveBtn(id) {
+    var on0 = S.saved.indexOf(id) >= 0;
+    var bs = document.querySelectorAll('[data-save]');
+    for (var k = 0; k < bs.length; k++) {
+      if (bs[k].getAttribute("data-save") !== id) continue;
+      if (bs[k].classList.contains("heroadd")) bs[k].innerHTML = on0 ? ic("heart", 18) + "<span>في قائمتي</span>" : ic("plus", 18) + "<span>أضف لقائمتي</span>";
+      else bs[k].innerHTML = on0 ? ic("heart", 16) + "<span>متحفظ</span>" : ic("heart", 16) + "<span>حفظ</span>";
+    }
     var b = $("#rSave");
     if (!b) return;
     var on = S.saved.indexOf(id) >= 0;
@@ -1494,6 +1876,7 @@
     else if (r === "chat") { m.innerHTML = '<section class="b" id="chatwrap"></section>'; chatMount(); }
     else if (r === "admin") { m.innerHTML = '<section class="b" id="adminwrap"></section>'; adminMount(); }
     else if (r === "elma") { m.innerHTML = elmaScreenHTML(); elmaMount(); }
+    else if (r === "discover") { m.innerHTML = discoverScreenHTML(); }
     else if (r === "pc") { m.innerHTML = pcScreenHTML(); pcMount(); }
     else if (r === "search") m.innerHTML = searchHTML();
     else { S.screen = "home"; m.innerHTML = homeHTML(); }
@@ -1575,7 +1958,7 @@
     if (h === "#/admin/role") { setScreen("roleedit"); return; }
     var r = h.replace(/^#\//, "").replace(/\/$/, "");
     if (r.indexOf("search") === 0) { setScreen("search", "", decodeURIComponent((r.split("/")[1] || "").replace(/\+/g, " "))); return; }
-    if (["home", "games", "mods", "progs", "saved", "me", "chat", "admin", "elma", "pc"].indexOf(r) < 0) r = "home";
+    if (["home", "games", "mods", "progs", "saved", "me", "chat", "admin", "elma", "pc", "discover"].indexOf(r) < 0) r = "home";
     if (r === "chat" && window.GMC && GMC.resetView) { try { GMC.resetView(); } catch (e) { } }
     setScreen(r);
   }
@@ -1866,7 +2249,20 @@
     var t;
 
     if ((t = el.closest("[data-screen]"))) { ev.preventDefault(); nav("#/" + t.getAttribute("data-screen")); return; }
+    if ((t = el.closest("[data-gtab]"))) {
+      ev.preventDefault();
+      var gi = t.getAttribute("data-gtab");
+      $$(".gtab").forEach(function (b2) { b2.classList.toggle("on", b2 === t); });
+      $$(".gsec").forEach(function (s2) { s2.classList.toggle("on", s2.getAttribute("data-gsec") === gi); });
+      return;
+    }
     if ((t = el.closest("[data-go]"))) { ev.preventDefault(); nav(t.getAttribute("data-go")); return; }
+    if ((t = el.closest("[data-mood]"))) {
+      ev.preventDefault();
+      $$("[data-mood]").forEach(function (b) { b.classList.toggle("on", b === t); });
+      moodClick(t.getAttribute("data-mood"));
+      return;
+    }
     if ((t = el.closest("[data-cat]"))) {
       ev.preventDefault();
       S.cat = t.getAttribute("data-cat");
@@ -1874,7 +2270,7 @@
       var g = $("#latestGrid");
       if (g) {
         var ps = gridPosts(), n0 = S.shown.home || 18;
-        g.outerHTML = '<div class="grid" id="latestGrid">' + ps.slice(0, n0).map(cardHTML).join("") +
+        g.outerHTML = '<div class="sqgrid" id="latestGrid">' + ps.slice(0, n0).map(sqCard).join("") +
           moreBtn("home", ps.length - n0) + '</div>';
       }
       return;
@@ -1949,6 +2345,16 @@
     if (el.id === "nyToggle" || (t = el.closest("#nyToggle"))) { ev.preventDefault(); toggleNY(); return; }
     if (el.id === "nyRow" || el.closest("#nyRow")) { toggleNY(); return; }
     if (el.id === "btnReload" || el.closest("#btnReload")) { location.reload(); return; }
+    if ((t = el.closest("[data-play]"))) {
+      ev.preventDefault();
+      var _vid = t.getAttribute("data-play");
+      var _med = t.closest(".slMedia");
+      if (_med && _vid) {
+        _med.innerHTML = '<iframe class="slFrame" src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(_vid) +
+          '?autoplay=1&rel=0&playsinline=1&modestbranding=1" title="فيديو من قناتنا" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+      }
+      return;
+    }
     if ((t = el.closest("[data-more]"))) {
       var k = t.getAttribute("data-more");
       S.shown[k] = (S.shown[k] || 18) + 18;
@@ -2137,6 +2543,37 @@
       navigator.serviceWorker.register("gm-sw.js", { scope: "./" }).catch(function () { });
     });
   }
+
+  /* مربعات المجلة: نقص بس الصور اللي أصلاً قريبة من المربع، وغيرها يبان كامل على خلفية مموّهة */
+  var _sqT = 0;
+  function fitSqArt() {
+    var ims = document.querySelectorAll(".sqim .sfg");
+    for (var i = 0; i < ims.length; i++) {
+      (function (im) {
+        function apply() {
+          var w = im.naturalWidth || 0, h = im.naturalHeight || 0;
+          if (!w || !h) return;
+          var r = w / h;
+          if (r > 0.82 && r < 1.22) im.classList.add("fillsq");
+          else im.classList.remove("fillsq");
+        }
+        if (im.complete) apply(); else im.addEventListener("load", apply, { once: true });
+      })(ims[i]);
+    }
+  }
+  function fitSqSoon() { if (_sqT) return; _sqT = setTimeout(function () { _sqT = 0; try { fitSqArt(); } catch (e) { } }, 120); }
+  try { new MutationObserver(fitSqSoon).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
+  window.addEventListener("load", fitSqSoon, true);
+  document.addEventListener("scroll", function (e) {
+    var tr = e.target;
+    if (!tr || !tr.classList || !tr.classList.contains("slTrack")) return;
+    var first = tr.children[0]; if (!first) return;
+    var w = first.getBoundingClientRect().width + 12;
+    var idx = Math.round(Math.abs(tr.scrollLeft) / w);
+    var ds = tr.parentNode.querySelectorAll(".slDots i");
+    for (var k = 0; k < ds.length; k++) ds[k].classList.toggle("on", k === idx);
+  }, true);
+
 
   try { ptrInit(); } catch (e) { }
   window.GM = { S: S, toast: toast, nav: nav, catalogGames: catGames, avHTML: avHTML, loadAv: loadAv, paintAv: paintAv, avData: function (u) { return AV[u]; } };
