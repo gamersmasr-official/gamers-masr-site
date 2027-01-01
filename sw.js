@@ -1,5 +1,5 @@
 /* Gamers Masr — service worker (offline + fast repeat visits) */
-const VER = "gm8-2027-01-01-0102";
+const VER = "gm8-2027-01-01-0720";
 const SHELL = VER + "-shell";
 const MEDIA = VER + "-media";
 
