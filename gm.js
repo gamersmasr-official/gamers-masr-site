@@ -406,13 +406,33 @@
         : '<span class="sqtypo">حلقة</span>') + '<span class="sqpl">▶</span></span>' +
       '<span class="sqt">' + E(p.title) + '</span></a>';
   }
+  /* لوجوهات البرامج: أصول محلية في assets/progs (Simple Icons)، وأيقونة نوع لللي مش ليه لوجو */
+  var PROG_LOGO = {"Windows 11":"windows","Windows 10":"windows","Windows 11 Media Creation Tool":"windows","Windows 11 Enterprise (تقييم 90 يوم)":"windows","Windows Server 2025 (تقييم)":"windows","Google Chrome":"googlechrome","Mozilla Firefox":"firefox","Microsoft Edge":"microsoftedge","Opera":"opera","Brave":"brave","VLC Media Player":"vlcmediaplayer","7-Zip":"7zip","Adobe Acrobat Reader":"adobeacrobatreader","LibreOffice":"libreoffice","ONLYOFFICE Desktop":"onlyoffice","Notepad++":"notepadplusplus","Visual Studio Code":"visualstudiocode","Zoom":"zoom","Telegram Desktop":"telegram","WhatsApp Desktop":"whatsapp","AnyDesk":"anydesk","TeamViewer":"teamviewer","qBittorrent":"qbittorrent","Deluge":"deluge","Transmission":"transmission","Malwarebytes":"malwarebytes","Avast Free Antivirus":"avast","Bitdefender Free":"bitdefender","Avira Free Security":"avira","Kaspersky Free":"kaspersky","KeePassXC":"keepassxc","Bitwarden":"bitwarden","Proton VPN":"protonvpn","Wireshark":"wireshark","CCleaner":"ccleaner","GIMP":"gimp","Krita":"krita","Inkscape":"inkscape","Blender":"blender","DaVinci Resolve":"davinciresolve","Shotcut":"shotcut","OBS Studio":"obsstudio","Audacity":"audacity","Canva Desktop":"canva","Kdenlive":"kdenlive","LMMS":"lmms","Steam":"steam","Epic Games Launcher":"epicgames","EA app":"ea","Ubisoft Connect":"ubisoft","Rockstar Games Launcher":"rockstargames","GOG Galaxy":"gogdotcom","Xbox app":"xbox","Discord":"discord","MSI Afterburner":"msi","NVIDIA App":"nvidia","Vortex":"nexusmods","CurseForge":"curseforge","Logitech G HUB":"logitech","Razer Cortex":"razer","Filmora":"wondersharefilmora","Battle.net":"battledotnet","Microsoft PowerToys":"microsoft"};
+  var CAT_ICON = {
+    "ويندوز": "M4 5.5h6.5V12H4Z M13.5 5.5H20V12h-6.5Z M4 13.5h6.5V18.5H4Z M13.5 13.5H20V18.5h-6.5Z",
+    "أساسيات": "M5 6.5h14 M5 12h9 M5 17.5h12",
+    "داونلود مانجر": "M12 4.5v9 M8.2 10.2 12 14l3.8-3.8 M5 18.5h14",
+    "حماية وأمان": "M12 4 19 6.6v5.1c0 4.1-2.9 7.2-7 8.3-4.1-1.1-7-4.2-7-8.3V6.6Z M9.2 11.8l2 2 3.6-3.8",
+    "صيانة وتنضيف": "M14.6 4.6a4.2 4.2 0 0 0-5.2 5.6l-5 5a1.8 1.8 0 0 0 2.5 2.5l5-5a4.2 4.2 0 0 0 5.6-5.2l-2.6 2.6-2.3-2.3Z",
+    "جرافيك ومونتاج": "M4.5 6.5h15v11h-15Z M4.5 10.5h15 M9 6.5v4 M15 6.5v4 M9 13.5l4 2.2-4 2.2Z",
+    "برامج ألعاب": "M7 8h10a4 4 0 0 1 4 4v3a3 3 0 0 1-5.4 1.8L14 15h-4l-1.6 1.8A3 3 0 0 1 3 15v-3a4 4 0 0 1 4-4Z M8 11v3 M6.5 12.5h3 M15.5 12h.01 M17.5 13.6h.01"
+  };
+  function progIconSpan(g) {
+    var nm = g.name || g.title || "";
+    var slug = PROG_LOGO[nm];
+    if (slug) return '<span class="pico picol"><img src="assets/progs/' + slug + '.svg" alt="" loading="lazy" decoding="async"></span>';
+    var d = CAT_ICON[g.category] || CAT_ICON["أساسيات"];
+    return '<span class="pico picoic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"></path></svg></span>';
+  }
   function sqProg(g) {
     var nm = g.name || g.title || "";
     var _lbl = g.nameAr || nm;
     return '<a class="sq" href="#/prog/' + encodeURIComponent(nm) + '">' +
       '<span class="sqim">' + (g.cover
         ? '<img class="sbg" src="' + E(g.cover) + '" alt="" aria-hidden="true" loading="lazy" decoding="async"><img class="sfg" src="' + E(g.cover) + '" alt="" loading="lazy" decoding="async">'
-        : '<span class="sqtypo">' + E(_lbl.slice(0, 2)) + '</span>') + '</span>' +
+        : (PROG_LOGO[nm]
+          ? '<span class="sqlogo"><img src="assets/progs/' + PROG_LOGO[nm] + '.svg" alt="" loading="lazy" decoding="async"></span>'
+          : '<span class="sqtypo">' + E(_lbl.slice(0, 2)) + '</span>')) + '</span>' +
       '<span class="sqt">' + E(_lbl) + '</span></a>';
   }
 
@@ -435,8 +455,8 @@
     var nm = g.name || g.title || "";
     var _lbl = g.nameAr || nm;
     var _ico = g.cover
-      ? '<span class="pico" style="padding:0;overflow:hidden;background:#141a24"><img src="' + E(g.cover) + '" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block"></span>'
-      : '<span class="pico">' + E(String(nm).slice(0, 2)) + '</span>';
+      ? '<span class="pico" style="padding:0;overflow:hidden"><img src="' + E(g.cover) + '" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block"></span>'
+      : progIconSpan(g);
     return '<article class="pcard">' +
       '<a class="cardlink" href="#/prog/' + encodeURIComponent(nm) + '" style="display:flex;gap:11px;min-width:0;width:100%">' +
       _ico +
