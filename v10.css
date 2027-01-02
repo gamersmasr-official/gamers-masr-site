@@ -498,3 +498,104 @@ body,body.ny{display:flex;flex-direction:column;min-height:100vh}
 .pcard .pico.picoic svg{width:23px;height:23px;display:block}
 .sqlogo{position:absolute;inset:0;display:grid;place-items:center;background:#FFFFFF}
 .sqlogo img{width:42%;height:42%;object-fit:contain;display:block}
+
+/* =========================================================
+   الوضع الليلي — نفس هوية C: بنفسجي وأصفر أكسنت، أسطح غامقة
+   ========================================================= */
+html[data-theme="dark"]{
+  --ink:#E9DCFF; --ink2:#F6EEFF; --panel:#1E1433; --panel2:#2A1B45;
+  --line:rgba(233,220,255,.16); --line2:rgba(233,220,255,.30);
+  --txt:#F3EAFF; --mut:#C6B4E6; --dim:#B7A3DA;
+  --red:#FF6FA8; --red2:#FF6FA8; --gold:#FFD166; --gold2:#FFD166; --mint:#4FD1B0; --violet:#B794FF;
+  --gm-page:#170E2B; --gm-panel:#1E1433; --gm-chrome:#1B1130; --gm-ink:#F3EAFF;
+  --gm-tink:#F3EAFF; --gm-mut:#C6B4E6; --gm-dim:#B7A3DA;
+  --gm-primary:#9B6BFF; --gm-on-primary:#160C2A;
+  --gm-gold:#FFD166; --gm-on-gold:#2B1145; --gm-accent:#FF6FA8;
+  --gm-ring:rgba(233,220,255,.30); --gm-shadow:0 18px 40px -28px rgba(0,0,0,.8);
+  color-scheme:dark;
+}
+html[data-theme="dark"]{background:#170E2B}
+html[data-theme="dark"] body,html[data-theme="dark"] body.ny{background-color:transparent!important;background-image:none!important;color:#F3EAFF!important}
+html[data-theme="dark"] body::before{background-image:linear-gradient(165deg,#150C29 0%,#221033 42%,#33143A 72%,#3C1533 100%)!important}
+html[data-theme="dark"] h1,html[data-theme="dark"] h2,html[data-theme="dark"] h3,html[data-theme="dark"] h4{color:#F3EAFF}
+/* الهيدر والبارات */
+html[data-theme="dark"] #chrome{background:#1B1130!important;border-bottom-color:rgba(233,220,255,.14)!important;box-shadow:none!important}
+html[data-theme="dark"] .brand b{color:#F3EAFF}
+html[data-theme="dark"] .brand small{color:#B794FF}
+html[data-theme="dark"] .iconbtn{border-color:rgba(233,220,255,.30);color:#F3EAFF}
+html[data-theme="dark"] .iconbtn:hover,html[data-theme="dark"] .iconbtn.on{background:#9B6BFF;border-color:#9B6BFF;color:#160C2A}
+html[data-theme="dark"] .logo{background:#1B1130;border-color:#FFD166}
+html[data-theme="dark"] .memenu{background:#241838;border-color:rgba(233,220,255,.16)}
+html[data-theme="dark"] .memenu button{color:#F3EAFF}
+html[data-theme="dark"] .memenu button:hover{background:#33224F;color:#FFD166}
+html[data-theme="dark"] .tabs5{background:#1B1130;border-top-color:rgba(233,220,255,.14)}
+html[data-theme="dark"] .tab5{color:#C6B4E6}
+html[data-theme="dark"] .tab5.on{color:#FFD166;background:#2C1D49}
+html[data-theme="dark"] #dock{background:#1B1130;border-top-color:rgba(233,220,255,.14);box-shadow:none}
+html[data-theme="dark"] .dockbtn{color:#F3EAFF;border-color:rgba(233,220,255,.30);background:#241838}
+html[data-theme="dark"] .dockbtn:hover{background:#9B6BFF;border-color:#9B6BFF;color:#160C2A}
+/* العناوين والشرائح */
+html[data-theme="dark"] .sech{border-bottom-color:rgba(233,220,255,.14)}
+html[data-theme="dark"] .sech h2{color:#F3EAFF}
+html[data-theme="dark"] .sech .more{color:#B794FF}
+html[data-theme="dark"] .num,html[data-theme="dark"] .sech .num,html[data-theme="dark"] .pill{background:#FFD166!important;color:#2B1145!important}
+html[data-theme="dark"] .ticker{background:#1E1433;border-color:rgba(233,220,255,.14)}
+html[data-theme="dark"] .trow span{color:#E9DCFF}
+html[data-theme="dark"] .trow span:before{color:#FFD166}
+html[data-theme="dark"] .chips button{background:#241838;border-color:rgba(233,220,255,.28);color:#E9DCFF}
+html[data-theme="dark"] .chips button.on{background:#9B6BFF;border-color:#9B6BFF;color:#160C2A}
+html[data-theme="dark"] .chips button:hover{color:#FFD166;border-color:#FFD166}
+/* الكروت */
+html[data-theme="dark"] .card,html[data-theme="dark"] .mcard,html[data-theme="dark"] .pcard,html[data-theme="dark"] .hero-in,
+html[data-theme="dark"] .mehead,html[data-theme="dark"] .stat,html[data-theme="dark"] .rowlink,html[data-theme="dark"] .ann,
+html[data-theme="dark"] .modgame,html[data-theme="dark"] .modver,html[data-theme="dark"] .modgate,html[data-theme="dark"] .h2sbar,
+html[data-theme="dark"] .rlinks,html[data-theme="dark"] .rnote,html[data-theme="dark"] .rshare button,html[data-theme="dark"] .rart .rnote{
+  background:#1E1433!important;border-color:rgba(233,220,255,.14)!important;box-shadow:none!important}
+html[data-theme="dark"] .cbody h3,html[data-theme="dark"] .mcard h3,html[data-theme="dark"] .pcard h3,html[data-theme="dark"] .mgname,
+html[data-theme="dark"] .modintro b,html[data-theme="dark"] .mgtxt b,html[data-theme="dark"] .ann b,html[data-theme="dark"] .ann strong,
+html[data-theme="dark"] .hero-in h1,html[data-theme="dark"] .rart h1,html[data-theme="dark"] .rlink .rln,html[data-theme="dark"] .h2serh b,
+html[data-theme="dark"] .h2dev b{color:#F3EAFF}
+html[data-theme="dark"] .cbody .dek,html[data-theme="dark"] .hero-in .dek,html[data-theme="dark"] .meta,html[data-theme="dark"] .pdesc,
+html[data-theme="dark"] .pmeta,html[data-theme="dark"] .mgcount,html[data-theme="dark"] .mgname,html[data-theme="dark"] .modintro span,
+html[data-theme="dark"] .mgtxt,html[data-theme="dark"] .ann p,html[data-theme="dark"] .ann span,html[data-theme="dark"] .rart .rdesc,
+html[data-theme="dark"] .rart .rdek,html[data-theme="dark"] .rlink .rlh,html[data-theme="dark"] .rrel a,html[data-theme="dark"] .h2serh span,
+html[data-theme="dark"] .h2dev span,html[data-theme="dark"] .h2sub{color:#C6B4E6}
+html[data-theme="dark"] .cov,html[data-theme="dark"] .typo,html[data-theme="dark"] .modintro,html[data-theme="dark"] .rart .rcov{background-color:#2A1B45}
+html[data-theme="dark"] .typo .tw{color:#F3EAFF}
+html[data-theme="dark"] .typo .tg{color:#E9DCFF;border-color:rgba(233,220,255,.30)}
+html[data-theme="dark"] .kick,html[data-theme="dark"] .slKick{background:#FFD166;color:#2B1145}
+html[data-theme="dark"] .mcard .mtag{color:#FFD166;border-color:#FFD166}
+html[data-theme="dark"] .mgchev,html[data-theme="dark"] .foot b,html[data-theme="dark"] .rlinks b,html[data-theme="dark"] .rlink .rla,
+html[data-theme="dark"] .elmaKick,html[data-theme="dark"] .pckick,html[data-theme="dark"] .pctg{color:#B794FF}
+/* المدخلات والأزرار */
+html[data-theme="dark"] .searchbox,html[data-theme="dark"] .h2sbar{background:#1E1433!important;border-color:rgba(233,220,255,.22)!important;color:#F3EAFF}
+html[data-theme="dark"] input,html[data-theme="dark"] textarea,html[data-theme="dark"] select{background:#241838!important;color:#F3EAFF!important;border-color:rgba(233,220,255,.22)!important}
+html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder{color:#A794C9!important}
+html[data-theme="dark"] .btn{background:#9B6BFF;color:#160C2A}
+html[data-theme="dark"] .btn.ghost{background:#241838!important;border-color:rgba(233,220,255,.28)!important;color:#F3EAFF!important}
+html[data-theme="dark"] .btn.ghost:hover{border-color:#FFD166!important;color:#FFD166!important}
+html[data-theme="dark"] .empty{color:#C6B4E6;border-color:rgba(233,220,255,.28)}
+html[data-theme="dark"] .foot{background:#1B1130;border-top-color:rgba(233,220,255,.14);color:#C6B4E6}
+html[data-theme="dark"] .foot .fl a{color:#C6B4E6}
+html[data-theme="dark"] .foot .fl a:hover{color:#FFD166}
+/* القارئ وصفحة اللعبة */
+html[data-theme="dark"] .reader{background:#170E2B}
+html[data-theme="dark"] .rbar{background:#1B1130;border-bottom-color:rgba(233,220,255,.14)}
+html[data-theme="dark"] .rbar .rt{color:#C6B4E6}
+html[data-theme="dark"] .rbar .rbtn{color:#F3EAFF;border-color:rgba(233,220,255,.30)}
+html[data-theme="dark"] .rlink{border-top-color:rgba(233,220,255,.14)}
+html[data-theme="dark"] .rrel a{border-bottom-color:rgba(233,220,255,.14)}
+html[data-theme="dark"] .gtab.on{background:#9B6BFF;border-color:#9B6BFF;color:#160C2A}
+/* البرامج والأيقونات */
+html[data-theme="dark"] .pcard .pico.picol{background:#F3EAFF;border-color:rgba(233,220,255,.2)}
+html[data-theme="dark"] .pcard .pico.picoic{background:#2A1B45;color:#FFD166;border-color:rgba(233,220,255,.2)}
+html[data-theme="dark"] .sqlogo{background:#F3EAFF}
+html[data-theme="dark"] .sqtypo{color:#E9DCFF}
+html[data-theme="dark"] .sqpl{background:rgba(27,17,48,.9);color:#FFD166}
+/* الدخول والملف */
+html[data-theme="dark"] .authcard{background:#1E1433!important;border-color:rgba(233,220,255,.14)!important}
+html[data-theme="dark"] .authseg button{color:#C6B4E6!important}
+html[data-theme="dark"] .authseg button.on{background:#FFD166!important;color:#2B1145!important}
+html[data-theme="dark"] .autherr{background:#3B0F23!important;color:#FFB3C9!important}
+html[data-theme="dark"] .authok{background:#0E2A23!important;color:#7FE7C8!important}
+html[data-theme="dark"] .mehead .av{background:#FFD166;color:#2B1145}

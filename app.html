@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="gm.css?v=2558">
 <link rel="stylesheet" href="gm-pc.css?v=2566">
 <link rel="stylesheet" href="v9.css?v=1">
-<link rel="stylesheet" href="v10.css?v=11g">
+<link rel="stylesheet" href="v10.css?v=12a">
 </head>
 <body>
 
@@ -39,6 +39,8 @@
       <button type="button" role="menuitem" data-go="#/me">ملفي</button>
       <button type="button" role="menuitem" data-go="#/saved">مكتبتي</button>
       <button type="button" role="menuitem" data-go="#/chat">المجتمع</button>
+      <button type="button" role="menuitem" id="thMenu" aria-pressed="false">الوضع الليلي</button>
+      <button type="button" role="menuitem" id="nyMenu" aria-pressed="false">مود راس السنة</button>
     </div>
   </header>
   <nav class="tabs" id="tabs" data-xscroll aria-label="شاشات التطبيق"></nav>
@@ -78,7 +80,7 @@
 <script src="gm-chat.js?v=2549"></script>
 <script src="gm-admin.js?v=2540"></script>
 <script src="gm-pc.js?v=2566"></script>
-<script src="gm.js?v=2603"></script>
+<script src="gm.js?v=2605"></script>
 <script src="gm-mods-admin.js?v=2540"></script>
 <script src="gm-cat-admin.js?v=2550"></script>
 <script>
@@ -136,6 +138,30 @@
     if(!mm.hidden && !mm.contains(e.target)){ mm.hidden=true; if(av) av.setAttribute('aria-expanded','false'); }
   },true);
   render(); addEventListener('hashchange',sync); addEventListener('load',sync); sync();
+})();
+</script>
+
+<script>
+(function(){
+  /* الوضع الليلي: يبدأ من إعداد النظام، واختيار المستخدم يتسجّل ويغلب عليه */
+  var KEY='gm_theme';
+  function sysDark(){ try{ return matchMedia('(prefers-color-scheme: dark)').matches; }catch(e){ return false; } }
+  function saved(){ try{ return localStorage.getItem(KEY); }catch(e){ return null; } }
+  function apply(t){
+    document.documentElement.setAttribute('data-theme', t);
+    var m=document.querySelector('meta[name=theme-color]'); if(m) m.setAttribute('content', t==='dark' ? '#1B1130' : '#C9A7FF');
+    var b=document.getElementById('thMenu');
+    if(b){ b.setAttribute('aria-pressed', t==='dark' ? 'true':'false'); b.textContent = t==='dark' ? 'الوضع النهاري' : 'الوضع الليلي'; }
+  }
+  apply(saved() || (sysDark() ? 'dark' : 'light'));
+  document.addEventListener('click', function(e){
+    var b=e.target && e.target.closest ? e.target.closest('#thMenu') : null;
+    if(!b) return;
+    var next = document.documentElement.getAttribute('data-theme')==='dark' ? 'light' : 'dark';
+    try{ localStorage.setItem(KEY, next); }catch(err){}
+    apply(next);
+  });
+  try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(ev){ if(!saved()) apply(ev.matches ? 'dark':'light'); }); }catch(e){}
 })();
 </script>
 </body>

@@ -916,8 +916,8 @@
   }
 
   function homeHTML() {
-    return homeSearchHTML() + nybarHTML() + annHTML() + tickerHTML() + sliderHTML() + heroHTML(feed()) + chipsHTML() +
-      feedSectionsHTML() + home2HTML() + elmaHTML() + pcTeaserHTML() + modsRailHTML() + progsRailHTML() + footHTML();
+    return homeSearchHTML() + elmaHTML() + annHTML() + tickerHTML() + sliderHTML() + heroHTML(feed()) + chipsHTML() +
+      feedSectionsHTML() + home2HTML() + pcTeaserHTML() + modsRailHTML() + progsRailHTML() + footHTML();
   }
 
   /* ---------------- سلايدر الفيديوهات ---------------- */
@@ -2362,7 +2362,7 @@
       return;
     }
     if ((t = el.closest("[data-q]"))) { ev.preventDefault(); var sq = $("#sq"); if (sq) { sq.value = t.getAttribute("data-q"); S.q = sq.value; $("#res").innerHTML = resultsHTML(); } return; }
-    if (el.id === "nyToggle" || (t = el.closest("#nyToggle"))) { ev.preventDefault(); toggleNY(); return; }
+    if (el.id === "nyToggle" || el.id === "nyMenu" || (t = el.closest("#nyToggle")) || (t = el.closest("#nyMenu"))) { ev.preventDefault(); toggleNY(); return; }
     if (el.id === "nyRow" || el.closest("#nyRow")) { toggleNY(); return; }
     if (el.id === "btnReload" || el.closest("#btnReload")) { location.reload(); return; }
     if ((t = el.closest("[data-play]"))) {
