@@ -8,6 +8,35 @@
   "use strict";
 
   var CH = [
+    /* ---------- أغاني ---------- */
+    { id: "rotana-clip", cat: "music", name: "روتانا كليب", sub: "أغاني · كليبات عربية",
+      hls: "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_clip/live.livx/playlist.m3u8", site: "https://rotana.net/" },
+    { id: "rotana-music", cat: "music", name: "روتانا موسيقى", sub: "أغاني · موسيقى عربية",
+      hls: "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_music/live.livx/playlist.m3u8", site: "https://rotana.net/" },
+    { id: "rotana-classic", cat: "music", name: "روتانا كلاسيك", sub: "أغاني · كلاسيكيات",
+      hls: "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_classic/live.livx/playlist.m3u8", site: "https://rotana.net/" },
+    { id: "melody", cat: "music", name: "ميلودي", sub: "أغاني · ميلودي",
+      hls: "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/melody/live.livx/playlist.m3u8", site: "https://www.melody.tv/" },
+    { id: "tv9090", cat: "music", name: "راديو ٩٠٩٠ تي في", sub: "أغاني · مصر",
+      hls: "https://9090video.mobtada.com/hls/stream.m3u8", site: "https://9090.com/" },
+
+    /* ---------- قرآن ---------- */
+    { id: "saudi-quran", cat: "quran", name: "قناة القرآن الكريم", sub: "قرآن · السعودية",
+      hls: "https://cdn-globecast.akamaized.net/live/eds/saudi_quran/hls_roku/index.m3u8", site: "https://www.sba.sa/" },
+    { id: "saudi-sunnah", cat: "quran", name: "السنة النبوية", sub: "قرآن وحديث · السعودية",
+      hls: "https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/index.m3u8", site: "https://www.sba.sa/" },
+    { id: "qatar-quran", cat: "quran", name: "قطر للقرآن الكريم", sub: "قرآن · قطر",
+      hls: "https://qatartv.akamaized.net/hls/live/20000612/qtvquran/master.m3u8", site: "https://www.qtv.qa/" },
+
+    /* ---------- منوعات ---------- */
+    { id: "qatar-tv", cat: "general", name: "قطر تي في", sub: "منوعات · قطر",
+      hls: "https://qatartv.akamaized.net/hls/live/20000609/qtv1/master.m3u8", site: "https://www.qtv.qa/" },
+    { id: "sharjah", cat: "general", name: "الشارقة", sub: "منوعات · الإمارات",
+      hls: "https://live.kwikmotion.com/smc1live/smc1tv.smil/playlist.m3u8", site: "https://www.sharjahtv.ae/" },
+    { id: "saudiya", cat: "general", name: "السعودية", sub: "منوعات · السعودية",
+      hls: "https://cdn-globecast.akamaized.net/live/eds/saudi_tv/hls_roku/index.m3u8", site: "https://www.sba.sa/" },
+
+    /* ---------- أخبار ---------- */
     { id: "jazeera", cat: "news", name: "الجزيرة", sub: "أخبار · بث رسمي مباشر",
       hls: "https://live-hls-web-aja.getaj.net/AJA/index.m3u8", site: "https://www.aljazeera.net/live" },
     { id: "jazeera-mub", cat: "news", name: "الجزيرة مباشر", sub: "أخبار · بث رسمي مباشر",
@@ -20,8 +49,8 @@
       hls: "https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/index.m3u8", site: "https://www.dw.com/ar/live-tv/channel-arabic" }
   ];
 
-  var CATS = [["all", "الكل"], ["news", "أخبار"], ["sport", "رياضة"]];
-  var CATNAME = { news: "أخبار", sport: "رياضة" };
+  var CATS = [["all", "الكل"], ["music", "أغاني"], ["sport", "رياضة"], ["quran", "قرآن"], ["general", "منوعات"], ["news", "أخبار"]];
+  var CATNAME = { music: "أغاني", sport: "رياضة", quran: "قرآن", general: "منوعات", news: "أخبار" };
 
   var filter = "all";
   var cur = null;
@@ -63,7 +92,7 @@
     return '<div class="rgroup"><b><span>' + String(list.length) + '</span>' + CATNAME[cat] + '</b>' +
       '<div class="rlist">' + list.map(cardHTML).join("") + '</div></div>';
   }
-  function listHTML() { return groupHTML("news") + groupHTML("sport"); }
+  function listHTML() { return groupHTML("music") + groupHTML("sport") + groupHTML("quran") + groupHTML("general") + groupHTML("news"); }
 
   function playerHTML() {
     if (!cur) return "";
@@ -81,7 +110,7 @@
     var foot = (window.GM && window.GM.foot) ? window.GM.foot() : "";
     return '<section class="b tvSec" id="tvRoot">' +
       '<header class="sech"><span class="num">▣</span><h2>قنوات</h2><span class="line"></span></header>' +
-      '<p class="rsub">قنوات ببث رسمي مفتوح — نفس البث اللي القناة بتستخدمه على موقعها، من غير تسجيل دخول ولا اشتراك.</p>' +
+      '<p class="rsub">قنوات ببث رسمي مفتوح — أغاني، رياضة، قرآن، ومنوعات. نفس البث اللي القناة بتستخدمه على موقعها، من غير تسجيل دخول ولا اشتراك.</p>' +
       '<div id="tvBox">' + playerHTML() + '</div>' +
       '<div class="chips rchips" data-xscroll id="tvChips">' +
       CATS.filter(function (c) { return c[0] === "all" || CH.some(function (x) { return x.cat === c[0]; }); }).map(function (c) {
