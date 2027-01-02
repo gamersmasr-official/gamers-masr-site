@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="gm-pc.css?v=2566">
 <link rel="stylesheet" href="v9.css?v=1">
 <link rel="stylesheet" href="v10.css?v=12a">
+<link rel="stylesheet" href="radio.css?v=1">
 </head>
 <body>
 
@@ -80,7 +81,8 @@
 <script src="gm-chat.js?v=2549"></script>
 <script src="gm-admin.js?v=2540"></script>
 <script src="gm-pc.js?v=2566"></script>
-<script src="gm.js?v=2605"></script>
+<script src="gm.js?v=2606"></script>
+<script src="radio.js?v=1"></script>
 <script src="gm-mods-admin.js?v=2540"></script>
 <script src="gm-cat-admin.js?v=2550"></script>
 <script>
@@ -119,7 +121,7 @@
     if(h.indexOf('#/m/')===0||h.indexOf('#/mods/')===0) return 2;
     if(h.indexOf('#/chat/')===0) return 4;
     if(h.indexOf('#/progs')===0||h.indexOf('#/prog/')===0) return 3;
-    if(h.indexOf('#/pc')===0||h.indexOf('#/search')===0||h.indexOf('#/elma')===0) return 5;
+    if(h.indexOf('#/pc')===0||h.indexOf('#/search')===0||h.indexOf('#/elma')===0||h.indexOf('#/radio')===0) return 5;
     return -1;
   }
   function sync(){

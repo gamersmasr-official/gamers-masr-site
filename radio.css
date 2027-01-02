@@ -1,0 +1,123 @@
+/* =========================================================
+   راديو جيمرز مصر — هوية C: نفس الأسطح والحواف والظلال بتاعة v10.css
+   الملف ده بيخص شاشة #/radio بس + كارت المدخل في «اكتشف».
+   ========================================================= */
+
+/* ---------- مدخل «اكتشف» ---------- */
+.radiobanner{
+  display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;
+  background:linear-gradient(135deg,#7C3AED 0%,#C81E6E 100%);
+  color:#fff;border:0;border-radius:var(--r-md);padding:14px 16px;
+  margin:0 0 var(--s3);text-align:right;font-family:inherit;
+  box-shadow:0 16px 34px -22px rgba(43,17,69,.75);cursor:pointer;
+}
+.radiobanner .rbi{
+  flex:0 0 auto;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;
+  background:rgba(255,255,255,.18);color:#fff;
+}
+.radiobanner .rbi svg{width:24px;height:24px;display:block}
+.radiobanner .rbt{flex:1 1 auto;min-width:0;display:block}
+.radiobanner .rbt b{display:block;font-size:16px;font-weight:800;color:#fff;line-height:1.3}
+.radiobanner .rbt small{display:block;font-size:11.5px;font-weight:600;color:rgba(255,255,255,.88);margin-top:3px;line-height:1.5}
+.radiobanner .rbg{
+  flex:0 0 auto;white-space:nowrap;font-size:12px;font-weight:800;
+  background:rgba(255,255,255,.16);border-radius:11px;padding:8px 12px;color:#fff;
+}
+.radiobanner:active{transform:scale(.99)}
+html[data-theme="dark"] .radiobanner{box-shadow:0 16px 34px -22px rgba(0,0,0,.85)}
+
+/* ---------- الشاشة ---------- */
+.radioSec .rsub{margin:0 0 var(--s3);color:var(--gm-mut);font-size:12.5px;font-weight:600;line-height:1.8}
+.radioSec .rchips{margin:0 0 var(--s4)}
+.radioSec .rchips button.on{background:var(--gm-primary);border-color:var(--gm-primary);color:#fff}
+
+/* ---------- شريط «شغال الآن» ---------- */
+.rnow{
+  position:sticky;top:calc(var(--chrome-h,0px) + 6px);z-index:20;
+  display:flex;align-items:center;gap:10px;
+  background:var(--gm-panel);border-radius:var(--r-md);
+  box-shadow:0 14px 32px -20px rgba(43,17,69,.55);
+  padding:10px 12px;margin:0 0 var(--s4);
+  border:1px solid rgba(124,58,237,.22);
+}
+html[data-theme="dark"] .rnow{box-shadow:0 14px 32px -20px rgba(0,0,0,.9);border-color:rgba(233,220,255,.18)}
+.rnow[hidden]{display:none}
+.req{display:flex;align-items:flex-end;gap:2px;height:22px;flex:0 0 auto}
+.req i{display:block;width:3px;border-radius:2px;background:var(--gm-primary);height:7px}
+.rnow.on .req i{animation:reqBar .9s ease-in-out infinite}
+.rnow.on .req i:nth-child(2){animation-delay:.15s}
+.rnow.on .req i:nth-child(3){animation-delay:.3s}
+.rnow.on .req i:nth-child(4){animation-delay:.45s}
+@keyframes reqBar{0%,100%{height:6px}50%{height:20px}}
+.rnowt{flex:1 1 auto;min-width:0;display:block}
+.rnowt b{display:block;font-size:13.5px;font-weight:800;color:var(--gm-tink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rnowt small{display:block;font-size:11px;font-weight:700;color:var(--gm-mut);margin-top:2px}
+.rnowt small b{display:inline;font-size:11px;color:var(--gm-primary)}
+.rstop{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;
+  background:#C81E6E;color:#fff;border:0;border-radius:var(--r-sm);
+  min-height:44px;padding:0 14px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;
+}
+.rstop svg{width:12px;height:12px;fill:currentColor}
+.rstop:active{transform:scale(.97)}
+html[data-theme="dark"] .rstop{background:#FF6FA8;color:#160C2A}
+
+/* ---------- كروت المحطات ---------- */
+.rlist{display:grid;grid-template-columns:1fr;gap:var(--s2)}
+@media (min-width:620px){.rlist{grid-template-columns:1fr 1fr}}
+.rgroup{margin:0 0 var(--s3)}
+.rgroup>b{
+  display:flex;align-items:center;gap:8px;
+  font-size:13px;font-weight:800;color:var(--gm-tink);margin:0 0 var(--s2);padding:0 2px;
+}
+.rgroup>b span{
+  display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:9px;
+  background:var(--gm-gold);color:#2B1145;font-size:11.5px;font-weight:800;
+}
+.rstation{
+  display:flex;align-items:center;gap:11px;
+  background:var(--gm-panel);border-radius:var(--r-md);
+  box-shadow:var(--sh1);padding:10px 12px;border:1px solid transparent;
+  min-width:0;
+}
+.rstation.on{border-color:var(--gm-gold);box-shadow:0 0 0 2px rgba(255,209,102,.35)}
+.rico{
+  flex:0 0 auto;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;
+  background:var(--gm-panel2);color:var(--gm-primary);
+}
+.rico svg{width:23px;height:23px;display:block}
+.rstation[data-cat="quran"] .rico{color:#0E7C66}
+.rstation[data-cat="sport"] .rico{color:#C81E6E}
+.rstation[data-cat="music"] .rico{color:#6D28D9}
+html[data-theme="dark"] .rstation[data-cat="quran"] .rico{color:#4FD1B0}
+html[data-theme="dark"] .rstation[data-cat="sport"] .rico{color:#FF6FA8}
+html[data-theme="dark"] .rstation[data-cat="music"] .rico{color:#B794FF}
+.rmeta{flex:1 1 auto;min-width:0;display:block}
+.rmeta b{
+  display:block;font-size:13.5px;font-weight:800;color:var(--gm-tink);line-height:1.5;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.rmeta small{display:block;font-size:11px;font-weight:700;color:var(--gm-mut);margin-top:2px;line-height:1.5}
+.rplay{
+  flex:0 0 auto;width:44px;height:44px;border-radius:999px;border:0;cursor:pointer;
+  display:grid;place-items:center;color:#fff;
+  background:linear-gradient(135deg,#7C3AED,#C81E6E);
+}
+.rplay svg{width:16px;height:16px;fill:currentColor;display:block}
+.rplay:active{transform:scale(.95)}
+.rplay.on{background:var(--gm-gold);color:#2B1145}
+.rplay.busy{background:var(--gm-panel2);color:var(--gm-primary)}
+.rplay.busy svg{animation:rspin 1s linear infinite}
+@keyframes rspin{to{transform:rotate(360deg)}}
+.rerr{
+  display:block;margin:8px 2px 0;font-size:11.5px;font-weight:700;color:#C81E6E;
+  background:#FFE1EC;border-radius:10px;padding:7px 10px;line-height:1.6;
+}
+html[data-theme="dark"] .rerr{background:#3B0F23;color:#FFB3C9}
+.rnote{
+  margin:var(--s4) 0 0;font-size:11px;color:var(--gm-mut);line-height:1.8;
+  background:var(--gm-panel2);border-radius:var(--r-sm);padding:10px 12px;
+}
+@media (prefers-reduced-motion:reduce){
+  .rnow.on .req i,.rplay.busy svg{animation:none}
+}

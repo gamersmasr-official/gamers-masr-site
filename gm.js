@@ -759,6 +759,10 @@
       ["#/saved", "مكتبتي", "اللي حفظته من الألعاب والمقالات.", "٠٦"]
     ];
     return '<section class="b"><header class="sech"><span class="num">◇</span><h2>اكتشف</h2><span class="line"></span></header>' +
+      '<button type="button" class="radiobanner" data-go="#/radio">' +
+        '<span class="rbi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="11.5" rx="2.5"/><path d="M7.5 8 16 4.2"/><circle cx="8.6" cy="13.7" r="2.1"/><path d="M13.2 12.4h5M13.2 15.6h5"/></svg></span>' +
+        '<span class="rbt"><b>راديو</b><small>بث مباشر: قرآن، رياضة، وأغاني — دوس وشغّل.</small></span>' +
+        '<span class="rbg">افتح ‹</span></button>' +
       rows.map(function (r) {
         return '<button class="rowlink" data-go="' + r[0] + '"><span>' + E(r[1]) + '<small style="display:block;font-size:11.5px;opacity:.75;margin-top:3px">' + E(r[2]) + '</small></span><span class="rv">‹</span></button>';
       }).join("") + '</section>' + footHTML();
@@ -1876,6 +1880,13 @@
     S.shown = { home: 18, mods: 40, progs: 40, games: 40 };
     S.q = q || "";
     var m = $("#main");
+    if (window.GMRADIO && r !== "radio") { try { GMRADIO.leave(); } catch (e) { } }
+    if (r === "radio") {
+      m.innerHTML = window.GMRADIO ? GMRADIO.html() : '<div class="empty">الراديو مش متاح دلوقتي.</div>';
+      if (window.GMRADIO) GMRADIO.mount();
+      renderTabs(); window.scrollTo(0, 0); syncChrome();
+      return;
+    }
     if (r === "games") {
       S.screen = "games"; S.cat = "ألعاب"; S.gtype = S.gtype || "";
       m.innerHTML = gamesScreenHTML();
@@ -1978,7 +1989,7 @@
     if (h === "#/admin/role") { setScreen("roleedit"); return; }
     var r = h.replace(/^#\//, "").replace(/\/$/, "");
     if (r.indexOf("search") === 0) { setScreen("search", "", decodeURIComponent((r.split("/")[1] || "").replace(/\+/g, " "))); return; }
-    if (["home", "games", "mods", "progs", "saved", "me", "chat", "admin", "elma", "pc", "discover"].indexOf(r) < 0) r = "home";
+    if (["home", "games", "mods", "progs", "saved", "me", "chat", "admin", "elma", "pc", "discover", "radio"].indexOf(r) < 0) r = "home";
     if (r === "chat" && window.GMC && GMC.resetView) { try { GMC.resetView(); } catch (e) { } }
     setScreen(r);
   }
@@ -2596,5 +2607,5 @@
 
 
   try { ptrInit(); } catch (e) { }
-  window.GM = { S: S, toast: toast, nav: nav, catalogGames: catGames, avHTML: avHTML, loadAv: loadAv, paintAv: paintAv, avData: function (u) { return AV[u]; } };
+  window.GM = { S: S, toast: toast, nav: nav, catalogGames: catGames, avHTML: avHTML, loadAv: loadAv, paintAv: paintAv, avData: function (u) { return AV[u]; }, foot: footHTML };
 })();
