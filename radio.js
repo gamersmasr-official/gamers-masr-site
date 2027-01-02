@@ -344,5 +344,5 @@
     if (cur) stop(true);
   }
 
-  window.GMRADIO = { html: html, mount: mount, leave: leave, stop: function () { stop(); } };
+  window.GMRADIO = { html: html, mount: mount, leave: leave, stop: function () { stop(); }, stations: function () { return STATIONS; } };
 })();

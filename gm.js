@@ -756,6 +756,13 @@
       '<span class="rbt"><b>راديو</b><small>بث مباشر: شيوخ قرآن، رياضة، وأغاني — دوس وشغّل.</small></span>' +
       '<span class="rbg">افتح ‹</span></button>';
   }
+  /* بانر القنوات — جنب بانر الراديو */
+  function tvBannerHTML() {
+    return '<button type="button" class="radiobanner tv" data-go="#/tv">' +
+      '<span class="rbi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.8" y="6.6" width="18.4" height="12.4" rx="2.6"/><path d="M8.4 6.6 12 3.2l3.6 3.4"/><path d="M10.2 11.4v3.4l3.2-1.7Z"/></svg></span>' +
+      '<span class="rbt"><b>قنوات</b><small>بث رسمي مفتوح: الجزيرة، سكاي نيوز عربية، العربية، الحدث، BBC عربي.</small></span>' +
+      '<span class="rbg">افتح ‹</span></button>';
+  }
   function discoverScreenHTML() {
     var rows = [
       ["#/progs", "برامج وأدوات", "برامج مختارة للجيمنج — تحميل وشروحات.", "٠١"],
@@ -767,6 +774,7 @@
     ];
     return '<section class="b"><header class="sech"><span class="num">◇</span><h2>اكتشف</h2><span class="line"></span></header>' +
       radioBannerHTML() +
+      tvBannerHTML() +
       rows.map(function (r) {
         return '<button class="rowlink" data-go="' + r[0] + '"><span>' + E(r[1]) + '<small style="display:block;font-size:11.5px;opacity:.75;margin-top:3px">' + E(r[2]) + '</small></span><span class="rv">‹</span></button>';
       }).join("") + '</section>' + footHTML();
@@ -1229,6 +1237,7 @@
     var h = '<section class="b"><header class="sech"><span class="num">٠٢</span><h2>ألعاب</h2><span class="line"></span>' +
       '<span class="pill" id="gcount">' + ar(gamesCount()) + '</span></header>';
     h += radioBannerHTML();
+    h += tvBannerHTML();
     h += '<div class="searchbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>' +
       '<input id="ggq" type="search" placeholder="دوّر على لعبة في الكتالوج…" value="' + E(S.q) + '" aria-label="بحث في الألعاب"></div>';
     h += '<div class="chips" data-xscroll style="padding-inline:0">' + GTYPES.map(function (t) {
@@ -1886,9 +1895,23 @@
     S.q = q || "";
     var m = $("#main");
     if (window.GMRADIO && r !== "radio") { try { GMRADIO.leave(); } catch (e) { } }
+    if (window.GMTV && r !== "tv") { try { GMTV.leave(); } catch (e) { } }
+    if (window.GMRADIOTEST && r !== "radiotest") { try { GMRADIOTEST.leave(); } catch (e) { } }
     if (r === "radio") {
       m.innerHTML = window.GMRADIO ? GMRADIO.html() : '<div class="empty">الراديو مش متاح دلوقتي.</div>';
       if (window.GMRADIO) GMRADIO.mount();
+      renderTabs(); window.scrollTo(0, 0); syncChrome();
+      return;
+    }
+    if (r === "radiotest") {
+      m.innerHTML = window.GMRADIOTEST ? GMRADIOTEST.html() : '<div class="empty">الصفحة مش متاحة.</div>';
+      if (window.GMRADIOTEST) GMRADIOTEST.mount();
+      renderTabs(); window.scrollTo(0, 0); syncChrome();
+      return;
+    }
+    if (r === "tv") {
+      m.innerHTML = window.GMTV ? GMTV.html() : '<div class="empty">القنوات مش متاحة دلوقتي.</div>';
+      if (window.GMTV) GMTV.mount();
       renderTabs(); window.scrollTo(0, 0); syncChrome();
       return;
     }
@@ -1994,7 +2017,7 @@
     if (h === "#/admin/role") { setScreen("roleedit"); return; }
     var r = h.replace(/^#\//, "").replace(/\/$/, "");
     if (r.indexOf("search") === 0) { setScreen("search", "", decodeURIComponent((r.split("/")[1] || "").replace(/\+/g, " "))); return; }
-    if (["home", "games", "mods", "progs", "saved", "me", "chat", "admin", "elma", "pc", "discover", "radio"].indexOf(r) < 0) r = "home";
+    if (["home", "games", "mods", "progs", "saved", "me", "chat", "admin", "elma", "pc", "discover", "radio", "tv", "radiotest"].indexOf(r) < 0) r = "home";
     if (r === "chat" && window.GMC && GMC.resetView) { try { GMC.resetView(); } catch (e) { } }
     setScreen(r);
   }

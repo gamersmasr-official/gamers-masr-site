@@ -121,3 +121,49 @@ html[data-theme="dark"] .rerr{background:#3B0F23;color:#FFB3C9}
 @media (prefers-reduced-motion:reduce){
   .rnow.on .req i,.rplay.busy svg{animation:none}
 }
+
+/* ---------- قنوات (#/tv) ---------- */
+.radiobanner.tv{background:linear-gradient(135deg,#0E7490 0%,#1D4ED8 100%)}
+.tvnow{
+  display:flex;align-items:center;gap:10px;margin:0 0 var(--s3);
+  background:var(--gm-card);border:1px solid var(--gm-line);border-radius:var(--r-md);
+  padding:10px 12px;box-shadow:0 14px 32px -22px rgba(43,17,69,.7);
+}
+.tvnow .tvt{flex:1 1 auto;min-width:0;display:block}
+.tvnow .tvt b{display:block;font-size:13.5px;font-weight:800;color:var(--gm-tink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvnow .tvt small{display:block;font-size:11px;font-weight:700;color:var(--gm-mut);margin-top:2px}
+.tvnow .tvl{
+  flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--gm-primary);
+  text-decoration:none;padding:6px 8px;border-radius:10px;background:rgba(124,58,237,.09);
+}
+.tvframe{
+  position:relative;width:100%;aspect-ratio:16/9;background:#07080d;
+  border-radius:var(--r-md);overflow:hidden;margin:0 0 var(--s3);
+  border:1px solid var(--gm-line);
+}
+.tvframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tvSec .rlist{margin-bottom:var(--s3)}
+html[data-theme="dark"] .tvnow{box-shadow:0 14px 32px -20px rgba(0,0,0,.9);border-color:rgba(233,220,255,.18)}
+
+/* ---------- مشغل القنوات (HLS) ---------- */
+.tvnow .tvlive{
+  flex:0 0 auto;font-style:normal;font-size:11px;font-weight:900;color:#fff;
+  background:#DC2626;padding:3px 8px;border-radius:999px;letter-spacing:.2px;
+}
+.tvnow .tvlive.wait{background:var(--gm-mut)}
+.tvframe video{position:absolute;inset:0;width:100%;height:100%;background:#000;object-fit:contain}
+
+/* ---------- صفحة فحص الراديو ---------- */
+.rtinfo{background:var(--gm-card);border:1px solid var(--gm-line);border-radius:var(--r-md);padding:10px 12px;margin:0 0 var(--s3);font-size:11.5px;line-height:1.9;color:var(--gm-mut);word-break:break-word}
+.rtinfo b{color:var(--gm-tink);font-weight:800}
+.rtgo,.rtcopy{width:100%;margin:0 0 var(--s3)}
+.rtbar{height:6px;border-radius:999px;background:rgba(124,58,237,.14);overflow:hidden;margin:0 0 var(--s3)}
+.rtbar i{display:block;height:100%;background:var(--gm-primary);width:0;transition:width .25s ease}
+.rtrows{display:flex;flex-direction:column;gap:8px;margin:0 0 var(--s3)}
+.rtrow{background:var(--gm-card);border:1px solid var(--gm-line);border-radius:12px;padding:9px 11px;font-size:12px;color:var(--gm-tink)}
+.rtrow b{display:block;font-weight:800;font-size:12.5px}
+.rtrow small{display:block;font-size:10.5px;color:var(--gm-mut);direction:ltr;text-align:left;word-break:break-all;margin:2px 0 3px}
+.rtrow span{display:block;font-size:11.5px;font-weight:700;color:var(--gm-mut)}
+.rtrow.ok span{color:#15803D}
+.rtrow.bad span{color:#B91C1C}
+.rtout{width:100%;box-sizing:border-box;min-height:120px;border-radius:12px;border:1px solid var(--gm-line);background:var(--gm-card);color:var(--gm-tink);font-size:10.5px;padding:10px;direction:ltr;text-align:left;margin:0 0 var(--s3)}
