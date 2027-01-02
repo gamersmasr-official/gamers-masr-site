@@ -20,6 +20,20 @@
     { id: "tv9090", cat: "music", name: "راديو ٩٠٩٠ تي في", sub: "أغاني · مصر",
       hls: "https://9090video.mobtada.com/hls/stream.m3u8", site: "https://9090.com/" },
 
+    /* ---------- رياضة ---------- */
+    { id: "bahrain1", cat: "sport", name: "البحرين الرياضية", sub: "رياضة · البحرين",
+      hls: "https://5c7b683162943.streamlock.net/live/ngrp:sportsone_all/playlist.m3u8", site: "https://www.bahraintv.bs/" },
+    { id: "bahrain2", cat: "sport", name: "البحرين الرياضية ٢", sub: "رياضة · البحرين",
+      hls: "https://5c7b683162943.streamlock.net/live/ngrp:bahrainsportstwo_all/playlist.m3u8", site: "https://www.bahraintv.bs/" },
+    { id: "jordan-sport", cat: "sport", name: "الأردن الرياضية", sub: "رياضة · الأردن",
+      hls: "https://jrtv-live.ercdn.net/jordansporthd/jordansporthd.m3u8", site: "https://jrtv.jo/" },
+    { id: "ktv-sport", cat: "sport", name: "الكويت الرياضية", sub: "رياضة · الكويت",
+      hls: "https://kwtspta.cdn.mangomolo.com/sp/smil:sp.stream.smil/chunklist_b3500000_t64MTA4MHA=.m3u8", site: "https://www.ktv.gov.kw/" },
+    { id: "ktv-sport-plus", cat: "sport", name: "الكويت الرياضية بلس", sub: "رياضة · الكويت",
+      hls: "https://kwtsplta.cdn.mangomolo.com/spl/smil:spl.stream.smil/chunklist_b3500000_t64NzIwcA==.m3u8", site: "https://www.ktv.gov.kw/" },
+    { id: "oman-sport", cat: "sport", name: "عُمان الرياضية", sub: "رياضة · عُمان",
+      hls: "https://partneta.cdn.mgmlcdn.com/omsport/smil:omsport.stream.smil/chunklist.m3u8", site: "https://www.oman-tv.gov.om/" },
+
     /* ---------- قرآن ---------- */
     { id: "saudi-quran", cat: "quran", name: "قناة القرآن الكريم", sub: "قرآن · السعودية",
       hls: "https://cdn-globecast.akamaized.net/live/eds/saudi_quran/hls_roku/index.m3u8", site: "https://www.sba.sa/" },
@@ -179,11 +193,7 @@
     });
 
     var native = v.canPlayType("application/vnd.apple.mpegurl");
-    if (native) {
-      v.src = c.hls;
-      var p = v.play();
-      if (p && p.catch) p.catch(function () { });
-    } else if (window.Hls && window.Hls.isSupported()) {
+    if (window.Hls && window.Hls.isSupported()) {
       hls = new window.Hls({ lowLatencyMode: false, maxBufferLength: 20 });
       hls.on(window.Hls.Events.ERROR, function (evt, data) {
         if (!data || !data.fatal) return;
@@ -195,6 +205,10 @@
         var p2 = v.play();
         if (p2 && p2.catch) p2.catch(function () { });
       });
+    } else if (native) {
+      v.src = c.hls;
+      var p = v.play();
+      if (p && p.catch) p.catch(function () { });
     } else {
       fail("المتصفح ده مش بيدعم تشغيل البث المباشر — افتح موقع القناة.");
     }

@@ -1897,9 +1897,16 @@
     if (window.GMRADIO && r !== "radio") { try { GMRADIO.leave(); } catch (e) { } }
     if (window.GMTV && r !== "tv") { try { GMTV.leave(); } catch (e) { } }
     if (window.GMRADIOTEST && r !== "radiotest") { try { GMRADIOTEST.leave(); } catch (e) { } }
+    if (window.GMTVTEST && r !== "tvtest") { try { GMTVTEST.leave(); } catch (e) { } }
     if (r === "radio") {
       m.innerHTML = window.GMRADIO ? GMRADIO.html() : '<div class="empty">الراديو مش متاح دلوقتي.</div>';
       if (window.GMRADIO) GMRADIO.mount();
+      renderTabs(); window.scrollTo(0, 0); syncChrome();
+      return;
+    }
+    if (r === "tvtest") {
+      m.innerHTML = window.GMTVTEST ? GMTVTEST.html() : '<div class="empty">الصفحة مش متاحة.</div>';
+      if (window.GMTVTEST) GMTVTEST.mount();
       renderTabs(); window.scrollTo(0, 0); syncChrome();
       return;
     }
@@ -2017,7 +2024,7 @@
     if (h === "#/admin/role") { setScreen("roleedit"); return; }
     var r = h.replace(/^#\//, "").replace(/\/$/, "");
     if (r.indexOf("search") === 0) { setScreen("search", "", decodeURIComponent((r.split("/")[1] || "").replace(/\+/g, " "))); return; }
-    if (["home", "games", "mods", "progs", "saved", "me", "chat", "admin", "elma", "pc", "discover", "radio", "tv", "radiotest"].indexOf(r) < 0) r = "home";
+    if (["home", "games", "mods", "progs", "saved", "me", "chat", "admin", "elma", "pc", "discover", "radio", "tv", "radiotest", "tvtest"].indexOf(r) < 0) r = "home";
     if (r === "chat" && window.GMC && GMC.resetView) { try { GMC.resetView(); } catch (e) { } }
     setScreen(r);
   }
