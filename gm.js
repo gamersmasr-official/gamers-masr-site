@@ -749,6 +749,13 @@
     else el.innerHTML = '<div class="pcempty">الأداة لسه بتحمّل… جرّب تحديث الصفحة.</div>';
   }
 
+  /* بانر الراديو — مستخدم في «اكتشف» وتحت قسم الألعاب */
+  function radioBannerHTML() {
+    return '<button type="button" class="radiobanner" data-go="#/radio">' +
+      '<span class="rbi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="11.5" rx="2.5"/><path d="M7.5 8 16 4.2"/><circle cx="8.6" cy="13.7" r="2.1"/><path d="M13.2 12.4h5M13.2 15.6h5"/></svg></span>' +
+      '<span class="rbt"><b>راديو</b><small>بث مباشر: شيوخ قرآن، رياضة، وأغاني — دوس وشغّل.</small></span>' +
+      '<span class="rbg">افتح ‹</span></button>';
+  }
   function discoverScreenHTML() {
     var rows = [
       ["#/progs", "برامج وأدوات", "برامج مختارة للجيمنج — تحميل وشروحات.", "٠١"],
@@ -759,10 +766,7 @@
       ["#/saved", "مكتبتي", "اللي حفظته من الألعاب والمقالات.", "٠٦"]
     ];
     return '<section class="b"><header class="sech"><span class="num">◇</span><h2>اكتشف</h2><span class="line"></span></header>' +
-      '<button type="button" class="radiobanner" data-go="#/radio">' +
-        '<span class="rbi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="11.5" rx="2.5"/><path d="M7.5 8 16 4.2"/><circle cx="8.6" cy="13.7" r="2.1"/><path d="M13.2 12.4h5M13.2 15.6h5"/></svg></span>' +
-        '<span class="rbt"><b>راديو</b><small>بث مباشر: قرآن، رياضة، وأغاني — دوس وشغّل.</small></span>' +
-        '<span class="rbg">افتح ‹</span></button>' +
+      radioBannerHTML() +
       rows.map(function (r) {
         return '<button class="rowlink" data-go="' + r[0] + '"><span>' + E(r[1]) + '<small style="display:block;font-size:11.5px;opacity:.75;margin-top:3px">' + E(r[2]) + '</small></span><span class="rv">‹</span></button>';
       }).join("") + '</section>' + footHTML();
@@ -1224,6 +1228,7 @@
   function gamesScreenHTML() {
     var h = '<section class="b"><header class="sech"><span class="num">٠٢</span><h2>ألعاب</h2><span class="line"></span>' +
       '<span class="pill" id="gcount">' + ar(gamesCount()) + '</span></header>';
+    h += radioBannerHTML();
     h += '<div class="searchbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>' +
       '<input id="ggq" type="search" placeholder="دوّر على لعبة في الكتالوج…" value="' + E(S.q) + '" aria-label="بحث في الألعاب"></div>';
     h += '<div class="chips" data-xscroll style="padding-inline:0">' + GTYPES.map(function (t) {
