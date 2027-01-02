@@ -962,6 +962,39 @@
       "developer": "VB-Audio",
       "price": "مجاني (تبرع)",
       "size": null
+    },
+    {
+      "name": "FIFA Editor Tool",
+      "category": "برامج ألعاب",
+      "desc": "الإصدار 2.3.2 من أداة تعديل FIFA وFC المجانية: تعدّل بيها داتا اللعبة والترانسفيرز، وتغيّر الأطقم والملاعب والواجهات. جواها Editor تعمل بيه المود من الأول، وMod Manager تركّب مودات غيرك وتشغّلها في كام كليك.",
+      "url": "https://fifaeditortool.com/",
+      "developer": "FIFA Editing Toolsuite",
+      "price": "مجاني (الباتريون للوصول المبكر)",
+      "size": null,
+      "cover": "assets/progs/fifaeditortool.png",
+      "banner": "assets/progs/fifaeditortool-banner.jpg",
+      "links": [
+        {
+          "u": "https://modsfire.com/4fAITZX0Uhj8DH7",
+          "label": "تحميل البرنامج (ModsFire)",
+          "note": "FIFA Mod Manager v2.3.2 x FET.rar · 181.65 MB"
+        },
+        {
+          "u": "https://discord.gg/XGKVKCCJ6H",
+          "label": "ديسكورد",
+          "note": "سيرفر الدعم والأخبار"
+        },
+        {
+          "u": "https://www.patreon.com/fifaeditortool",
+          "label": "باتريون",
+          "note": "دعم التطوير والوصول المبكر للإصدارات"
+        },
+        {
+          "u": "https://x.com/fifaeditortool",
+          "label": "تويتر / X",
+          "note": "@fifaeditortool"
+        }
+      ]
     }
   ],
   "games": [

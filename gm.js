@@ -1855,11 +1855,20 @@
     if (!_g0) { closeReader(true); toast("البرنامج مش موجود"); return; }
     var g = S.progs.filter(function (x) { return (x.name || x.title) === name; })[0];
     if (!g) { toast("البرنامج مش موجود"); return; }
-    var h = '<span class="kick">' + E(g.category || "أداة") + '</span>' +
+    var h = (g.banner
+      ? '<img src="' + E(g.banner) + '" alt="' + E(name) + '" loading="lazy" decoding="async" style="width:100%;display:block;border-radius:14px;margin:0 0 14px">'
+      : '') +
+      '<span class="kick">' + E(g.category || "أداة") + '</span>' +
       '<h1>' + E(name) + '</h1>' +
       '<div class="meta">' + [g.developer, g.price, g.size].filter(Boolean).map(function (x) { return '<span>' + E(x) + '</span>'; }).join('<i></i>') + '</div>' +
       '<div class="rdesc">' + E(g.desc || "") + '</div>' +
       (g.url ? '<div class="btnrow" style="margin-top:16px"><a class="btn" href="' + E(g.url) + '" target="_blank" rel="noopener">الموقع الرسمي ↗</a></div>' : '') +
+      (g.links && g.links.length ? '<div style="margin-top:14px">' + g.links.map(function (x) {
+        return '<a href="' + E(x.u) + '" target="_blank" rel="noopener" style="display:block;margin-top:8px;padding:11px 13px;border:1px solid rgba(240,199,94,.35);border-radius:12px;background:rgba(240,199,94,.06);text-decoration:none">' +
+          '<div style="font-weight:800;color:var(--gold);font-size:13px">' + E(x.label) + ' ↗</div>' +
+          (x.note ? '<div style="font-size:11.5px;opacity:.78;margin-top:3px;word-break:break-all">' + E(x.note) + '</div>' : '') +
+          '</a>';
+      }).join("") + '</div>' : '') +
       '<div class="rnote">بننصح دايمًا بالتحميل من الموقع الرسمي للمطوّر.</div>';
     openReader(h, g.category || "أداة");
   }
